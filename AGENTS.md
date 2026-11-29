@@ -1,0 +1,78 @@
+# AGENTS.md: คู่มือสำหรับ AI / นักพัฒนาที่มาทำงานต่อ
+
+NapLab ส่งผลแล็บจาก HOSxP (PostgreSQL) ไปยัง NAPPLUS LAB API ของ สปสช.
+โรงพยาบาลที่ติดตั้ง (ใช้ HCODE จากการตั้งค่าหรือ HOSxP) เป็น **แล็บ** ของ HIV (101) และ BC (204), เป็น **ผู้ส่งตรวจ** ของ CD4 (201) / VL (202) ชื่อที่แสดงบนหน้าเว็บคือ "NAPPLUS LAB API" (ชื่อโปรเจกต์ในโค้ดยังเป็น NapLab)
+
+ภาพรวมระบบและหน้าที่ของแต่ละหน้าสำหรับคนทั่วไป: [README.md](README.md)
+
+**อ่านก่อนแก้อะไรเกี่ยวกับ NAP: [docs/nap-flow.md](docs/nap-flow.md)** (การจับคู่ผู้ป่วย, ความหมายค่า API จริง, ปุ่มดึงคู่ NAP ↔ HN)
+
+สเปก NAPPLUS LAB API ของ สปสช. (รหัส `LAB_TYPE` 101–204, พจนานุกรมข้อมูล, รูปแบบ request/response, ช่องว่างของโปรแกรมเดิม): [คู่มือและตัวอย่าง รพ.](docs/NAPPLUS_LAB_API_คู่มือ_และตัวอย่าง_รพ.md), [สรุปสไลด์ สปสช.](docs/NAPPLUS_LAB_API_สรุปสไลด์_สปสช.md), [สรุปจากสไลด์](docs/NAP_Lab_API_สรุปจากสไลด์.md) ถ้าค่า API จริงต่างจากคู่มือ ให้ยึด nap-flow.md
+
+## โครงสร้าง
+
+| ที่ | ใช้ทำอะไร |
+|---|---|
+| `public/` | โฟลเดอร์เดียวที่เปิดผ่านเว็บ (Apache ชี้ DocumentRoot หรือ Alias มาที่นี่) ที่เหลือทั้งหมดอยู่นอกเว็บ |
+| `public/*.php` | หน้าเว็บ ตั้งชื่อ `<งาน>_<สิ่งที่ทำ>`: `hiv_send` / `bc_send` (ส่งผล), `hiv_results` / `bc_results` (ดูผล), `compare.php?lab=cd4\|vl` (เทียบผล), `hosxp_orders`, `stats`, `settings`, `profile`, `usage_history`, `login` / `login_verify` / `logout`, `setup` |
+| `public/assets/js/<หน้า>.js` | JS ชื่อเดียวกับหน้า, `app.js` = helper ร่วม (uiAlert/uiConfirm/uiToast, initSelects, initDateRange, renderPager, statusBadge, approvalBadge, isCancelled, `form[data-confirm]` ...) |
+| `public/api/` | endpoint AJAX (JSON) เฉพาะงานอ่านข้อมูลแล็บที่ช้าและงานที่ต้องทยอยทำ: `hiv_requests`, `bc_requests`, `results`, `send_result`, `compare`, `hosxp_orders`, `stats`, `usage_logs`, `nap_hn_sync`, `session_status`, `avatar` (รูปจาก HOSxP ของผู้ที่ล็อกอินเท่านั้น), `hospital_emblem` (ตราเริ่มต้นจาก opdconfig ไม่ต้องล็อกอิน) |
+| `public/uploads/` | ตราสัญลักษณ์ที่อัปโหลดในหน้าตั้งค่า (`banner_logo/`) และรูปโปรไฟล์จากหน้าโปรไฟล์ (`avatars/` เป็น WebP ชื่อไฟล์เป็น HMAC ของชื่อผู้ใช้ด้วยค่าสุ่ม `app.avatar_salt` ใน `app_settings` ห้ามแก้หรือลบ) ไม่เข้า git |
+| `app/` | คลาสหลัก namespace `NapLab\` โหลดอัตโนมัติจาก `app/bootstrap.php` (ไม่มี Composer): `NapApi`, `LabType`, `LabValue`, `NapDate`, `LabComparison`, `NapHnMap`, `NapplusWeb`, `Database` |
+| `app/views/` | layout ร่วม (head, menu, nav, user_menu, layout_top/bottom) |
+| `includes/` | ไฟล์ที่ include: ตัวกันหน้าที่ต้องล็อกอิน (`auth_guard` สำหรับหน้าเว็บ มี `redirect_with_message`, `auth_guard_api` สำหรับ API), เวลาเซสชัน (`session_policy`), CSRF, config (`config`, `env`, `app_settings`), ค่าลับเข้ารหัส (`secrets`), งานบันทึกของหน้า (`settings_actions`, `image_upload`, `usage_log`), ตรวจความพร้อม (`preflight`), บัญชีผู้ดูแลของ NapLab (`admin_account`), สิทธิ์ผู้ใช้ (`user_access`), schema ฐานของแอป (`database_schema`) |
+| `tests/` | `php tests/run.php` (ต้องผ่านทั้งหมดก่อน commit) |
+| `tools/` | สคริปต์ CLI: `create_admin` (สร้าง/รีเซ็ตบัญชี `naplab-admin`), `check_runtime` (ตรวจทุกหน้า), `nap_hn_sync`, `configure migrate` (ย้ายจาก config.ini) |
+
+## กติกา
+
+- **UI ใช้ component ของ Tabler Core 1.7.5** และไอคอน Tabler Icons จากไฟล์ในโปรเจกต์ ใช้ PHP ล้วน ไม่ใช้อีโมจิ เพิ่มไลบรารีได้เฉพาะตัวที่ Tabler 1.7.5 ใช้ (รายการใน `core/libs.json` ของ Tabler เช่น vanilla-calendar-pro, Tom Select) โดยวางไฟล์ไว้ใน `public/assets/vendor/libs/` และไม่เขียน widget ทับ component ที่มีอยู่
+- ยึดตัวอย่างของ Tabler โดยตรง หน้าใช้ `page-header` ตารางในบัตรใช้ `table-responsive` และ `table card-table table-vcenter` วาง pagination ใน `card-footer` ใช้ form-selectgroup สำหรับกรองข้อมูล ตัดของตกแต่งและลิงก์ที่ไม่มีปลายทางออก
+- ไม่มีแผงปรับหน้าตา (Tabler Core ไม่มีให้ มีแค่ใน demo) หน้าตาใช้ค่าเริ่มต้นของ Tabler โหมดสว่าง/มืดตามเครื่องผ่าน `tabler-theme.min.js` เมนูมีเฉพาะแถบด้านข้าง
+- ไม่มีชื่อ รหัส หรือรหัสแล็บของโรงพยาบาลใดเขียนไว้ในโค้ด: ชื่อ รพ. และ HCODE มาจากการตั้งค่า ถ้าว่างใช้ `opdconfig` ใน HOSxP (`cfg_hospital_name`, `cfg_hcode`) รหัสแล็บเริ่มว่าง ผู้ดูแลเลือกจาก `lab_items` ใน HOSxP และทุกที่อ่านผ่าน `cfg_lab_codes(hiv|pcr|cd4|vl|bc)` (Anti-HIV กับ PCR แยกช่องกัน ห้ามใช้รหัสซ้ำ) ตราใช้ที่อัปโหลดในหน้าตั้งค่า ถ้าไม่มีใช้รูปจาก HOSxP (`hospital_emblem_url`, `hospital_emblem_class` ตัดเป็นวงกลม) รูปสำรองสุดท้ายใช้ไอคอน Tabler
+- ฟอนต์ Sarabun (Google Fonts ไม่ใช่ TH Sarabun New) โหลดจากไฟล์ในโปรเจกต์ทุกหน้า ขนาดตัวอักษรขยายที่ `html { font-size }` ใน `public/assets/vendor/sarabun/sarabun.css` ที่เดียว ไม่ปรับขนาดราย component
+- เขียนตาม PHP 8.6 อ่าน [คู่มือย้ายไป 8.6](https://www.php.net/manual/en/migration86.php) ก่อนใช้ฟังก์ชันใหม่ ใช้ของใหม่เมื่อทำให้โค้ดสั้นและชัดขึ้น เช่น `clamp()`, partial function application (`str_replace(',', '', ?)`), first-class callable (`intval(...)`), pipe `|>`, `array_find`/`array_all` ห้ามใช้สิ่งที่ 8.6 ประกาศเลิก (`is_integer`, `is_double`, `doubleval`, `strcoll`, `spl_object_hash`, `return` ใน `finally` ฯลฯ) ใช้ได้ทุกไฟล์รวมถึงไฟล์ที่หน้า `setup.php` โหลด (เครื่องที่ PHP เก่ากว่า 8.6 เปิดหน้าใดไม่ได้เลย ต้องอัปเกรด PHP ก่อน)
+- ข้อความ UI และคอมเมนต์เป็นภาษาไทย โค้ดเรียบง่าย อ่านง่าย ไม่ทำ abstraction เกินจำเป็น
+- คอมเมนต์เขียนให้ dev อ่าน บอกเหตุผลหรือข้อห้ามที่โค้ดไม่ได้บอก บรรทัดเดียวสั้น ๆ ไม่อธิบายสิ่งที่โค้ดบอกอยู่แล้ว ไม่ใช้เส้นตกแต่งหรือหัวไฟล์ที่ซ้ำชื่อไฟล์ ตัวอย่างการใช้ helper เขียนในตารางโครงสร้างด้านบนแทน
+- **ใช้เฉพาะสิ่งที่มีใน Tabler (docs.tabler.io)** ถ้า Tabler ไม่มี component นั้น ไม่ต้องสร้างเอง ก่อนเขียน markup ให้เปิดตัวอย่างใน docs แล้วใช้ class ตามนั้น
+- helper ใน `app.js` สร้างจาก component ของ Tabler: `uiAlert`/`uiConfirm`/`uiLoading` = Modal แบบ `modal-status`, `uiToast` = Toast, `renderPager` = Pagination (`page-item disabled`), `tableMessage` = Empty state ในตาราง (ห้ามเขียนแถว `colspan` "ไม่มีข้อมูล" เอง)
+- JavaScript ไม่ใช้ jQuery (Tabler ไม่ได้ใช้) เขียนด้วยคำสั่งของเบราว์เซอร์ AJAX ใช้ `postJson(url, data)` / `getJson(url, params)` / `requestJson()` ใน app.js ซึ่งใส่ CSRF token ให้ (ห้ามเรียก `fetch` ตรง ๆ กับ API ที่ต้องมี CSRF) โค้ดของหน้าอยู่ใน `DOMContentLoaded` เพราะ `tabler.min.js` โหลดแบบ defer
+- ตัวกรองแบบเลือกได้ทีละค่าใช้ `form-selectgroup form-selectgroup-pills` กับ `input type="radio"` ฟังเหตุการณ์ `change` ห้ามสลับ class `active` เอง
+- ช่อง `<select class="form-select">` ทุกหน้าเป็น Tom Select อัตโนมัติ (`initSelects()` ใน app.js) select ที่สร้างทีหลังให้เรียก `initSelects(ส่วนนั้น)` และตั้งค่าจากโค้ดด้วย `el.tomselect.setValue(v, true)` ไม่ใช่ `el.value = v` คอลัมน์ของ select และช่องในแถวตัวกรองใช้คอลัมน์ที่ไม่ขึ้นกับความยาวข้อความ: ช่วงเวลาและวันที่ `col-12 col-sm-6 col-xl col-xxl-2`, ประเภทแล็บ `col-xl-2` (ถ้ามีตัวเลือกยาวอย่าง "เคมีเลือด (BC)" ใช้ `col-xl-3 col-xxl-2`), ปุ่ม `col-auto` อยู่บรรทัดเดียวกัน ไม่ใช้ `col-auto` เพราะ Tom Select และช่องวันที่จะกว้างตามตัวอักษร แล้วขยับตอนฟอนต์โหลดเสร็จ
+- สีข้อความรองใช้ `text-secondary` (ไม่ใช้ `text-body-secondary`) แถบนำทาง/หัวหน้า/ท้ายหน้าใส่ `d-print-none` ตาม Tabler
+- พับเมนูด้านข้างด้วยปุ่ม `data-bs-toggle="sidebar-folded"` ของ Tabler (อยู่ใน `app/views/brand.php` แสดงเฉพาะจอกว้าง) เมนูผู้ใช้ (`app/views/user_menu.php`) อยู่ในแถบหัวบนจอกว้าง และอยู่ขวาบนของแถบเมนูบนจอแคบ (`d-lg-none`) ตาม layout เมนูแนวตั้งของ Tabler
+- ถ้าโจทย์กำกวม ให้ถามผู้ใช้ก่อน
+- ทำฟีเจอร์หรือการแก้ไขเสร็จแต่ละงาน ให้ commit ทันทีหลังเทสต์ผ่าน งานละหนึ่ง commit เพื่อให้ `git revert` ยกเลิกทีละงานได้
+- การบันทึกจากหน้า (ตั้งค่า สิทธิ์ รูป) ใช้ `<form method="post">` ส่งกลับมาที่หน้านั้นเอง ตรวจ `csrf_validate()` แล้วจบด้วย `redirect_with_message()` (หน้าถัดไปแสดงผลเป็น Modal: `app/views/nav.php` ใส่ `data-app-flash` แล้ว `app.js` เปิด `uiAlert`) ไม่สร้างไฟล์ใน `api/` สำหรับงานนี้
+- ไฟล์ที่เบราว์เซอร์ต้องเปิดได้เท่านั้นที่อยู่ใน `public/` โค้ด, `.env` และ `initial-admin.txt` อยู่นอก `public/` เสมอ ไม่พึ่ง `.htaccess` กัน (`.htaccess` ที่รากปิดทั้งหมด ส่วน `public/.htaccess` กันไฟล์ข้อมูลเพิ่ม)
+
+## ความปลอดภัย / ข้อห้าม
+
+- ดู [คู่มือตั้งค่าและย้ายระบบ](docs/configuration.md) ก่อนแก้การตั้งค่า ใช้ `.env` (ตอน dev ที่รากโปรเจกต์ ซึ่งอยู่นอก `public/` ตอน deploy วางนอกโฟลเดอร์โปรเจกต์ได้) สำหรับ MySQL ของ NapLab, การเชื่อมต่อ HOSxP (`HIS_DB_*`), บัญชี NAPPLUS และวันหมดอายุ Nap Key (`NAPPLUS_USER`, `NAPPLUS_PASSWORD`, `NAPPLUS_KEY_EXPIRES`) และนโยบายเซสชัน อ่านผ่าน `his_config()` / `napplus_config()` ใน `includes/secrets.php` หน้าเว็บไม่มีช่องแก้ค่าเหล่านี้ ส่วนค่าที่แก้ผ่าน Settings เก็บใน MySQL ของ NapLab ตาราง `app_settings` ห้ามส่งรหัสผ่าน HIS หรือ Nap Key กลับไปแสดงที่หน้าเว็บ และเรียก NAPPLUS ผ่าน `NapApi::fromConfig()` เท่านั้น และทุกที่ต่อ HIS ผ่าน `Database::his()` (หรือ `hisOrNull()`) เท่านั้น
+- บัญชีผู้ดูแลของ NapLab (ตาราง `naplab_admins`, bcrypt, สร้างด้วย `tools/create_admin.php`) ล็อกอินได้แม้ยังไม่มีค่า HIS เป็น Admin เสมอ และไม่อยู่ใน `settings_access` การตรวจเวลาเซสชันของหน้าเว็บและ API ใช้ `includes/session_policy.php` ร่วมกัน เริ่มเซสชันด้วย `app_session_start()` เท่านั้น (ส่ง header กัน clickjacking/nosniff/Referrer/Permissions และตั้ง cookie `Secure` เมื่อเป็น HTTPS) ห้ามเรียก `session_start()` ตรง ๆ
+- ใน Git เก็บเฉพาะ `.env.example` ที่มีค่าตัวอย่าง ห้าม commit `.env`, `config.ini`, `sys/_sk.php` (กุญแจของระบบเดิม) หรือไฟล์ใน `public/uploads/`
+- ห้ามทดสอบ `set_lab_result` กับ API จริงโดยไม่ได้รับอนุญาต (เป็นการส่งผลจริงเข้าระบบ สปสช.)
+- เว็บ NAPPLUS: อ่านอย่างเดียว ห้ามเก็บ JSESSIONID ลงไฟล์/ฐานข้อมูล/log
+- HOSxP XE เป็นฐานอ่านอย่างเดียวสำหรับ NapLab ทุกหน้า ให้ใช้บัญชี PostgreSQL ที่มีสิทธิ์ SELECT เจ้าหน้าที่ลง CD4/VL เองใน HOSxP แล้วใช้หน้าเทียบผลอ่านกลับ ห้ามเพิ่ม API หรือปุ่มเขียนผล ยืนยันผล หรือแก้หมายเหตุใน HIS
+- ปุ่มส่งเข้า NAPPLUS มีเฉพาะงานที่โรงพยาบาลส่งผลออก เช่น HIV/PCR และเคมีเลือด การเทียบ CD4/VL คำนวณสถานะใหม่จากฐานทุกครั้ง
+- error จากฐานหรือ exception ที่ไม่ใช่ข้อความของเราเอง ห้ามส่ง `getMessage()` ออกหน้าเว็บตรง ๆ ใช้ `app_error_message('ข้อความไทย', $e)` (`includes/config.php`) หรือ `his_error_message($e)` เมื่อต่อ HOSxP ไม่ได้ (`includes/preflight.php`) ข้อความดิบไปที่ log และแสดงแทนข้อความไทยเฉพาะ `APP_ENV=development` ส่งต่อได้ตรง ๆ เฉพาะ `NapApiError` และ `LabValueError` (`tests/ErrorMessageTest.php` ตรวจ)
+- หน้าเว็บแสดงเลขบัตรประชาชนและ NAP ID เต็ม (ผู้ใช้ต้องใช้เทียบกับ HOSxP และ NAPPLUS ผู้ดูแลเลือกไม่ mask) เข้าได้เฉพาะผู้ที่ล็อกอิน ตารางใส่เลขบัตร/NAP ID ผ่าน `patientIdHtml()`, HN ผ่าน `hnHtml()`, ชื่อ-สกุลผ่าน `nameHtml()` (app.js) และวางปุ่มรูปตา `app/views/id_toggle.php` ที่หัวการ์ด ให้ผู้ใช้กดซ่อนได้เอง ห้ามส่งข้อมูลผู้ป่วยออกนอกระบบหรือเขียนลง log
+
+## เรื่องที่มักพลาด
+
+- `PATIENT_ID` ของ HIV = CID แต่ CD4/VL/BC = เลข NAP (หา HN ผ่าน `NapHnMap::hn`)
+- ค่า API จริงไม่ตรงเอกสาร: `REQUEST_APPROVED_STATUS` 1/2/3, `LAB_STATUS` = `ตรวจ`/`รอตรวจ`/`ไม่ตรวจ` (ดู docs/nap-flow.md)
+- ช่องวันที่ใช้ Datepicker ของ Tabler (`data-bs-toggle="datepicker"` + vanilla-calendar-pro) ช่องที่เห็นแสดง พ.ศ. ส่วนค่าในฟอร์มอยู่ในช่องซ่อน (`data-bs-bound-input`) เป็น ISO ค.ศ. ตั้ง `data-bs-locale="th-TH-u-ca-buddhist"` ทั้งช่องและหัวปฏิทินแสดง พ.ศ. ตั้งค่าจากโค้ดด้วย `tabler.Datepicker...setSelectedDates()`
+- วันที่ส่ง API เป็น พ.ศ. `YYYYMMDD` ใช้ `NapDate::toNap` / `toIso`
+- หน้า CD4/VL/BC ค้นใบส่งตรวจด้วย `HCODE_REQUEST` (HIV ส่งทั้ง `HCODE_REQUEST` และ `HCODE_LAB`) BC แม้ รพ. เป็นผู้ตรวจ แต่ใบออกโดย รพ. เอง จึงค้นด้วย `HCODE_REQUEST`
+
+## แก้แล้วต้องตามแก้ที่ไหน
+
+ก่อนเพิ่ม ลบ หรือแก้ฟีเจอร์ ค้นทุกที่ที่เรียกใช้ (`grep` ชื่อฟังก์ชัน คีย์ตั้งค่า และรหัสประเภท) แล้วบอกผู้ใช้ว่าจะแก้กี่จุดก่อนลงมือ ตารางนี้เก็บเฉพาะจุดที่ผูกกันแต่ค้นด้วยชื่อเดียวไม่เจอ ถ้าแก้แล้วพบจุดใหม่ ให้เพิ่มลงตารางใน commit เดียวกัน
+
+| ถ้าจะ... | ต้องแก้พร้อมกัน |
+|---|---|
+| เพิ่มกลุ่มรหัสแล็บ (เช่นตอนแยก PCR) | `includes/app_settings.php` (ค่าเริ่มต้น), `cfg_lab_codes()` ใน `includes/config.php`, ช่องใน `public/settings.php`, กฎห้ามรหัสซ้ำใน `includes/settings_actions.php`, `api/hosxp_orders.php` กับตัวเลือกใน `hosxp_orders.php`, `api/stats.php` (รหัส, `LAB_TYPE` ของ NAP, ตัวนับ, หมวด) กับ `stats.php` / `stats.js`, การ์ดใน `index.php` / `index.js`, `docs/user-guide.md` |
+| เพิ่มหรือเปลี่ยนรายการ BC | `includes/app_settings.php` กับ `cfg_lab_codes('bc')`, ช่องใน `public/settings.php`, `window.PAGE.bcCodes` ใน `bc_send.php`, รายการคีย์ใน `api/bc_requests.php`, `bc_send.js` (`mapCodes`, `NAP_ITEM_KEYS`, ชื่อใน `testResults` สองที่, `ITEM_KEYS`/`ITEM_NAMES` (ปุ่มส่งเพิ่ม), คอลัมน์ตารางและตัวกรอง), `LabValue::BC_ITEMS`, `bc_results.js`, `getBcResultCategory` ใน `app.js` (เกณฑ์ปกติ) |
+| เปลี่ยนวิธีจับผล HOSxP กับใบ BC (ช่วงวัน การเรียง รายการที่ใบขอ) | `api/bc_requests.php` กับ `bc_send.js`, `docs/nap-flow.md`, `docs/user-guide.md` |
+| เพิ่มหรือแก้ `LAB_TYPE` ของ NAP | `app/LabType.php`, แล้วค้น `LabType::` ทั้ง `app/` และ `public/api/` (ส่งผล ดูผล เทียบผล สถิติ) |

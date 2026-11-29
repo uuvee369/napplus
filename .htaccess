@@ -1,0 +1,3 @@
+# รากโปรเจกต์ไม่ใช่โฟลเดอร์เว็บ ให้ตั้ง DocumentRoot หรือ Alias ไปที่ public/ (ดู docs/configuration.md)
+# ถ้าตั้งผิดมาที่รากโดยไม่ตั้งใจ ปิดทั้งหมดไว้ก่อน กัน .env และ includes/ หลุด
+Require all denied

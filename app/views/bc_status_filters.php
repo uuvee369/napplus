@@ -1,0 +1,5 @@
+<div class="form-selectgroup form-selectgroup-pills" role="radiogroup" aria-label="กรองรายการ">
+  <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter-type="all" checked><span class="form-selectgroup-label">ทั้งหมด <span class="badge bg-secondary-lt ms-2" id="kpiTotal">0</span></span></label>
+  <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter-type="sent"><span class="form-selectgroup-label">ส่งแล้ว <span class="badge bg-secondary-lt ms-2" id="kpiSent">0</span></span></label>
+  <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter-type="pending"><span class="form-selectgroup-label">ยังไม่ได้ส่ง <span class="badge bg-secondary-lt ms-2" id="kpiPending">0</span></span></label>
+</div>

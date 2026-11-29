@@ -1,0 +1,92 @@
+<?php
+// ส่งผลเข้า NAPPLUS ทีละใบ: HIV/PCR ส่ง lab_order_result, BC ส่ง test_results
+require_once dirname(__DIR__, 2) . '/includes/auth_guard_api.php';
+require_once dirname(__DIR__, 2) . '/includes/csrf.php';
+csrf_verify_or_fail();
+
+require_once dirname(__DIR__, 2) . '/includes/usage_log.php';
+require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+$local_conn = \NapLab\Database::localOrNull();
+
+use NapLab\LabType;
+use NapLab\LabValue;
+use NapLab\LabValueError;
+use NapLab\NapApi;
+use NapLab\NapApiError;
+
+header('Content-Type: application/json; charset=utf-8');
+
+$userId       = (string)($_SESSION['user_id'] ?? '');
+$labType      = LabType::fromApiName((string)($_POST['LAB_TYPE'] ?? '')); // หน้า HIV ส่งชื่อจากใบส่งตรวจ (ANTIHIV) หน้า BC ส่ง 204
+$labRequestId = (string)($_POST['LAB_REQUEST_ID'] ?? '');
+$requestDate  = (string)($_POST['REQUEST_DATE'] ?? '');
+$hcodeLab     = (string)($_POST['HCODE_LAB'] ?? '') ?: cfg_hcode_lab();
+
+// ชื่อกิจกรรมในประวัติการใช้งาน ตามที่บันทึกมาเดิม
+[$action, $module] = match ($labType) {
+    LabType::AntiHiv        => ['SEND_HIV', 'HIV'],
+    LabType::Pcr            => ['SEND_LAB', 'HIV'],
+    LabType::BloodChemistry => ['SEND_BC', 'BC'],
+    default                 => ['SEND_LAB', 'LAB'],
+};
+
+function send_fail(?PDO $conn, string $userId, string $action, string $module, string $refKey, string $message): never
+{
+    usage_log_action($conn, $userId, $action, $module, $refKey, 1, 'FAIL', $message);
+    echo json_encode(['RESULT' => '0', 'RESULT_MESSAGE' => $message], JSON_UNESCAPED_UNICODE);
+    exit();
+}
+
+if (!in_array($labType, [LabType::AntiHiv, LabType::Pcr, LabType::BloodChemistry], true)) {
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, 'ประเภทแล็บนี้ส่งผลจากหน้านี้ไม่ได้');
+}
+if ($labRequestId === '' || $requestDate === '' || $hcodeLab === '') {
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, 'Missing required fields (HCODE_LAB/LAB_REQUEST_ID/REQUEST_DATE)');
+}
+
+// ตรวจค่าผลตามคู่มือก่อนส่ง: HIV/PCR = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ
+try {
+    if ($labType === LabType::BloodChemistry) {
+        $testResults = $_POST['test_results'] ?? [];
+        if (is_string($testResults)) $testResults = json_decode($testResults, true);
+        $testResult = LabValue::bloodChemistry(is_array($testResults) ? $testResults : []);
+    } else {
+        $testResult = LabValue::hiv((string)($_POST['lab_order_result'] ?? ''));
+    }
+} catch (LabValueError $e) {
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
+}
+
+// RESULT_DATE = วันที่ส่งตรวจ ซึ่งเท่ากับ order_date ใน HIS (ระบบจับคู่คำขอกับผลด้วยวันนี้)
+$header = [
+    'HCODE_LAB'        => $hcodeLab,
+    'LAB_TYPE'         => $labType->value,
+    'LAB_REQUEST_ID'   => $labRequestId,
+    'RESULT_DATE_FROM' => $requestDate,
+    'RESULT_DATE_TO'   => $requestDate,
+    'LAB_STATUS'       => '1',
+];
+$labResult = [
+    'LAB_TYPE'          => $labType->value,
+    'LAB_REQUEST_ID'    => $labRequestId,
+    'RESULT_DATE'       => $requestDate,
+    'HCODE_LAB'         => $hcodeLab,
+    'HCODE_LAB_OTHER'   => '',
+    'IS_DETECTED'       => '1',
+    'TEST_RESULT'       => $testResult,
+    'REMARK_NODETECTED' => '',
+];
+if ($labType !== LabType::BloodChemistry) {
+    $labResult['LAB_ITEM'] = '';
+}
+
+try {
+    $response = NapApi::fromConfig()->setLabResult($header, [$labResult]);
+} catch (NapApiError $e) {
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
+}
+
+$status = (string)($response['RESULT'] ?? '') === '1' ? 'OK' : 'FAIL';
+usage_log_action($local_conn, $userId, $action, $module, $labRequestId, 1, $status, $response['RESULT_MESSAGE'] ?? null);
+
+echo json_encode($response, JSON_UNESCAPED_UNICODE);

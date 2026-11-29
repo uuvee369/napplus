@@ -1,0 +1,18 @@
+# ไฟล์ตั้งค่าและกุญแจของแต่ละเครื่อง (มีรหัสผ่านที่เข้ารหัส และกุญแจถอดรหัส) ห้ามเข้า git
+.env
+.env.*
+!.env.example
+config.ini
+config.ini.tmp
+sys/_sk.php
+
+# ตราสัญลักษณ์ที่อัปโหลดในหน้าตั้งค่า
+public/uploads/banner_logo/*
+# รูปโปรไฟล์ที่อัปโหลดในหน้าโปรไฟล์
+public/uploads/avatars/*
+
+# ไฟล์ชั่วคราว
+_preview_*.html
+*.bak
+*.tmp
+initial-admin.txt

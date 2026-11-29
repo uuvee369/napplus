@@ -1,0 +1,11 @@
+# public/ คือโฟลเดอร์เดียวที่เปิดผ่านเว็บ (DocumentRoot หรือ Alias ของ Apache ต้องชี้มาที่นี่)
+# .env, includes/, app/, tests/, tools/ อยู่นอกโฟลเดอร์นี้ จึงเปิดจากเบราว์เซอร์ไม่ได้อยู่แล้ว
+# ไฟล์นี้กันเพิ่มเติม ใช้ได้เมื่อ Apache ตั้ง AllowOverride All ไว้
+
+# ไม่แสดงรายชื่อไฟล์ในโฟลเดอร์ (เช่น uploads/)
+Options -Indexes
+
+# ไฟล์ข้อมูล / log / สำรอง ที่อาจถูกวางไว้ในนี้โดยไม่ตั้งใจ
+<FilesMatch "(?i)(^\.|\.(ini|log|bak|sql|env|json|md|txt)$|-(backup|bak)\.php$)">
+    Require all denied
+</FilesMatch>

@@ -1,0 +1,466 @@
+// ส่งผล BC: ใบ NAPPLUS + ผล HOSxP (api/bc_requests.php) ส่งผ่าน api/send_result.php
+document.addEventListener('DOMContentLoaded', function () {
+
+    initDateRange();
+
+    // ทำความสะอาดค่า Lab ก่อนส่ง: ส่งค่าตามที่อยู่ใน HIS ให้เซิร์ฟเวอร์ตรวจ (LabValue::bloodChemistry) ห้ามตัดหน่วยเองที่นี่
+    function cleanLabValue(val) {
+        if (!val || val === 'N/A' || val === '-') return null;
+        return String(val).trim();
+    }
+
+    // ช่องผล: null = ใบส่งตรวจไม่ได้ขอรายการนี้ (ไม่ส่ง)
+    function bcCell(type, val) {
+        return val === null ? '<span class="text-secondary" title="ใบส่งตรวจไม่ได้ขอรายการนี้">-</span>' : renderBcResultBadge(type, val);
+    }
+
+    // ชื่อรายการใน BC_LAB_ITEM ของใบ NAP → คอลัมน์ในตาราง (เทียบแบบตัวเล็ก ไม่สนช่องว่าง จุด วงเล็บ)
+    const NAP_ITEM_KEYS = {
+        wbc: 'item_5', hb: 'item_3', hemoglobin: 'item_3', cr: 'item_78', creatinine: 'item_78',
+        chol: 'item_102', cholesterol: 'item_102', fbs: 'item_600', tg: 'item_103', triglyceride: 'item_103',
+        sgptalt: 'item_100', sgpt: 'item_100', alt: 'item_100'
+    };
+    // คอลัมน์ที่ใบขอ ถ้าใบไม่บอกรายการหรืออ่านชื่อไม่ออกเลย ถือว่าขอทั้ง 7 รายการ
+    function requestedBcKeys(items) {
+        const keys = napItemKeys((Array.isArray(items) ? items : []).map(i => i?.LAB_ITEM));
+        return keys.size ? keys : null;
+    }
+    // ชื่อรายการจาก NAP (เช่น "Cr.", "sGPT(ALT)") → ชุดคีย์คอลัมน์
+    function napItemKeys(names) {
+        return new Set(names.map(n => NAP_ITEM_KEYS[String(n ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')]).filter(Boolean));
+    }
+
+    const ITEM_KEYS = ['item_5', 'item_3', 'item_78', 'item_102', 'item_600', 'item_103', 'item_100'];
+    const ITEM_NAMES = { item_5: 'WBC', item_3: 'Hb', item_78: 'Cr', item_102: 'Chol', item_600: 'FBS', item_103: 'TG', item_100: 'SGPT (ALT)' };
+    // ใบที่ส่งแล้ว: รายการที่ HOSxP มีผลแต่ NAPPLUS ยังไม่มี (ไม่รู้ว่า NAPPLUS มีอะไร = ไม่มีรายการให้ส่งเพิ่ม)
+    function missingKeys(item) {
+        if (item.raw_status !== 'ตรวจ' || !item.napKeys) return [];
+        return ITEM_KEYS.filter(k => item[k] !== null && item[k] !== 'N/A' && !item.napKeys.has(k));
+    }
+
+    // ไม่พบผลใกล้วันส่งตรวจ แต่ HOSxP มีผลในวันที่ห่างออกไป (api/bc_requests.php หาให้ ±60 วัน): วันที่ในใบ NAPPLUS อาจผิด
+    function dateMismatchBadge(item) {
+        if (!item.nearestDate) return '';
+        const days = Math.round(Math.abs(new Date(item.nearestDate) - new Date(napToIso(item.REQUEST_DATE))) / 86400000);
+        const tip = `HOSxP มีผล BC วันที่ ${formatThaiDate(item.nearestDate)} (ห่าง ${days} วัน) ตรวจวันที่ในใบ NAPPLUS`;
+        return ` <span class="badge bg-yellow-lt" title="${escapeHtml(tip)}"><i class="ti ti-calendar-exclamation fs-5" aria-hidden="true"></i>วันที่ไม่ตรง</span>`;
+    }
+
+    // data-* ของปุ่มส่ง: keys = รายการที่จะส่ง (รายการอื่นเว้นว่าง จึงไม่ถูกส่ง)
+    function sendAttrs(item, keys) {
+        const v = k => keys.includes(k) ? (item[k] || '') : '';
+        return {
+            'hn': item.HN || '',
+            'request-id': item.LAB_REQUEST_ID || '',
+            'request-date': item.raw_order_date || '',
+            'wbc': v('item_5'), 'hb': v('item_3'), 'cr': v('item_78'), 'chol': v('item_102'),
+            'fbs': v('item_600'), 'tg': v('item_103'), 'sgtp': v('item_100'),
+            'not-approved': isNotApproved(item) ? '1' : '',
+            'approved-remark': item.REQUEST_APPROVED_REMARK || ''
+        };
+    }
+
+    let currentBcData = [];
+    let activeBcFilter = { type: 'all', lab: null, status: null };
+
+    function updateBcKpiSummary(data) {
+        let total = Array.isArray(data) ? data.length : 0;
+        let sent = 0, pending = 0;
+        let stats = {
+            wbc:  { normal: 0, abnormal: 0, none: 0 },
+            hb:   { normal: 0, abnormal: 0, none: 0 },
+            cr:   { normal: 0, abnormal: 0, none: 0 },
+            chol: { normal: 0, abnormal: 0, none: 0 },
+            fbs:  { normal: 0, abnormal: 0, none: 0 },
+            tg:   { normal: 0, abnormal: 0, none: 0 },
+            sgtp: { normal: 0, abnormal: 0, none: 0 }
+        };
+
+        if (Array.isArray(data)) {
+            data.forEach(item => {
+                if (item.raw_status === 'ตรวจ') {
+                    sent++;
+                } else if (!isCancelled(item.raw_status)) {
+                    pending++;
+                }
+
+                stats.wbc[getBcResultCategory('wbc', item.item_5)]++;
+                stats.hb[getBcResultCategory('hb', item.item_3)]++;
+                stats.cr[getBcResultCategory('cr', item.item_78)]++;
+                stats.chol[getBcResultCategory('chol', item.item_102)]++;
+                stats.fbs[getBcResultCategory('fbs', item.item_600)]++;
+                stats.tg[getBcResultCategory('tg', item.item_103)]++;
+                stats.sgtp[getBcResultCategory('sgtp', item.item_100)]++;
+            });
+        }
+
+        document.getElementById('kpiTotal').textContent = Number(total).toLocaleString('th-TH');
+        document.getElementById('kpiSent').textContent = Number(sent).toLocaleString('th-TH');
+        document.getElementById('kpiPending').textContent = Number(pending).toLocaleString('th-TH');
+
+        Object.keys(stats).forEach(lab => {
+            document.getElementById(`kpi_${lab}_normal`).textContent = Number(stats[lab].normal).toLocaleString('th-TH');
+            document.getElementById(`kpi_${lab}_abnormal`).textContent = Number(stats[lab].abnormal).toLocaleString('th-TH');
+            document.getElementById(`kpi_${lab}_none`).textContent = Number(stats[lab].none).toLocaleString('th-TH');
+        });
+
+        document.getElementById('pendingCount').textContent = Number(pending).toLocaleString('th-TH');
+        if (pending > 0) {
+            document.getElementById('sendAllBar').classList.remove('d-none');
+            document.getElementById('btnSendAll').disabled = false;
+        } else {
+            document.getElementById('btnSendAll').disabled = true;
+        }
+    }
+
+    function renderBcTable(data) {
+        if (!Array.isArray(data)) data = [];
+
+        let filtered = data.filter(item => {
+            if (activeBcFilter.type === 'all') return true;
+            if (activeBcFilter.type === 'sent') return item.raw_status === 'ตรวจ';
+            if (activeBcFilter.type === 'pending') return item.raw_status !== 'ตรวจ' && !isCancelled(item.raw_status);
+            if (activeBcFilter.type === 'lab') {
+                let labVal = item.item_5;
+                if (activeBcFilter.lab === 'wbc') labVal = item.item_5;
+                else if (activeBcFilter.lab === 'hb') labVal = item.item_3;
+                else if (activeBcFilter.lab === 'cr') labVal = item.item_78;
+                else if (activeBcFilter.lab === 'chol') labVal = item.item_102;
+                else if (activeBcFilter.lab === 'fbs') labVal = item.item_600;
+                else if (activeBcFilter.lab === 'tg') labVal = item.item_103;
+                else if (activeBcFilter.lab === 'sgtp') labVal = item.item_100;
+
+                let cat = getBcResultCategory(activeBcFilter.lab, labVal);
+                return cat === activeBcFilter.status;
+            }
+            return true;
+        });
+
+        let rows = filtered.map(item => {
+            let actionHtml = '';
+            const missing = missingKeys(item);
+            if (missing.length) {
+                actionHtml = actionBtn('more', { ...sendAttrs(item, missing), 'more': missing.map(k => ITEM_NAMES[k]).join(', ') });
+            } else if (item.raw_status === 'ตรวจ') {
+                actionHtml = actionBtn('done', {});
+            } else if (isCancelled(item.raw_status)) {
+                actionHtml = statusBadge('cancelled');
+            } else {
+                actionHtml = actionBtn('send', sendAttrs(item, ITEM_KEYS));
+            }
+
+            return `<tr>
+                <td>${patientIdHtml(item.PATIENT_ID)}</td>
+                <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
+                <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
+                <td>${statusBadge(item.raw_status === 'ตรวจ' ? 'sent' : (isCancelled(item.raw_status) ? 'cancelled' : 'pending')) + approvalBadge(item) + dateMismatchBadge(item)}</td>
+                <td>${hnHtml(item.HN)}</td>
+                <td>${escapeHtml(item.order_date ? formatThaiDate(item.order_date) : '-')}</td>
+                <td>${escapeHtml(item.report_date ? formatThaiDate(item.report_date) : '-')}</td>
+                <td>${bcCell('wbc', item.item_5)}</td>
+                <td>${bcCell('hb', item.item_3)}</td>
+                <td>${bcCell('cr', item.item_78)}</td>
+                <td>${bcCell('chol', item.item_102)}</td>
+                <td>${bcCell('fbs', item.item_600)}</td>
+                <td>${bcCell('tg', item.item_103)}</td>
+                <td>${bcCell('sgtp', item.item_100)}</td>
+                <td>${actionHtml}</td>
+            </tr>`;
+        });
+
+        document.querySelector('#labTable tbody').innerHTML = rows.join('') || tableMessage('#labTable tbody');
+        paginateRows('#labTable tbody');
+    }
+
+    // ตัวกรองตาราง: ปุ่มสถานะด้านบนและช่องในตารางสรุป อยู่ในกลุ่ม radio เดียวกัน (Tabler form-selectgroup)
+    document.addEventListener('change', function (e) {
+        const input = e.target;
+        if (!input.matches('input[name="tableFilter"]')) return;
+        activeBcFilter = input.dataset.lab
+            ? { type: 'lab', lab: input.dataset.lab, status: input.dataset.status }
+            : { type: input.dataset.filterType, lab: null, status: null };
+        renderBcTable(currentBcData);
+    });
+
+    renderBcTable([]);
+
+    document.getElementById('searchBtn').addEventListener('click', function () {
+        let startDate = document.getElementById('start_date').value;
+        let endDate = document.getElementById('end_date').value;
+
+        if (startDate && endDate) {
+            showSearchProgress('กำลังค้นหาคำสั่งตรวจ Blood Chemistry...');
+
+            postJson('api/bc_requests.php', { start_date: startDate, end_date: endDate }).then(function (data) {
+                    if (data.RESULT === "1" && Array.isArray(data.LAB_REQUEST) && data.LAB_REQUEST.length > 0) {
+                        activeBcFilter = { type: 'all', lab: null, status: null };
+                        document.querySelector('input[data-filter-type="all"]').checked = true;
+
+                        // รหัสรายการใน HOSxP → คอลัมน์ในตาราง (ตามหน้าตั้งค่า)
+                        const codeToKey = {};
+                        const mapCodes = (csv, key) => {
+                            String(csv || '').split(',').forEach(c => {
+                                const trimmed = c.trim();
+                                if (trimmed) codeToKey[trimmed] = key;
+                            });
+                        };
+                        mapCodes(window.PAGE.bcCodes.wbc,      'item_5');
+                        mapCodes(window.PAGE.bcCodes.hb,       'item_3');
+                        mapCodes(window.PAGE.bcCodes.cr,       'item_78');
+                        mapCodes(window.PAGE.bcCodes.chol,     'item_102');
+                        mapCodes(window.PAGE.bcCodes.fbs,      'item_600');
+                        mapCodes(window.PAGE.bcCodes.tg,       'item_103');
+                        mapCodes(window.PAGE.bcCodes.sgpt_alt, 'item_100');
+
+                        // api/bc_requests.php ส่งผลใน HOSxP ของแต่ละใบมาใน HIS_LAB_ORDERS แล้ว
+                        currentBcData = data.LAB_REQUEST.map(function(result) {
+                            const labData = Array.isArray(result.HIS_LAB_ORDERS) ? result.HIS_LAB_ORDERS : [];
+                            const itemRecord = {
+                                PATIENT_ID: result.PATIENT_ID,
+                                LAB_REQUEST_ID: result.LAB_REQUEST_ID,
+                                REQUEST_DATE: result.REQUEST_DATE,
+                                raw_status: result.LAB_STATUS,
+                                REQUEST_APPROVED_STATUS: result.REQUEST_APPROVED_STATUS ?? '',
+                                REQUEST_APPROVED_REMARK: result.REQUEST_APPROVED_REMARK ?? '',
+                                HN: result.HN || labData[0]?.hn || '',
+                                order_date: labData[0]?.order_date || '',
+                                raw_order_date: labData[0]?.order_date || '',
+                                report_date: labData[0]?.report_date || '',
+                                item_5: 'N/A',
+                                item_3: 'N/A',
+                                item_78: 'N/A',
+                                item_102: 'N/A',
+                                item_600: 'N/A',
+                                item_103: 'N/A',
+                                item_100: 'N/A',
+                                napKeys: Array.isArray(result.NAP_RESULT_ITEMS) ? napItemKeys(result.NAP_RESULT_ITEMS) : null,
+                                nearestDate: result.HIS_NEAREST_DATE || ''
+                            };
+                            // รายการที่ใบไม่ได้ขอเป็น null: ไม่แสดงค่าและไม่ส่ง
+                            const requested = requestedBcKeys(result.BC_LAB_ITEM);
+                            if (requested) {
+                                ['item_5', 'item_3', 'item_78', 'item_102', 'item_600', 'item_103', 'item_100']
+                                    .forEach(k => { if (!requested.has(k)) itemRecord[k] = null; });
+                            }
+                            // labData เรียงผลที่ใกล้วันส่งตรวจที่สุดมาก่อน: แต่ละรายการใช้ผลแรกที่มีค่า
+                            labData.forEach(labResult => {
+                                const key = codeToKey[String(labResult.lab_items_code).trim()];
+                                const value = String(labResult.lab_order_result ?? '').trim();
+                                if (key && value !== '' && itemRecord[key] === 'N/A') itemRecord[key] = value;
+                            });
+                            return itemRecord;
+                        });
+
+                        updateBcKpiSummary(currentBcData);
+                        renderBcTable(currentBcData);
+                        hideSearchProgress();
+                    } else {
+                        currentBcData = [];
+                        updateBcKpiSummary([]);
+                        renderBcTable([]);
+                        // uiAlert เปลี่ยนเนื้อหาหน้าต่าง "กำลังค้นหา" ที่เปิดอยู่เป็นข้อความแจ้ง
+                        uiAlert('ไม่พบข้อมูล', 'ไม่พบคำสั่ง Lab ในช่วงวันที่ที่เลือก', 'info');
+                    }
+                }).catch(function (err) {
+                    uiAlert('เกิดข้อผิดพลาด', escapeHtml(err.data?.error || 'ไม่สามารถโหลดข้อมูลได้ กรุณาลองใหม่อีกครั้ง'), 'error');
+                });
+        } else {
+            uiAlert('กรุณาเลือกวันที่', 'โปรดระบุทั้งวันที่เริ่มต้นและวันที่สิ้นสุด', 'warning');
+        }
+    });
+
+    // ส่งทั้งหมด (BC)
+    document.getElementById('btnSendAll').addEventListener('click', async function () {
+        const pendingRows = currentBcData.filter(r => r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r));
+        const total = pendingRows.length;
+        if (!total) {
+            uiAlert('ไม่มีรายการ', 'ไม่พบรายการที่รอส่ง', 'info');
+            return;
+        }
+
+        const isConfirmed = await uiConfirm('ยืนยันส่งทั้งหมดเข้า NAPPLUS',
+            `ต้องการส่งผลตรวจเคมีในเลือด (BC) ทั้งหมด <b>${total}</b> รายการใช่หรือไม่?<br><small class="text-secondary">ระบบจะส่งข้อมูลผลตรวจไปยัง NAP Plus API ทีละรายการโดยอัตโนมัติ</small>`,
+            { confirmText: 'ส่งทั้งหมดเข้า NAPPLUS', cancelText: 'ยกเลิก' });
+        if (!isConfirmed) return;
+
+        const progressHtml = `
+          <div class="py-1">
+            <div id="pgEmojiBc" class="display-6 mb-2 lh-1"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>
+            <div id="pgStatusBc" class="fw-semibold text-body-emphasis mb-3">กำลังเตรียม...</div>
+            <div class="progress mb-2">
+              <div id="pgBarBc" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width:0%"></div>
+            </div>
+            <div id="pgPctBc" class="fs-3 fw-bold text-primary mb-1">0%</div>
+            <div id="pgDetailBc" class="small text-secondary">รายการที่ 0 / ${total}</div>
+          </div>`;
+
+        // หน้าต่างแสดงความคืบหน้า เปิดค้างไว้จนส่งครบ (ปิดเองไม่ได้)
+        uiLoading('กำลังส่งผลตรวจ BC', progressHtml);
+
+        function setProgressBc(current, statusText, detailText) {
+            const pct = total ? Math.round((current / total) * 100) : 0;
+            const body = uiDialogBody();
+            const bar = body.querySelector('#pgBarBc');
+            const pctEl = body.querySelector('#pgPctBc');
+            const stEl  = body.querySelector('#pgStatusBc');
+            const dtEl  = body.querySelector('#pgDetailBc');
+            if (bar)   bar.style.width = pct + '%';
+            if (pctEl) pctEl.textContent = pct + '%';
+            if (stEl && statusText) stEl.textContent = statusText;
+            if (dtEl && detailText) dtEl.textContent = detailText;
+        }
+
+        let done = 0, skipped = 0, errors = 0;
+        const failList = [];
+
+        for (let i = 0; i < pendingRows.length; i++) {
+            const rowData = pendingRows[i];
+            const labReqId = rowData.LAB_REQUEST_ID || '';
+            const hn = rowData.HN || '-';
+
+            setProgressBc(i, `กำลังส่ง HN: ${hn}`, `รายการที่ ${i+1} / ${total}`);
+
+            let reqDateStr = String(rowData.raw_order_date || rowData.order_date || rowData.REQUEST_DATE || '');
+            let formattedBuddhistDate = isoToNap(reqDateStr);
+
+            let testResults = {
+                "WBC":        cleanLabValue(rowData.item_5),
+                "Hb":         cleanLabValue(rowData.item_3),
+                "Cr":         cleanLabValue(rowData.item_78),
+                "Chol":       cleanLabValue(rowData.item_102),
+                "FBS":        cleanLabValue(rowData.item_600),
+                "TG":         cleanLabValue(rowData.item_103),
+                "SGPT (ALT)": cleanLabValue(rowData.item_100)
+            };
+
+            Object.keys(testResults).forEach(key => {
+                if (testResults[key] === null || testResults[key] === '' || testResults[key] === 'N/A') {
+                    delete testResults[key];
+                }
+            });
+
+            if (Object.keys(testResults).length === 0) {
+                skipped++;
+                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ไม่มีค่าผลตรวจทั้ง 7 รายการ`);
+                continue;
+            }
+
+            try {
+                const res = await postJson('api/send_result.php', {
+                    LAB_TYPE: '204',
+                    LAB_REQUEST_ID: labReqId,
+                    REQUEST_DATE: formattedBuddhistDate,
+                    test_results: testResults
+                });
+
+                if (res && (res.RESULT === '1' || res.RESULT === 1)) {
+                    rowData.raw_status = 'ตรวจ';
+                    setRowButton(labReqId, 'done');
+                    done++;
+                } else {
+                    errors++;
+                    const errMsg = res ? (res.RESULT_MESSAGE || 'ส่งไม่สำเร็จ') : 'ไม่ได้รับผลลัพธ์';
+                    failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ${errMsg}`);
+                    setRowButton(labReqId, 'error');
+                }
+            } catch (err) {
+                console.error(err);
+                errors++;
+                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ${err.data?.RESULT_MESSAGE || err.message || 'Network error'}`);
+                setRowButton(labReqId, 'error');
+            }
+        }
+
+        setProgressBc(total, 'เสร็จสิ้น!', `ครบทั้งหมด ${total} รายการ`);
+        await new Promise(r => setTimeout(r, 600));
+
+        updateBcKpiSummary(currentBcData);
+        renderBcTable(currentBcData);
+
+        // Bootstrap ไม่มี utility max-height จึงใส่ inline
+        const failHtml = failList.length
+            ? `<br><hr><div class="text-start overflow-auto small bg-danger-subtle rounded p-2">${failList.map(x=>`<i class="ti ti-alert-triangle fs-5 text-danger me-1" aria-hidden="true"></i>${escapeHtml(x)}`).join('<br>')}</div>`
+            : '';
+
+        // แทนเนื้อหาหน้าต่างความคืบหน้าด้วยสรุปผล (มีปุ่ม ตกลง)
+        uiAlert(errors > 0 ? 'เสร็จสิ้น (มีข้อผิดพลาด)' : 'ส่งครบแล้ว!', `
+                <div class="d-flex justify-content-center gap-4 mt-2 mb-3 small">
+                    <div class="text-center"><div class="fs-4"><i class="ti ti-circle-check fs-1 text-success" aria-hidden="true"></i></div><div class="fw-bold text-success">${done}</div><div class="text-secondary">สำเร็จ</div></div>
+                    <div class="text-center"><div class="fs-4"><i class="ti ti-player-skip-forward fs-1 text-warning" aria-hidden="true"></i></div><div class="fw-bold text-warning">${skipped}</div><div class="text-secondary">ข้าม</div></div>
+                    <div class="text-center"><div class="fs-4"><i class="ti ti-circle-x fs-1 text-danger" aria-hidden="true"></i></div><div class="fw-bold text-danger">${errors}</div><div class="text-secondary">ผิดพลาด</div></div>
+                </div>${failHtml}`, errors > 0 ? 'warning' : 'success');
+    });
+
+    // ปุ่มของแถวตามเลขที่ใบส่งตรวจ (ข้ามถ้าแถวนั้นไม่ได้แสดงอยู่)
+    function setRowButton(labReqId, state) {
+        const button = [...document.querySelectorAll('#labTable [data-request-id]')].find(b => b.dataset.requestId === String(labReqId));
+        if (button) setActionBtnState(button, state);
+    }
+
+    document.getElementById('labTable').addEventListener('click', async function (e) {
+        const btn = e.target.closest('.btn-action-send, .btn-action-retry');
+        if (!btn) return;
+        const d = btn.dataset;
+        if (d.notApproved) {
+            const ok = await uiConfirm('คำขอนี้ สปสช. ไม่อนุมัติ',
+                `เหตุผล: <b>${escapeHtml(d.approvedRemark || 'ไม่ระบุ')}</b><br><small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>`,
+                { confirmText: 'ส่งต่อ', cancelText: 'ยกเลิก', icon: 'warning' });
+            if (!ok) return;
+        }
+        if (d.more) {
+            const ok = await uiConfirm('ส่งผลเพิ่มเข้า NAPPLUS',
+                `ใบนี้ส่งแล้ว แต่ NAPPLUS ยังไม่มีผล <b>${escapeHtml(d.more)}</b><br><small class="text-secondary">ระบบจะส่งเฉพาะรายการนี้ ผลที่ส่งไปแล้วไม่เปลี่ยน</small>`,
+                { confirmText: 'ส่งเพิ่ม', cancelText: 'ยกเลิก' });
+            if (!ok) return;
+        }
+        const requestDate = d.requestDate || '';
+        const labRequestId = d.requestId || btn.closest('tr').cells[1].textContent.trim();
+
+        let formattedBuddhistDate = isoToNap(requestDate);
+
+        let testResults = {
+            "WBC":        cleanLabValue(d.wbc),
+            "Hb":         cleanLabValue(d.hb),
+            "Cr":         cleanLabValue(d.cr),
+            "Chol":       cleanLabValue(d.chol),
+            "FBS":        cleanLabValue(d.fbs),
+            "TG":         cleanLabValue(d.tg),
+            "SGPT (ALT)": cleanLabValue(d.sgtp)
+        };
+
+        Object.keys(testResults).forEach(key => {
+            if (testResults[key] === null || testResults[key] === '' || testResults[key] === 'N/A') {
+                delete testResults[key];
+            }
+        });
+
+        btn.disabled = true;
+        try {
+            const response = await postJson('api/send_result.php', {
+                LAB_TYPE: '204',
+                LAB_REQUEST_ID: labRequestId,
+                REQUEST_DATE: formattedBuddhistDate,
+                test_results: testResults
+            });
+            if (response.RESULT === "1") {
+                setActionBtnState(btn, 'done');
+                const found = currentBcData.find(x => String(x.LAB_REQUEST_ID) === labRequestId);
+                if (found) {
+                    found.raw_status = 'ตรวจ';
+                    // ส่งเพิ่มแล้ว: นับรายการที่ส่งไปเป็นของที่ NAPPLUS มี ปุ่มจะไม่กลับมาตอนวาดตารางใหม่
+                    if (found.napKeys) Object.keys(testResults).forEach(n => found.napKeys.add(ITEM_KEYS.find(k => ITEM_NAMES[k] === n)));
+                }
+                updateBcKpiSummary(currentBcData);
+                uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE || 'ส่งผลตรวจเรียบร้อยแล้ว'), 'success');
+            } else {
+                setActionBtnState(btn, 'error');
+                uiAlert('เกิดข้อผิดพลาด!', 'พบปัญหา: ' + escapeHtml(response.RESULT_MESSAGE || 'ไม่สามารถส่งผลตรวจได้'), 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            setActionBtnState(btn, 'error');
+            uiAlert('เกิดข้อผิดพลาด!', 'ไม่สามารถส่งข้อมูลได้: ' + escapeHtml(err.data?.RESULT_MESSAGE || err.message), 'error');
+        }
+    });
+
+});

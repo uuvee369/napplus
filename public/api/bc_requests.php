@@ -1,0 +1,151 @@
+<?php
+declare(strict_types=1);
+header('Content-Type: application/json; charset=utf-8');
+ini_set('display_errors', '0');
+error_reporting(E_ALL);
+
+// ใบส่งตรวจ BC ใน NAPPLUS ที่ รพ. ส่งตรวจ พร้อมผลใน HOSxP ของแต่ละใบ (HIS_LAB_ORDERS) อ่านอย่างเดียว
+require_once dirname(__DIR__, 2) . '/includes/auth_guard_api.php';
+require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+
+use NapLab\Database;
+use NapLab\LabType;
+use NapLab\NapApi;
+use NapLab\NapApiError;
+use NapLab\NapDate;
+use NapLab\NapHnMap;
+
+$startDate = trim((string)($_POST['start_date'] ?? ''));
+$endDate   = trim((string)($_POST['end_date'] ?? ''));
+if ($startDate === '' || $endDate === '') {
+    http_response_code(400);
+    echo json_encode(['RESULT' => '0', 'RESULT_MESSAGE' => 'missing start_date/end_date'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+try {
+    $data = NapApi::fromConfig(timeout: 40)->getLabRequest([
+        'HCODE_REQUEST'     => cfg_hcode(),
+        'HCODE_LAB'         => '',
+        'LAB_TYPE'          => LabType::BloodChemistry->value,
+        'PATIENT_ID'        => '',
+        'LAB_REQUEST_ID'    => '',
+        'REQUEST_DATE_FROM' => NapDate::toNap($startDate),
+        'REQUEST_DATE_TO'   => NapDate::toNap($endDate),
+        'LAB_STATUS'        => '',
+    ]);
+} catch (NapApiError $e) {
+    echo json_encode(['RESULT' => '0', 'RESULT_MESSAGE' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$requests = $data['LAB_REQUEST'] ?? null;
+if (($data['RESULT'] ?? '') !== '1' || !is_array($requests) || $requests === []) {
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$codes = [];
+foreach (['code_wbc', 'code_hb', 'code_cr', 'code_chol', 'code_fbs', 'code_tg', 'code_sgpt_alt'] as $key) {
+    $codes = [...$codes, ...cfg_get_list('bc.' . $key)];
+}
+$codes = array_values(array_unique($codes));
+
+// หา HN จากเลข NAP แล้วอ่านผลใน HOSxP ช่วง ±7 วันจากวันส่งตรวจ (ใบละหนึ่งคำสั่ง SELECT)
+// เรียงผลที่สั่งใกล้วันส่งตรวจที่สุดขึ้นก่อน ใบที่ยังไม่รายงาน (report_date ว่าง) ไว้ท้าย เพราะหน้าเว็บใช้วันที่จากแถวแรก และใช้ผลแรกที่มีค่าของแต่ละรายการ
+$stmt = null;
+if ($codes !== []) {
+    try {
+        $stmt = Database::his()->prepare("
+            SELECT lh.hn, lh.order_date, lh.report_date, lo.lab_order_number, lo.lab_items_code, lo.lab_items_name_ref,
+                   REPLACE(lo.lab_order_result, ',', '') AS lab_order_result
+              FROM lab_head lh
+              INNER JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number
+             WHERE lh.hn = ?
+               AND ((lh.order_date BETWEEN ? AND ?) OR (lh.report_date BETWEEN ? AND ?))
+               AND lo.lab_items_code IN (" . implode(',', array_fill(0, count($codes), '?')) . ")
+             ORDER BY ABS(lh.order_date - CAST(? AS date)), lh.report_date DESC NULLS LAST, lo.lab_order_number DESC
+        ");
+    } catch (Throwable $e) {
+        error_log('bc_requests: HIS unavailable: ' . $e->getMessage());
+    }
+}
+
+foreach ($requests as &$request) {
+    $request['HIS_LAB_ORDERS'] = [];
+    $hn = $stmt ? NapHnMap::hn((string)($request['PATIENT_ID'] ?? '')) : null;
+    $request['HN'] = $hn ?? '';
+    if ($hn === null) continue;
+    $anchor = NapDate::toIso((string)($request['REQUEST_DATE'] ?? '')) ?: $startDate;
+    $from   = date('Y-m-d', strtotime($anchor . ' -7 days'));
+    $to     = date('Y-m-d', strtotime($anchor . ' +7 days'));
+    try {
+        $stmt->execute([$hn, $from, $to, $from, $to, ...$codes, $anchor]);
+        $request['HIS_LAB_ORDERS'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable $e) {
+        error_log('bc_requests: HIS lookup failed for ' . ($request['LAB_REQUEST_ID'] ?? '') . ': ' . $e->getMessage());
+    }
+}
+unset($request);
+
+// ใบที่ยังไม่ส่งแต่ไม่พบผลในช่วง ±7 วัน: หาผลที่ใกล้ที่สุดในช่วง ±60 วัน (HIS_NEAREST_DATE) ให้หน้าเว็บเตือนว่าวันที่ในใบอาจผิด
+// ใช้แค่เตือน ไม่นำผลนี้ไปส่ง เพราะอาจเป็นผลของคนละครั้ง
+if ($stmt) {
+    try {
+        $near = Database::his()->prepare("
+            SELECT lh.order_date
+              FROM lab_head lh
+              INNER JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number
+             WHERE lh.hn = ? AND lh.order_date BETWEEN ? AND ?
+               AND lo.lab_items_code IN (" . implode(',', array_fill(0, count($codes), '?')) . ")
+               AND TRIM(COALESCE(lo.lab_order_result, '')) <> ''
+             ORDER BY ABS(lh.order_date - CAST(? AS date))
+             LIMIT 1
+        ");
+        foreach ($requests as &$request) {
+            $status = (string)($request['LAB_STATUS'] ?? '');
+            if ($request['HIS_LAB_ORDERS'] !== [] || $status === 'ตรวจ' || $status === 'ไม่ตรวจ') continue;
+            $hn = NapHnMap::hn((string)($request['PATIENT_ID'] ?? ''));
+            $anchor = NapDate::toIso((string)($request['REQUEST_DATE'] ?? ''));
+            if ($hn === null || !$anchor) continue;
+            $near->execute([$hn, date('Y-m-d', strtotime($anchor . ' -60 days')), date('Y-m-d', strtotime($anchor . ' +60 days')), ...$codes, $anchor]);
+            $date = $near->fetchColumn();
+            if ($date) $request['HIS_NEAREST_DATE'] = $date;
+        }
+        unset($request);
+    } catch (Throwable $e) {
+        error_log('bc_requests: nearest HIS lookup failed: ' . $e->getMessage());
+    }
+}
+
+// ใบที่ส่งแล้ว: รายการที่ NAPPLUS มีผลอยู่ (NAP_RESULT_ITEMS) ให้หน้าเว็บหารายการที่ HOSxP มีผลแต่ยังไม่ได้ส่ง (ส่งเพิ่มได้ สปสช. ยืนยัน)
+// RESULT_DATE ที่ส่งคือวันที่สั่ง Lab ใน HOSxP (ห่างวันส่งตรวจได้ ±7 วัน) ค้นเผื่อต้นช่วง 7 วัน และท้าย 30 วันสำหรับผลที่โปรแกรมอื่นลงวันตรวจจริง
+// ดึงไม่ได้ ใบนั้นไม่มีคีย์นี้ หน้าเว็บจะไม่แสดงปุ่มส่งเพิ่ม
+if (array_any($requests, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
+    try {
+        $results = NapApi::fromConfig(timeout: 40)->getLabResult([
+            'HCODE_LAB'        => cfg_hcode_lab(),
+            'LAB_TYPE'         => LabType::BloodChemistry->value,
+            'LAB_REQUEST_ID'   => '',
+            'RESULT_DATE_FROM' => NapDate::toNap(date('Y-m-d', strtotime($startDate . ' -7 days'))),
+            'RESULT_DATE_TO'   => NapDate::toNap(date('Y-m-d', strtotime($endDate . ' +30 days'))),
+            'LAB_STATUS'       => '1',
+        ]);
+        $napItems = [];
+        foreach ($results['LAB_RESULT'] ?? [] as $row) {
+            $napItems[(string)($row['LAB_REQUEST_ID'] ?? '')][] = (string)($row['LAB_ITEM'] ?? '');
+        }
+        foreach ($requests as &$request) {
+            $id = (string)($request['LAB_REQUEST_ID'] ?? '');
+            if (($request['LAB_STATUS'] ?? '') === 'ตรวจ' && isset($napItems[$id])) {
+                $request['NAP_RESULT_ITEMS'] = $napItems[$id];
+            }
+        }
+        unset($request);
+    } catch (NapApiError $e) {
+        error_log('bc_requests: get_lab_result failed: ' . $e->getMessage());
+    }
+}
+$data['LAB_REQUEST'] = $requests;
+
+echo json_encode($data, JSON_UNESCAPED_UNICODE);
