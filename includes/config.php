@@ -4,6 +4,9 @@ declare(strict_types=1);
 require_once __DIR__ . '/env.php';
 require_once __DIR__ . '/app_settings.php';
 
+// ออกรุ่นใหม่: แก้เลขนี้แล้วติด git tag v<เลขเดียวกัน>
+const APP_VERSION = '0.1.0';
+
 function cfg_get(string $path, mixed $default = null): mixed {
     if (isset(CFG_ENV_KEYS[$path])) return cfg_env()[CFG_ENV_KEYS[$path]] ?? $default;
     [$section, $key] = array_pad(explode('.', $path, 2), 2, '');
