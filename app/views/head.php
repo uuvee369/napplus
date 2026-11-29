@@ -8,6 +8,9 @@
 <?php // ช่อง select ทุกหน้าใช้ Tom Select (app.js) สไตล์ของ Tabler สำหรับ Tom Select อยู่ใน tabler-vendors ?>
 <link rel="stylesheet" href="<?= $assets ?>vendor/libs/tom-select/tom-select.bootstrap5.min.css?v=2.7.0">
 <link rel="stylesheet" href="<?= $assets ?>vendor/tabler/tabler-vendors.min.css?v=1.7.5">
+<?php // โหลดฟอนต์ตัวปกติทันที ไม่ต้องรอ CSS ลดอาการฟอนต์แวบตอนเปลี่ยนหน้า ?>
+<link rel="preload" href="<?= $assets ?>vendor/sarabun/sarabun-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="<?= $assets ?>vendor/sarabun/sarabun-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= $assets ?>vendor/sarabun/sarabun.css?v=<?= filemtime(__DIR__ . '/../../public/assets/vendor/sarabun/sarabun.css') ?>">
 <?php // Datepicker ของ Tabler ใช้ vanilla-calendar-pro ต้องโหลดก่อน tabler.min.js ?>
 <script defer src="<?= $assets ?>vendor/libs/vanilla-calendar-pro/index.js?v=3.4.2"></script>
