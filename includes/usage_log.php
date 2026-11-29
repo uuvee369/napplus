@@ -109,7 +109,7 @@ function system_log_activity(
     } catch (Throwable $e) {}
 }
 
-function system_log_login($conn, ?string $userId, ?string $userName, bool $success, ?string $reason = null, bool $isBlocked = false): void {
+function system_log_login(?PDO $conn, ?string $userId, ?string $userName, bool $success, ?string $reason = null, bool $isBlocked = false): void {
     [$actType, $status] = match (true) {
         $isBlocked => ['LOGIN_BLOCKED', 'BLOCKED'],
         $success   => ['LOGIN_SUCCESS', 'SUCCESS'],
@@ -123,12 +123,11 @@ function system_log_login($conn, ?string $userId, ?string $userName, bool $succe
     usage_log_login($conn, $userId, $userName, $success, $reason);
 }
 
-function usage_log_login($conn, $user_id, $username, $success, $reason=null): void {
-    if (!($conn instanceof PDO)) return;
+function usage_log_login(?PDO $conn, ?string $user_id, ?string $username, bool $success, ?string $reason = null): void {
+    if (!$conn) return;
 
     $ip = usage_client_ip();
     $ua = usage_user_agent();
-    $success = $success ? 1 : 0;
 
     try {
         $sql = "INSERT INTO usage_login_log (user_id, username, success, reason, ip, user_agent)
@@ -137,7 +136,7 @@ function usage_log_login($conn, $user_id, $username, $success, $reason=null): vo
         $stm->execute([
             ':user_id'  => usage_safe($user_id, 100),
             ':username' => usage_safe($username, 100),
-            ':success'  => $success,
+            ':success'  => (int)$success,
             ':reason'   => usage_safe($reason, 255),
             ':ip'       => usage_safe($ip, 45),
             ':ua'       => usage_safe($ua, 255),
@@ -145,8 +144,8 @@ function usage_log_login($conn, $user_id, $username, $success, $reason=null): vo
     } catch (Throwable $e) {}
 }
 
-function usage_log_action($conn, $user_id, $action, $module=null, $ref_key=null, $qty=null, $status='OK', $message=null): void {
-    if (!($conn instanceof PDO)) return;
+function usage_log_action(?PDO $conn, ?string $user_id, string $action, ?string $module = null, ?string $ref_key = null, ?int $qty = null, string $status = 'OK', ?string $message = null): void {
+    if (!$conn) return;
 
     $ip = usage_client_ip();
 

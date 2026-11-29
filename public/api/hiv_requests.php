@@ -171,25 +171,7 @@ foreach ($data['LAB_REQUEST'] as $request) {
     }
 }
 
-// กัน UTF-8 เสียจากฐาน รพ.
-#[\NoDiscard]
-function safe_utf8_clean($item) {
-    if (is_array($item)) {
-        return array_map(safe_utf8_clean(...), $item);
-    }
-    if (is_string($item)) {
-        if (function_exists('mb_convert_encoding')) {
-            return mb_convert_encoding($item, 'UTF-8', 'UTF-8');
-        }
-        if (function_exists('iconv')) {
-            return @iconv('UTF-8', 'UTF-8//IGNORE', $item) ?: $item;
-        }
-    }
-    return $item;
-}
-
-$final_results = safe_utf8_clean($final_results);
-
+// JSON_INVALID_UTF8_SUBSTITUTE: UTF-8 ที่เสียจากฐาน รพ. แทนด้วย U+FFFD แทนการทำให้ json_encode ล้ม
 $json_flags = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
 
 echo json_encode($final_results, $json_flags);
