@@ -13,7 +13,7 @@ NapLab ส่งผลแล็บจาก HOSxP (PostgreSQL) ไปยัง N
 
 | ที่ | ใช้ทำอะไร |
 |---|---|
-| `public/` | โฟลเดอร์เดียวที่เปิดผ่านเว็บ (Apache ชี้ DocumentRoot หรือ Alias มาที่นี่) ที่เหลือทั้งหมดอยู่นอกเว็บ |
+| `public/` | โฟลเดอร์เดียวที่เปิดผ่านเว็บ (Apache หรือ nginx ชี้มาที่นี่) ที่เหลือทั้งหมดอยู่นอกเว็บ |
 | `public/*.php` | หน้าเว็บ ตั้งชื่อ `<งาน>_<สิ่งที่ทำ>`: `hiv_send` / `bc_send` (ส่งผล), `hiv_results` / `bc_results` (ดูผล), `compare.php?lab=cd4\|vl` (เทียบผล), `hosxp_orders`, `stats`, `settings`, `profile`, `usage_history`, `login` / `login_verify` / `logout`, `setup` |
 | `public/assets/js/<หน้า>.js` | JS ชื่อเดียวกับหน้า, `app.js` = helper ร่วม (uiAlert/uiConfirm/uiToast, initSelects, initDateRange, renderPager, statusBadge, approvalBadge, isCancelled, `form[data-confirm]` ...) |
 | `public/api/` | endpoint AJAX (JSON) เฉพาะงานอ่านข้อมูลแล็บที่ช้าและงานที่ต้องทยอยทำ: `hiv_requests`, `bc_requests`, `results`, `send_result`, `compare`, `hosxp_orders`, `stats`, `usage_logs`, `nap_hn_sync`, `session_status`, `avatar` (รูปจาก HOSxP ของผู้ที่ล็อกอินเท่านั้น), `hospital_emblem` (ตราเริ่มต้นจาก opdconfig ไม่ต้องล็อกอิน) |

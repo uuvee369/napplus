@@ -39,7 +39,7 @@ NapLab อ่าน HOSxP อย่างเดียว ไม่เขีย�
 1. คัดลอก `.env.example` เป็น `.env` กรอกค่า MySQL ของ NapLab, HOSxP (`HIS_DB_*`, บัญชี SELECT เท่านั้น) และบัญชี NAPPLUS
 2. นำเข้าฐาน MySQL ของ NapLab (ตารางตาม `includes/database_schema.php`, ฐาน utf8mb4_unicode_ci)
 3. สร้างบัญชีผู้ดูแลของ NapLab: `php tools/create_admin.php` รหัสผ่านอยู่ในไฟล์ `initial-admin.txt` ข้าง `.env` จดแล้วลบไฟล์
-4. ตั้ง Apache ให้เปิดเฉพาะโฟลเดอร์ `public/` (Alias หรือ DocumentRoot) แล้วเปิดเว็บ ถ้ายังไม่พร้อม หน้า `setup.php` แจ้งทีละข้อว่าติดอะไร
+4. ตั้ง Apache หรือ nginx ให้เปิดเฉพาะโฟลเดอร์ `public/` แล้วเปิดเว็บ ถ้ายังไม่พร้อม หน้า `setup.php` แจ้งทีละข้อว่าติดอะไร
 5. ล็อกอินด้วย `naplab-admin` แล้วเลือกรหัสแล็บจากรายการใน HOSxP (รหัสของแต่ละ รพ. ไม่เหมือนกัน) และตั้งสิทธิ์ผู้ใช้
 
 ขั้นตอนเต็ม สิทธิ์ไฟล์ และการย้ายจากระบบเดิม: [docs/configuration.md](docs/configuration.md)
@@ -53,7 +53,7 @@ NapLab อ่าน HOSxP อย่างเดียว ไม่เขีย�
 ## สำหรับนักพัฒนา
 
 - PHP 8.6 (ต้องเปิด `pdo_mysql`, `pdo_pgsql`, `curl`, `fileinfo`, `mbstring`, `openssl` ใน php.ini), MySQL (ฐานของ NapLab), PostgreSQL (HOSxP แบบอ่านอย่างเดียว), UI ใช้ Tabler Core 1.7.5 กับไลบรารีที่ Tabler ใช้ (vanilla-calendar-pro สำหรับ Datepicker, Tom Select สำหรับช่องเลือก, ApexCharts สำหรับกราฟ) จากไฟล์ในโปรเจกต์ JavaScript ของหน้าเขียนด้วยคำสั่งของเบราว์เซอร์ (fetch, querySelector) ไม่ใช้ jQuery ไม่มี Composer หรือ npm
-- เว็บเปิดเฉพาะโฟลเดอร์ `public/` ตั้ง Apache ให้ DocumentRoot หรือ Alias ชี้มาที่ `public/` (ตัวอย่างใน [docs/configuration.md](docs/configuration.md)) โค้ดใน `includes/`, `app/` และ `.env` จึงเปิดผ่านเว็บไม่ได้
+- เว็บเปิดเฉพาะโฟลเดอร์ `public/` ตั้ง Apache หรือ nginx ให้ชี้มาที่ `public/` (ตัวอย่างใน [docs/configuration.md](docs/configuration.md)) โค้ดใน `includes/`, `app/` และ `.env` จึงเปิดผ่านเว็บไม่ได้
 - ตอน dev วาง `.env` ไว้ที่รากโปรเจกต์ได้ (อยู่นอก `public/` และ git ไม่เก็บ)
 - เทสต์: `php tests/run.php` (ต้องผ่านทั้งหมดก่อน commit)
 - ตรวจทุกหน้าแบบอ่านอย่างเดียว: `php tools/check_runtime.php`

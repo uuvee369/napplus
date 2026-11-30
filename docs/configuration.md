@@ -24,7 +24,7 @@
 1. **สร้างไฟล์ .env:** คัดลอก `.env.example` ไปไว้ตามพาธข้างต้น กรอกค่า MySQL ของ NapLab, HOSxP (`HIS_DB_*`) และบัญชี NAPPLUS ตอน deploy ให้โฟลเดอร์ของไฟล์อยู่นอกโฟลเดอร์เว็บ ผู้ดูแลเขียนได้และบัญชีที่รัน PHP อ่านได้ (Linux: โฟลเดอร์ `0750` ไฟล์ `0640` กลุ่มของบริการ PHP, Windows: ACL เฉพาะผู้ดูแลและบัญชีบริการ)
 2. **นำเข้าฐาน MySQL ของ NapLab เอง** (เช่นไฟล์ .sql ผ่าน HeidiSQL หรือ phpMyAdmin) ใช้ utf8mb4_unicode_ci และต้องมีตารางครบตาม `includes/database_schema.php` รวม `naplab_admins` ถ้าตาราง `app_settings` ว่าง ระบบใช้ค่าเริ่มต้นจนกว่าผู้ดูแลจะบันทึกในหน้าตั้งค่า
 3. **สร้างบัญชีผู้ดูแลของ NapLab:** `php tools/create_admin.php` (ครั้งเดียว) รหัสผ่านสุ่มอยู่ในไฟล์ `initial-admin.txt` ข้าง .env ในฐานเก็บเฉพาะ bcrypt จดแล้วลบไฟล์ ลืมรหัสให้รันซ้ำพร้อม `--reset`
-4. **ตั้ง Apache ให้เปิดเฉพาะ `public/`:** ดูหัวข้อ "ตั้ง Apache" ด้านล่าง
+4. **ตั้งเว็บเซิร์ฟเวอร์ให้เปิดเฉพาะ `public/`:** ดูหัวข้อ "ตั้ง Apache" หรือ "ตั้ง nginx" ด้านล่าง
 5. **เปิดเว็บ:** หน้า `setup.php` ตรวจทีละข้อ (รุ่น PHP, ไฟล์ .env, MySQL, ตาราง, HOSxP) ข้อที่ไม่ผ่านจะแจ้งสาเหตุกว้าง ๆ และคีย์หรือส่วนเสริมของ PHP ที่ต้องแก้ ผ่าน 4 ข้อแรกก็เข้าหน้าล็อกอินได้ ข้อ HOSxP ที่ยังไม่ผ่านจะแสดงเป็นคำเตือนในหน้าล็อกอิน
 6. **ล็อกอินด้วย `naplab-admin`** แล้วในหน้าตั้งค่า:
    - แท็บ "ข้อมูลสถานพยาบาล": ชื่อ รพ., HCODE, HCODE LAB และตราสัญลักษณ์
@@ -58,6 +58,48 @@ Alias /naplab "C:/laragon/www/naplab/public"
 **ใช้ทั้งโดเมน (เช่น `http://naplab.รพ.local/`):** ตั้ง VirtualHost ให้ `DocumentRoot` เป็นโฟลเดอร์ `public/` และใส่ `<Directory>` แบบเดียวกัน
 
 ตรวจหลังตั้งค่า: เปิด `http://เครื่อง/naplab/.env` ต้องไม่เห็นเนื้อหาไฟล์ (ได้ 403 หรือ 404)
+
+## ตั้ง nginx
+
+nginx ไม่อ่าน `.htaccess` กฎที่ `public/.htaccess` ทำให้ใน Apache ต้องเขียนไว้ใน server block เอง แนะนำให้ใช้ทั้งโดเมนหรือ port แยก ไม่วางใต้โฟลเดอร์ย่อย (`/naplab/` ใน nginx ต้องใช้ `alias` คู่กับ PHP ซึ่งพลาดง่าย)
+
+1. วางโค้ดที่ `/var/www/naplab` และ `.env` ที่ `/etc/naplab/.env` (โฟลเดอร์ `0750` ไฟล์ `0640` เจ้าของ root กลุ่ม `www-data`)
+2. ให้ `www-data` เขียน `public/uploads/` ได้ (ตราและรูปโปรไฟล์) ที่เหลืออ่านอย่างเดียว
+3. สร้าง server block แก้ `server_name` และ socket ของ PHP-FPM ให้ตรงเครื่อง (ดูใน `/run/php/`) แล้วรัน `nginx -t` ก่อน reload
+
+```nginx
+server {
+    listen 80;
+    server_name naplab.example.local;
+    root /var/www/naplab/public;
+    index index.php;
+    client_max_body_size 5m;
+
+    # แทน public/.htaccess: ไฟล์ซ่อนและไฟล์ข้อมูล (.well-known ให้ certbot ใช้)
+    location ^~ /.well-known/ { }
+    location ~ /\. { deny all; }
+    location ~* \.(ini|log|bak|sql|env|json|md|txt)$ { deny all; }
+    location ~* -(backup|bak)\.php$ { deny all; }
+
+    # ห้ามรัน PHP ในโฟลเดอร์อัปโหลด
+    location ^~ /uploads/ {
+        location ~ \.php$ { deny all; }
+    }
+
+    location / { try_files $uri $uri/ =404; }
+
+    location ~ \.php$ {
+        try_files $uri =404;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_pass unix:/run/php/php8.6-fpm.sock;
+    }
+}
+```
+
+ไม่ต้องตั้ง `autoindex` (ค่าเริ่มต้นปิด จึงไม่แสดงรายชื่อไฟล์) เปิด HTTPS ด้วยใบรับรองของ รพ. หรือ certbot แล้วตั้ง `session.cookie_secure = 1` ใน php.ini
+
+ตรวจหลังตั้งค่า: `/.env`, `/uploads/` และ `/includes/config.php` ต้องได้ 403 หรือ 404 แล้วเปิด `setup.php` ให้ผ่านทุกข้อ
 
 ## ย้ายเครื่อง
 
