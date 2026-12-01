@@ -10,7 +10,7 @@ Options -Indexes
     Require all denied
 </FilesMatch>
 
-# uploads/ เก็บแต่รูป ห้ามรันสคริปต์ PHP ที่หลุดเข้ามา (ตรงกับกฎใน nginx)
+# uploads/ เก็บแต่รูป ห้ามรันสคริปต์ PHP ที่หลุดเข้ามา 
 <If "%{REQUEST_URI} =~ m#/uploads/.*\.(php\d?|phtml|phar)$#i">
     Require all denied
 </If>

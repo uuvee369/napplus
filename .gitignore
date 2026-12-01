@@ -16,3 +16,6 @@ _preview_*.html
 *.bak
 *.tmp
 initial-admin.txt
+
+# clone ซ้อนของ repo นี้ (ไม่ใช่ submodule)
+napplus-api/
