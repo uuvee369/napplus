@@ -681,7 +681,7 @@ function getHivResultCategory(val) {
     return 'none';
 }
 
-// เกณฑ์ปกติ BC: WBC 4–11, Hb 12–16, Cr 0.6–1.2, Chol < 200, FBS 70–99, TG < 150, ALT 0–40
+// เกณฑ์ปกติ BC: WBC 4,000–11,000/µL, Hb 12–16, Cr 0.6–1.2, Chol < 200, FBS 70–99, TG < 150, ALT 0–40
 function getBcResultCategory(type, val) {
     if (val === null || val === undefined || String(val).trim() === '' || 
         String(val).trim() === '-' || String(val).trim().toUpperCase() === 'N/A' ||
@@ -699,8 +699,10 @@ function getBcResultCategory(type, val) {
     let t = String(type || '').toLowerCase().trim();
     switch (t) {
         case 'wbc':
-        case 'item_5':
-            return (num >= 4.0 && num <= 11.0) ? 'normal' : 'abnormal';
+        case 'item_5': {
+            const k = num < 100 ? num * 1000 : num; // บาง รพ. เก็บเป็น ×10³ (6.87) บางที่เก็บเต็ม (6870)
+            return (k >= 4000 && k <= 11000) ? 'normal' : 'abnormal';
+        }
         case 'hb':
         case 'item_3':
             return (num >= 12.0 && num <= 16.0) ? 'normal' : 'abnormal';
