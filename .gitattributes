@@ -1,0 +1,11 @@
+# เขียนบน Windows แต่รันบน Linux ให้ทุกไฟล์ข้อความเป็น LF
+* text=auto eol=lf
+*.woff2 binary
+
+# ไม่ใส่ใน zip ของ GitHub Release / git archive (ยังอยู่ใน repo)
+tests/          export-ignore
+docs/           export-ignore
+AGENTS.md       export-ignore
+CLAUDE.md       export-ignore
+.gitattributes  export-ignore
+.gitignore      export-ignore
