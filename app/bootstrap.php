@@ -17,5 +17,5 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
-// ค่าตั้งค่าของระบบ (cfg_get) อยู่ใน includes/config.php
+// ค่าตั้งค่าของระบบ (config_get) อยู่ใน includes/config.php
 require_once __DIR__ . '/../includes/config.php';

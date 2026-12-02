@@ -8,8 +8,8 @@ header('Content-Type: application/json; charset=utf-8');
 
 require_once dirname(__DIR__, 2) . '/includes/auth_guard_api.php';
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
-$hcode = cfg_hcode();
-$hcode_lab = cfg_hcode_lab();
+$hcode = config_hcode();
+$hcode_lab = config_hcode_lab();
 
 require_once dirname(__DIR__, 2) . '/includes/config.php';
 require_once dirname(__DIR__, 2) . '/includes/preflight.php';
@@ -55,7 +55,7 @@ try {
 
 // ผลใน HOSxP ของใบ PCR (102) อ่านจากรหัส Lab PCR เท่านั้น ไม่ปนกับ Anti-HIV (101) เพราะจับคู่ด้วย CID + วันที่สั่ง
 $isPcr    = \NapLab\LabType::fromApiName($lab_type) === \NapLab\LabType::Pcr;
-$hivCodes = cfg_lab_codes($isPcr ? 'pcr' : 'hiv');
+$hivCodes = config_lab_codes($isPcr ? 'pcr' : 'hiv');
 
 if (empty($hivCodes)) {
     echo json_encode(['error' => $isPcr ? 'กรุณาตั้งรหัส Lab PCR ในหน้าตั้งค่า NapLab' : 'กรุณาตั้งรหัส Lab Anti-HIV ในหน้าตั้งค่า NapLab'], JSON_UNESCAPED_UNICODE);

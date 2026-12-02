@@ -12,7 +12,7 @@ require_once __DIR__ . '/../../includes/avatar.php';
 <?php endforeach; ?>
 <?php
 // เตือนก่อน Nap Key หมดอายุ (คู่มือ NAPPLUS LAB API: token อายุ 1 ปี) วันที่จาก NAPPLUS_KEY_EXPIRES ใน .env (YYYY-MM-DD)
-$_nav_key_exp  = (string)cfg_get('napplus.nap_key_expires', '');
+$_nav_key_exp  = (string)config_get('napplus.nap_key_expires', '');
 $_nav_key_date = DateTimeImmutable::createFromFormat('!Y-m-d', $_nav_key_exp) ?: null;
 if ($_nav_key_date !== null):
     $_nav_key_days = (int)(new DateTimeImmutable('today'))->diff($_nav_key_date)->format('%r%a');
@@ -32,7 +32,7 @@ if ($_nav_key_date !== null):
 <header class="navbar d-none d-lg-flex d-print-none" id="layout-navbar"
   data-session-remaining="<?= (int)$sessionRemaining ?>">
   <div class="container-xl">
-    <span class="fw-semibold col text-break me-2"><?= htmlspecialchars(cfg_hospital_name(), ENT_QUOTES) ?></span>
+    <span class="fw-semibold col text-break me-2"><?= htmlspecialchars(config_hospital_name(), ENT_QUOTES) ?></span>
     <div class="navbar-nav flex-row align-items-center gap-2">
       <?php include __DIR__ . '/user_menu.php'; ?>
     </div>

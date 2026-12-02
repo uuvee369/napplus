@@ -43,14 +43,14 @@ final class Database
     public static function local(): PDO
     {
         if (self::$local === null) {
-            $host = (string)cfg_get('local_db.host', 'localhost');
-            $port = (int)cfg_get('local_db.port', 3306);
-            $name = cfg_local_db_name();
+            $host = (string)config_get('local_db.host', 'localhost');
+            $port = (int)config_get('local_db.port', 3306);
+            $name = config_local_db_name();
 
             self::$local = new PDO(
                 "mysql:host={$host};port={$port};dbname={$name};charset=utf8mb4",
-                (string)cfg_require('local_db.username'),
-                (string)cfg_get('local_db.password', ''),
+                (string)config_require('local_db.username'),
+                (string)config_get('local_db.password', ''),
                 [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
             );
         }

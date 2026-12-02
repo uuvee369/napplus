@@ -57,7 +57,7 @@ unset($_SESSION['error'], $_SESSION['error_type'], $_SESSION['remaining_attempts
   <div class="container-tight py-4">
     <div class="text-center mb-4">
       <img src="<?= htmlspecialchars(hospital_emblem_url(), ENT_QUOTES) ?>" style="height: 64px; width: auto" class="mw-100 object-fit-contain mb-2 <?= hospital_emblem_class() ?>" alt="">
-      <div class="h3 mb-0"><?= htmlspecialchars(cfg_hospital_name(), ENT_QUOTES) ?></div>
+      <div class="h3 mb-0"><?= htmlspecialchars(config_hospital_name(), ENT_QUOTES) ?></div>
     </div>
     <div class="card card-md">
       <div class="card-body">

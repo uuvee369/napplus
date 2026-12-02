@@ -27,7 +27,7 @@ function his_config_from(array $env): array
 function his_config(): array
 {
     static $config = null;
-    return $config ??= his_config_from(cfg_env());
+    return $config ??= his_config_from(config_env());
 }
 
 function napplus_config_from(array $env): array
@@ -38,7 +38,7 @@ function napplus_config_from(array $env): array
 function napplus_config(): array
 {
     static $config = null;
-    return $config ??= napplus_config_from(cfg_env());
+    return $config ??= napplus_config_from(config_env());
 }
 
 /** ตั้งบัญชี NAPPLUS ครบหรือยัง (หน้าที่เรียก NAP แบบเสริมใช้ข้ามเมื่อยังไม่ตั้ง) */

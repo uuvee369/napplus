@@ -34,7 +34,7 @@ $settings = $type === LabType::Cd4
     : ['VL' => 'lab.code_vl_display', 'VL log10' => 'lab.code_vl_log10'];
 $codes = [];
 foreach ($settings as $label => $key) {
-    $codes[$label] = preg_split('/[,\s]+/', trim((string)cfg_get($key, '')), -1, PREG_SPLIT_NO_EMPTY);
+    $codes[$label] = preg_split('/[,\s]+/', trim((string)config_get($key, '')), -1, PREG_SPLIT_NO_EMPTY);
 }
 if (in_array([], $codes, true)) {
     http_response_code(400);
@@ -45,7 +45,7 @@ if (in_array([], $codes, true)) {
 try {
     if (array_intersect(...array_values($codes))) throw new RuntimeException('รหัสรายการตรวจซ้ำข้ามช่องผล');
     $api = NapApi::fromConfig();
-    $header = ['HCODE_REQUEST' => cfg_hcode() ?: throw new RuntimeException('ยังไม่ได้ตั้ง HCODE'), 'LAB_TYPE' => $type->value];
+    $header = ['HCODE_REQUEST' => config_hcode() ?: throw new RuntimeException('ยังไม่ได้ตั้ง HCODE'), 'LAB_TYPE' => $type->value];
     $results = napRows($api->getLabResult($header + [
         'RESULT_DATE_FROM' => NapDate::toNap($start), 'RESULT_DATE_TO' => NapDate::toNap($end),
         'LAB_REQUEST_ID' => '', 'LAB_STATUS' => '',

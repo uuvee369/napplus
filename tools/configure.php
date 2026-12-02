@@ -23,7 +23,7 @@ function legacy_env_value(array $config, string $section, string $key, string $d
 }
 
 function migrate_env(array $legacy, array $template): array {
-    foreach (CFG_ENV_KEYS as $path => $key) {
+    foreach (CONFIG_ENV_KEYS as $path => $key) {
         [$section, $field] = explode('.', $path);
         if ($section === 'session') continue;
         $default = $template[$key];
@@ -57,7 +57,7 @@ function write_new_env(string $path, array $env): void {
         if (strpbrk($value, "\r\n\0") !== false) throw new RuntimeException("ค่า $key ต้องอยู่หนึ่งบรรทัด");
         $text .= $key . "='" . str_replace(['\\', "'"], ['\\\\', "\\'"], $value) . "'\n";
     }
-    if (cfg_parse_env($text) !== $env) throw new RuntimeException('ทวนค่า .env ไม่สำเร็จ');
+    if (config_parse_env($text) !== $env) throw new RuntimeException('ทวนค่า .env ไม่สำเร็จ');
     $tmp = tempnam(dirname($path), '.naplab-');
     if ($tmp === false) throw new RuntimeException('สร้างไฟล์ชั่วคราวไม่ได้');
     try {
@@ -74,8 +74,8 @@ try {
     if (($argv[1] ?? '') !== 'migrate') throw new RuntimeException('ใช้ php tools/configure.php migrate (ติดตั้งใหม่ให้กรอก .env แล้วเปิดเว็บ)');
     $root = dirname(__DIR__);
     $ini = $root . '/config.ini';
-    $envPath = cfg_env_path();
-    $seed = CFG_APP_DEFAULTS;
+    $envPath = config_env_path();
+    $seed = CONFIG_APP_DEFAULTS;
     if (!is_file($ini) || !($legacy = @parse_ini_file($ini, true, INI_SCANNER_TYPED))) {
         throw new RuntimeException('อ่าน config.ini เดิมไม่ได้');
     }
@@ -83,19 +83,19 @@ try {
     if ($dir === false || $dir === $root || str_starts_with($dir . DIRECTORY_SEPARATOR, $root . DIRECTORY_SEPARATOR)) {
         throw new RuntimeException('สร้างโฟลเดอร์ส่วนตัวนอกโฟลเดอร์เว็บสำหรับ .env ก่อน');
     }
-    $env = migrate_env($legacy, cfg_parse_env(file_get_contents($root . '/.env.example')));
+    $env = migrate_env($legacy, config_parse_env(file_get_contents($root . '/.env.example')));
     // ป้องกันการย้ายไปคนละฐานกับที่เว็บจะใช้
     foreach ($env as $key => $value) {
         $override = getenv($key);
         if ($override !== false && $override !== $value) throw new RuntimeException("ค่า $key ใน environment ไม่ตรงกับต้นทาง");
     }
     if (is_file($envPath)) {
-        $saved = cfg_parse_env(file_get_contents($envPath));
+        $saved = config_parse_env(file_get_contents($envPath));
         foreach ($env as $key => $value) {
             if (($saved[$key] ?? null) !== $value) throw new RuntimeException("พบ .env เดิมที่มีค่า $key ต่างกัน จึงหยุดการย้าย");
         }
     }
-    foreach (CFG_APP_DEFAULTS as $section => $fields) {
+    foreach (CONFIG_APP_DEFAULTS as $section => $fields) {
         $present = array_intersect_key($legacy[$section] ?? [], $fields);
         if ($section === 'lab' && is_array($present['hiv_codes'] ?? null)) {
             $present['hiv_codes'] = implode(',', $present['hiv_codes']);
@@ -111,7 +111,7 @@ try {
     foreach (['display_name' => 'VARCHAR(255) NULL', 'position_name' => 'VARCHAR(255) NULL', 'role' => "VARCHAR(20) NOT NULL DEFAULT 'staff'"] as $column => $definition) {
         if (!in_array($column, $columns, true)) $db->exec("ALTER TABLE settings_access ADD COLUMN $column $definition");
     }
-    cfg_store_settings($db, $seed, true);
+    config_store_settings($db, $seed, true);
     if (!is_file($envPath)) write_new_env($envPath, $env);
     echo "ฐาน NapLab พร้อมใช้งาน\n";
 } catch (Throwable $e) {

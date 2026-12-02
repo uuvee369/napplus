@@ -34,7 +34,7 @@ if (!in_array($labType, [LabType::AntiHiv, LabType::Pcr, LabType::BloodChemistry
 try {
     $api  = NapApi::fromConfig(timeout: 60);
     $data = $api->getLabResult([
-        'HCODE_LAB'        => cfg_hcode_lab(),
+        'HCODE_LAB'        => config_hcode_lab(),
         'LAB_TYPE'         => $labType->value,
         'LAB_REQUEST_ID'   => '',
         'RESULT_DATE_FROM' => NapDate::toNap($startDate),
@@ -54,8 +54,8 @@ if (is_array($results) && $results !== []) {
     $cidByRequest = [];
     try {
         $requests = $api->getLabRequest([
-            'HCODE_REQUEST'     => cfg_hcode(),
-            'HCODE_LAB'         => $isBc ? '' : cfg_hcode_lab(),
+            'HCODE_REQUEST'     => config_hcode(),
+            'HCODE_LAB'         => $isBc ? '' : config_hcode_lab(),
             'LAB_TYPE'          => $labType->value,
             'PATIENT_ID'        => '',
             'LAB_REQUEST_ID'    => '',

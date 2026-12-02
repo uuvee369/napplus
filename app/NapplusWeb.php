@@ -15,7 +15,7 @@ final class NapplusWeb
     // ใบ CD4/VL/BC ใน $days วันล่าสุดที่เลข NAP ยังไม่มีคู่ คืน [เลข NAP => เลขใบส่งตรวจ]
     public static function pendingRequests(PDO $local, int $days): array
     {
-        $hcode = cfg_hcode();
+        $hcode = config_hcode();
         $to    = new \DateTimeImmutable('today');
         $from  = $to->modify('-' . max(1, $days) . ' days');
         $api   = NapApi::fromConfig(timeout: 90);

@@ -19,7 +19,7 @@ function preflight_mysql_reason(PDOException $e): string
     if (str_contains($e->getMessage(), 'could not find driver')) {
         return 'PHP ยังไม่ได้เปิดส่วนเสริม pdo_mysql เปิดใน php.ini (extension=pdo_mysql) แล้วรีสตาร์ทเว็บเซิร์ฟเวอร์';
     }
-    $name = cfg_local_db_name();
+    $name = config_local_db_name();
     return match ((int)($e->errorInfo[1] ?? $e->getCode())) {
         2002, 2003, 2005, 2006 => 'ติดต่อเครื่อง MySQL ไม่ได้ ตรวจ NAPLAB_DB_HOST / NAPLAB_DB_PORT และว่าบริการ MySQL เปิดอยู่',
         1045                   => 'ชื่อผู้ใช้หรือรหัสผ่าน MySQL ไม่ถูกต้อง ตรวจ NAPLAB_DB_USER / NAPLAB_DB_PASSWORD',
@@ -74,13 +74,13 @@ function preflight_checks(): array
         : ['label' => 'รุ่น PHP', 'ok' => false, 'message' => 'PHP ' . PHP_VERSION . ' เก่าเกินไป NapLab ต้องใช้ PHP 8.6 ขึ้นไป']];
 
     // 1. ไฟล์ .env
-    $path = cfg_env_path();
+    $path = config_env_path();
     $missing = PREFLIGHT_ENV_KEYS; // อ่านไฟล์ไม่ได้ = ถือว่ายังไม่มีค่าใดเลย
     if (!is_file($path)) {
         $env = ['ok' => false, 'message' => "ไม่พบไฟล์ {$path} คัดลอก .env.example ไปไว้ที่นี่แล้วกรอกค่า"];
     } else {
         try {
-            $missing = array_values(array_filter(PREFLIGHT_ENV_KEYS, static fn($k) => trim((string)(cfg_env()[$k] ?? '')) === ''));
+            $missing = array_values(array_filter(PREFLIGHT_ENV_KEYS, static fn($k) => trim((string)(config_env()[$k] ?? '')) === ''));
             $env = $missing === []
                 ? ['ok' => true, 'message' => $path]
                 : ['ok' => false, 'message' => 'ยังไม่ได้กรอก ' . implode(', ', $missing) . " ใน {$path}"];
@@ -98,7 +98,7 @@ function preflight_checks(): array
     } else {
         try {
             $db = \NapLab\Database::local();
-            $checks[] = ['label' => 'เชื่อมต่อ MySQL ของ NapLab', 'ok' => true, 'message' => 'ฐาน "' . cfg_local_db_name() . '"'];
+            $checks[] = ['label' => 'เชื่อมต่อ MySQL ของ NapLab', 'ok' => true, 'message' => 'ฐาน "' . config_local_db_name() . '"'];
         } catch (PDOException $e) {
             $checks[] = ['label' => 'เชื่อมต่อ MySQL ของ NapLab', 'ok' => false, 'message' => app_error_message(preflight_mysql_reason($e), $e)];
         }

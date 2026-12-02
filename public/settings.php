@@ -55,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$settings = cfg_app_settings();
+$settings = config_app_settings();
 
 // รายชื่อผู้มีสิทธิ์ (ชื่อ ตำแหน่ง ระดับสิทธิ์)
 try {
@@ -191,7 +191,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                             </label>
                             <?php // ว่างไว้ = ใช้ HCODE ที่แสดงเป็น placeholder ?>
                             <input type="text" class="form-control" name="napplus[hcode_lab]"
-                              value="<?= iv('napplus','hcode_lab') ?>" placeholder="<?= htmlspecialchars(cfg_hcode(), ENT_QUOTES) ?>">
+                              value="<?= iv('napplus','hcode_lab') ?>" placeholder="<?= htmlspecialchars(config_hcode(), ENT_QUOTES) ?>">
                           </div>
                         </div>
                       </div>

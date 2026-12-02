@@ -9,7 +9,7 @@ require_once __DIR__ . '/admin_account.php';
 function settings_save(PDO $db, array $post): void
 {
     $settings = [];
-    foreach (CFG_APP_DEFAULTS as $section => $fields) {
+    foreach (CONFIG_APP_DEFAULTS as $section => $fields) {
         foreach ($fields as $key => $_) {
             $value = $post[$section][$key] ?? null;
             if (!is_string($value)) throw new RuntimeException('ข้อมูลการตั้งค่าไม่ครบ');
@@ -29,13 +29,13 @@ function settings_save(PDO $db, array $post): void
             throw new RuntimeException("รหัสแล็บ {$name} ซ้ำกันระหว่างสองช่อง");
         }
     }
-    // ว่างได้: HCODE ใช้รหัสจาก HOSxP, HCODE LAB ใช้ HCODE (cfg_hcode / cfg_hcode_lab)
+    // ว่างได้: HCODE ใช้รหัสจาก HOSxP, HCODE LAB ใช้ HCODE (config_hcode / config_hcode_lab)
     foreach (['hcode', 'hcode_lab'] as $key) {
         $value = $settings['napplus'][$key];
         if ($value !== '' && !preg_match('/^\d{5}$/D', $value)) throw new RuntimeException('HCODE ต้องเป็นตัวเลข 5 หลัก');
     }
     try {
-        cfg_store_settings($db, $settings);
+        config_store_settings($db, $settings);
     } catch (Throwable $e) {
         throw new RuntimeException('อ่านหรือบันทึกการตั้งค่าในฐาน NapLab ไม่สำเร็จ');
     }

@@ -21,7 +21,7 @@ try {
     $db->exec((require __DIR__ . '/../includes/database_schema.php')['naplab_admins']);
     $password = local_admin_set($db, $username, $reset);
 
-    $file = dirname(cfg_env_path()) . '/initial-admin.txt';
+    $file = dirname(config_env_path()) . '/initial-admin.txt';
     $text = "บัญชีผู้ดูแลของ NapLab (สร้าง " . date('Y-m-d H:i') . ")\r\n"
         . "ชื่อผู้ใช้: {$username}\r\n"
         . "รหัสผ่าน: {$password}\r\n\r\n"

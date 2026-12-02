@@ -48,9 +48,9 @@ if (!empty($custom_codes)) {
     $lab_codes = preg_split('/[,\s]+/', $custom_codes, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 } else {
     $lab_codes = match (strtolower($lab_type)) {
-        'pcr', 'cd4', 'vl', 'bc' => cfg_lab_codes(strtolower($lab_type)),
-        'all' => array_merge(...array_map(cfg_lab_codes(...), ['hiv', 'pcr', 'cd4', 'vl', 'bc'])),
-        default => cfg_lab_codes('hiv'), // 'hiv' และค่าอื่น
+        'pcr', 'cd4', 'vl', 'bc' => config_lab_codes(strtolower($lab_type)),
+        'all' => array_merge(...array_map(config_lab_codes(...), ['hiv', 'pcr', 'cd4', 'vl', 'bc'])),
+        default => config_lab_codes('hiv'), // 'hiv' และค่าอื่น
     };
 }
 
@@ -167,8 +167,8 @@ try {
     }
 
     $sent_nap_cid_map = [];
-    $hcode     = cfg_hcode();
-    $hcode_lab = cfg_hcode_lab();
+    $hcode     = config_hcode();
+    $hcode_lab = config_hcode_lab();
 
     if (napplus_configured() && $hcode !== '') {
         $start_date_buddhist = \NapLab\NapDate::toNap($start_date);

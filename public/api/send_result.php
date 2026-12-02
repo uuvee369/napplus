@@ -20,7 +20,7 @@ $userId       = (string)($_SESSION['user_id'] ?? '');
 $labType      = LabType::fromApiName((string)($_POST['LAB_TYPE'] ?? '')); // หน้า HIV ส่งชื่อจากใบส่งตรวจ (ANTIHIV) หน้า BC ส่ง 204
 $labRequestId = (string)($_POST['LAB_REQUEST_ID'] ?? '');
 $requestDate  = (string)($_POST['REQUEST_DATE'] ?? '');
-$hcodeLab     = (string)($_POST['HCODE_LAB'] ?? '') ?: cfg_hcode_lab();
+$hcodeLab     = (string)($_POST['HCODE_LAB'] ?? '') ?: config_hcode_lab();
 
 // ชื่อกิจกรรมในประวัติการใช้งาน ตามที่บันทึกมาเดิม
 [$action, $module] = match ($labType) {

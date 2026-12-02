@@ -45,7 +45,7 @@ if (empty($start_date) || empty($end_date)) {
 
 // สถิติการส่งผลนับเฉพาะงานที่ รพ. ส่งผลออก (Anti-HIV, PCR, BC) CD4/VL รพ. เป็นผู้ส่งตรวจ ดูที่หน้าเทียบผล
 [$hiv_codes, $pcr_codes, $bc_codes] = array_map(
-    static fn(string $group): array => array_values(array_filter(array_map(intval(...), cfg_lab_codes($group)))),
+    static fn(string $group): array => array_values(array_filter(array_map(intval(...), config_lab_codes($group)))),
     ['hiv', 'pcr', 'bc']
 );
 
@@ -150,8 +150,8 @@ try {
 
     // 4. ตรวจสอบสถานะการส่ง API จาก NAP Plus API แยกตามประเภท (CID เดียวกันอาจส่ง Anti-HIV แล้วแต่ PCR ยังไม่ส่ง)
     $sent_nap_cid_map = ['101' => [], '102' => [], '204' => []];
-    $hcode     = cfg_hcode();
-    $hcode_lab = cfg_hcode_lab();
+    $hcode     = config_hcode();
+    $hcode_lab = config_hcode_lab();
 
     if (napplus_configured() && $hcode !== '') {
         $start_date_buddhist = \NapLab\NapDate::toNap($start_date);

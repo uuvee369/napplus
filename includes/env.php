@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 // ค่าที่ต้องรู้ก่อนเชื่อมฐาน และนโยบายที่ดูแลตอน deploy
-const CFG_ENV_KEYS = [
+const CONFIG_ENV_KEYS = [
     'db.his_host' => 'HIS_DB_HOST', 'db.his_port' => 'HIS_DB_PORT',
     'db.his_dbname' => 'HIS_DB_NAME', 'db.his_username' => 'HIS_DB_USER', 'db.his_password' => 'HIS_DB_PASSWORD',
     'local_db.host' => 'NAPLAB_DB_HOST', 'local_db.port' => 'NAPLAB_DB_PORT',
@@ -14,7 +14,7 @@ const CFG_ENV_KEYS = [
 ];
 
 // ลำดับ: NAPLAB_ENV_FILE > .env ในโฟลเดอร์โปรเจกต์ (ตอน dev, .htaccess บล็อกไว้) > พาธนอก web root (ตอน deploy)
-function cfg_env_path(): string {
+function config_env_path(): string {
     $path = getenv('NAPLAB_ENV_FILE');
     if ($path !== false && $path !== '') return $path;
     $project = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
@@ -25,7 +25,7 @@ function cfg_env_path(): string {
 }
 
 // รับ KEY=value หนึ่งค่าต่อบรรทัด รักษาเลขศูนย์นำหน้าและ $ ในรหัสผ่าน
-function cfg_parse_env(string $text): array {
+function config_parse_env(string $text): array {
     $values = [];
     foreach (preg_split('/\r\n|\n|\r/', preg_replace('/^\xEF\xBB\xBF/', '', $text)) as $i => $line) {
         $line = trim($line);
@@ -57,14 +57,14 @@ function cfg_parse_env(string $text): array {
     return $values;
 }
 
-function cfg_env(): array {
+function config_env(): array {
     static $env = null;
     if ($env !== null) return $env;
-    $path = cfg_env_path();
+    $path = config_env_path();
     $text = is_file($path) ? @file_get_contents($path) : '';
     if ($text === false) throw new RuntimeException('อ่านไฟล์ .env ไม่สำเร็จ');
-    $values = cfg_parse_env($text);
-    foreach (CFG_ENV_KEYS as $key) {
+    $values = config_parse_env($text);
+    foreach (CONFIG_ENV_KEYS as $key) {
         $process = getenv($key);
         if ($process !== false) $values[$key] = $process;
     }

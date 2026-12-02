@@ -17,7 +17,7 @@ function avatar_salt(): string
     $salt = $read();
     if ($salt === '') {
         // onlyMissing: ถ้ามีคำขออื่นสุ่มไปก่อนพร้อมกัน ใช้ค่าของคำขอนั้น
-        cfg_store_settings($db, ['app' => ['avatar_salt' => bin2hex(random_bytes(32))]], true);
+        config_store_settings($db, ['app' => ['avatar_salt' => bin2hex(random_bytes(32))]], true);
         $salt = $read();
     }
     return $salt;

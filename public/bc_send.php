@@ -3,7 +3,7 @@ require_once dirname(__DIR__) . '/includes/auth_guard.php';
 // รหัสรายการ BC ใน HIS จากหน้าตั้งค่าเท่านั้น (JS ใช้จับคู่ผล) ยังไม่ได้ตั้ง = ว่าง ช่องนั้นแสดง N/A และไม่ถูกส่ง
 $bcCodes = [];
 foreach (['wbc', 'hb', 'cr', 'chol', 'fbs', 'tg', 'sgpt_alt'] as $item) {
-    $bcCodes[$item] = (string) cfg_get("bc.code_$item", '');
+    $bcCodes[$item] = (string) config_get("bc.code_$item", '');
 }
 $pageTitle = 'ส่งผล Blood Chemistry เข้า NAPPLUS';
 $pageScripts = ['assets/js/bc_send.js'];

@@ -25,7 +25,7 @@ function app_session_start(): void {
 }
 
 function session_limit_minutes(string $kind): int {
-    $value = cfg_get('session.' . $kind, $kind === 'idle' ? 5 : 480);
+    $value = config_get('session.' . $kind, $kind === 'idle' ? 5 : 480);
     $minutes = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 525600]]);
     if ($minutes === false) throw new RuntimeException('ตรวจค่าระยะเวลาเซสชันใน .env');
     return $minutes;

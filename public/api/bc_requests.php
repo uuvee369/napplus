@@ -25,7 +25,7 @@ if ($startDate === '' || $endDate === '') {
 
 try {
     $data = NapApi::fromConfig(timeout: 40)->getLabRequest([
-        'HCODE_REQUEST'     => cfg_hcode(),
+        'HCODE_REQUEST'     => config_hcode(),
         'HCODE_LAB'         => '',
         'LAB_TYPE'          => LabType::BloodChemistry->value,
         'PATIENT_ID'        => '',
@@ -47,7 +47,7 @@ if (($data['RESULT'] ?? '') !== '1' || !is_array($requests) || $requests === [])
 
 $codes = [];
 foreach (['code_wbc', 'code_hb', 'code_cr', 'code_chol', 'code_fbs', 'code_tg', 'code_sgpt_alt'] as $key) {
-    $codes = [...$codes, ...cfg_get_list('bc.' . $key)];
+    $codes = [...$codes, ...config_get_list('bc.' . $key)];
 }
 $codes = array_values(array_unique($codes));
 
@@ -124,7 +124,7 @@ if ($stmt) {
 if (array_any($requests, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
     try {
         $results = NapApi::fromConfig(timeout: 40)->getLabResult([
-            'HCODE_LAB'        => cfg_hcode_lab(),
+            'HCODE_LAB'        => config_hcode_lab(),
             'LAB_TYPE'         => LabType::BloodChemistry->value,
             'LAB_REQUEST_ID'   => '',
             'RESULT_DATE_FROM' => NapDate::toNap(date('Y-m-d', strtotime($startDate . ' -7 days'))),

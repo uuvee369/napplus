@@ -25,7 +25,7 @@ permissions_save($db, null, [['user_id' => 'me', 'role' => 'admin'], ['user_id' 
 check('ข้ามชื่อผู้ใช้ไม่ถูกต้อง และ role แปลกเป็น staff', $rows(), ['me' => 'admin', 'x1' => 'staff']);
 
 // ── ตรวจค่าตั้งค่า: ทุกกรณีโยนก่อนบันทึก ──
-$valid = CFG_APP_DEFAULTS;
+$valid = CONFIG_APP_DEFAULTS;
 $valid['napplus']['hcode'] = '11388';
 $valid['napplus']['hcode_lab'] = '11388';
 $with = function (string $section, string $key, string $value) use ($valid): array {

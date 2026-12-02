@@ -179,7 +179,7 @@ function usage_log_action(?PDO $conn, ?string $user_id, string $action, ?string 
 
 // ลบประวัติที่เก่ากว่า LOG_RETENTION_DAYS (ค่าเริ่มต้น 365 ต่ำสุด 90 ตาม พ.ร.บ. คอมพิวเตอร์) ไม่มีปุ่มลบในหน้าเว็บ
 function usage_logs_purge(PDO $conn): void {
-    $days = clamp((int)(cfg_get('app.log_retention_days', '') ?: 365), 90, 3650);
+    $days = clamp((int)(config_get('app.log_retention_days', '') ?: 365), 90, 3650);
     try {
         $deleted = 0;
         foreach (['system_usage_log', 'usage_login_log', 'usage_action_log'] as $table) {

@@ -7,29 +7,29 @@ require_once __DIR__ . '/app_settings.php';
 // ออกรุ่นใหม่: แก้เลขนี้แล้วติด git tag v<เลขเดียวกัน>
 const APP_VERSION = '0.1.0';
 
-function cfg_get(string $path, mixed $default = null): mixed {
-    if (isset(CFG_ENV_KEYS[$path])) return cfg_env()[CFG_ENV_KEYS[$path]] ?? $default;
+function config_get(string $path, mixed $default = null): mixed {
+    if (isset(CONFIG_ENV_KEYS[$path])) return config_env()[CONFIG_ENV_KEYS[$path]] ?? $default;
     [$section, $key] = array_pad(explode('.', $path, 2), 2, '');
-    return cfg_app_settings()[$section][$key] ?? $default;
+    return config_app_settings()[$section][$key] ?? $default;
 }
 
-function cfg_local_db_name(): string {
-    return (string)cfg_get('local_db.dbname', 'naplab_db');
+function config_local_db_name(): string {
+    return (string)config_get('local_db.dbname', 'naplab_db');
 }
 
 /** ชื่อโรงพยาบาล: ที่กรอกในหน้าตั้งค่า ถ้าว่างใช้ opdconfig.hospitalname ใน HOSxP (ต่อไม่ได้ = ว่าง) */
-function cfg_hospital_name(): string {
-    return trim((string)cfg_get('site.hospital_name', '')) ?: his_hospital()['name'];
+function config_hospital_name(): string {
+    return trim((string)config_get('site.hospital_name', '')) ?: his_hospital()['name'];
 }
 
 /** HCODE: ที่กรอกในแท็บข้อมูลสถานพยาบาล ถ้าว่างใช้ opdconfig.hospitalcode ใน HOSxP */
-function cfg_hcode(): string {
-    return trim((string)cfg_get('napplus.hcode', '')) ?: his_hospital()['code'];
+function config_hcode(): string {
+    return trim((string)config_get('napplus.hcode', '')) ?: his_hospital()['code'];
 }
 
 /** HCODE LAB: ที่กรอกในแท็บข้อมูลสถานพยาบาล ถ้าว่างใช้ HCODE (รพ. เป็นแล็บเอง) */
-function cfg_hcode_lab(): string {
-    return trim((string)cfg_get('napplus.hcode_lab', '')) ?: cfg_hcode();
+function config_hcode_lab(): string {
+    return trim((string)config_get('napplus.hcode_lab', '')) ?: config_hcode();
 }
 
 /** ชื่อและรหัสโรงพยาบาลใน HOSxP (opdconfig) อ่านครั้งเดียวต่อเซสชัน ต่อไม่ได้ = ค่าว่าง */
@@ -66,8 +66,8 @@ function hospital_emblem_class(): string {
     return str_starts_with(hospital_emblem_url(), 'api/') ? 'rounded-circle' : '';
 }
 
-function cfg_get_list(string $path, array $default = []): array {
-    $val = cfg_get($path, null);
+function config_get_list(string $path, array $default = []): array {
+    $val = config_get($path, null);
     if (is_array($val)) {
         $list = $val;
     } elseif (is_string($val) && $val !== '') {
@@ -82,7 +82,7 @@ function cfg_get_list(string $path, array $default = []): array {
 }
 
 /** รหัสรายการแล็บใน HOSxP ของกลุ่ม hiv | pcr | cd4 | vl | bc จากหน้าตั้งค่าเท่านั้น (ยังไม่ได้ตั้ง = []) */
-function cfg_lab_codes(string $group): array {
+function config_lab_codes(string $group): array {
     $keys = [
         'hiv' => ['lab.hiv_codes'],
         'pcr' => ['lab.pcr_codes'],
@@ -91,12 +91,12 @@ function cfg_lab_codes(string $group): array {
         'bc'  => ['bc.code_wbc', 'bc.code_hb', 'bc.code_cr', 'bc.code_chol', 'bc.code_fbs', 'bc.code_tg', 'bc.code_sgpt_alt'],
     ][$group] ?? [];
     $codes = [];
-    foreach ($keys as $key) $codes = array_merge($codes, cfg_get_list($key));
+    foreach ($keys as $key) $codes = array_merge($codes, config_get_list($key));
     return array_values(array_unique($codes));
 }
 
-function cfg_require(string $path): string {
-    $v = cfg_get($path, null);
+function config_require(string $path): string {
+    $v = config_get($path, null);
     if ($v === null || $v === '') {
         throw new RuntimeException("Missing required config: {$path}");
     }
@@ -106,7 +106,7 @@ function cfg_require(string $path): string {
 // ข้อความดิบลง log เสมอ APP_ENV=development แสดงข้อความดิบแทนข้อความไทย
 function app_error_message(string $public, Throwable $e): string {
     error_log($public . ': ' . $e->getMessage());
-    return cfg_get('app.env', 'production') === 'development' ? $e->getMessage() : $public;
+    return config_get('app.env', 'production') === 'development' ? $e->getMessage() : $public;
 }
 
 // ค่าลับจาก .env
