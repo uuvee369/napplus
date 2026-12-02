@@ -7,7 +7,7 @@ const CONFIG_ENV_KEYS = [
     'db.his_dbname' => 'HIS_DB_NAME', 'db.his_username' => 'HIS_DB_USER', 'db.his_password' => 'HIS_DB_PASSWORD',
     'local_db.host' => 'NAPLAB_DB_HOST', 'local_db.port' => 'NAPLAB_DB_PORT',
     'local_db.dbname' => 'NAPLAB_DB_NAME', 'local_db.username' => 'NAPLAB_DB_USER', 'local_db.password' => 'NAPLAB_DB_PASSWORD',
-    'napplus.username' => 'NAPPLUS_USER', 'napplus.password' => 'NAPPLUS_PASSWORD', 'napplus.nap_key_expires' => 'NAPPLUS_KEY_EXPIRES',
+    'napplus.username' => 'NAPPLUS_USER', 'napplus.password' => 'NAPPLUS_PASSWORD', 'napplus.nap_key_expires' => 'NAPPLUS_KEY_EXPIRES', 'napplus.hcode_lab' => 'NAPPLUS_HCODE_LAB',
     'app.env' => 'APP_ENV',
     'session.idle' => 'SESSION_IDLE_MINUTES', 'session.max' => 'SESSION_MAX_MINUTES',
     'app.log_retention_days' => 'LOG_RETENTION_DAYS',

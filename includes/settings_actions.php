@@ -29,11 +29,9 @@ function settings_save(PDO $db, array $post): void
             throw new RuntimeException("รหัสแล็บ {$name} ซ้ำกันระหว่างสองช่อง");
         }
     }
-    // ว่างได้: HCODE ใช้รหัสจาก HOSxP, HCODE LAB ใช้ HCODE (config_hcode / config_hcode_lab)
-    foreach (['hcode', 'hcode_lab'] as $key) {
-        $value = $settings['napplus'][$key];
-        if ($value !== '' && !preg_match('/^\d{5}$/D', $value)) throw new RuntimeException('HCODE ต้องเป็นตัวเลข 5 หลัก');
-    }
+    // ว่างได้: ใช้รหัสจาก HOSxP (config_hcode)
+    $hcode = $settings['napplus']['hcode'];
+    if ($hcode !== '' && !preg_match('/^\d{5}$/D', $hcode)) throw new RuntimeException('HCODE ต้องเป็นตัวเลข 5 หลัก');
     try {
         config_store_settings($db, $settings);
     } catch (Throwable $e) {

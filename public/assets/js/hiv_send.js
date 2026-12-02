@@ -69,7 +69,6 @@ document.addEventListener('DOMContentLoaded', function () {
             } else if (item.LAB_STATUS !== 'ตรวจ') {
                 actionButton = actionBtn('send', {
                     'request-id': item.LAB_REQUEST_ID,
-                    'hcode-lab': item.HCODE_LAB,
                     'lab-type': item.LAB_TYPE,
                     'request-date': item.REQUEST_DATE,
                     'lab-order-result': item.lab_order_result,
@@ -203,7 +202,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             try {
                 const res = await postJson('api/send_result.php', {
-                    HCODE_LAB: rowData.HCODE_LAB,
                     LAB_TYPE: rowData.LAB_TYPE,
                     LAB_REQUEST_ID: labReqId,
                     REQUEST_DATE: rowData.REQUEST_DATE,
@@ -269,7 +267,6 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.disabled = true;
         try {
             const response = await postJson('api/send_result.php', {
-                HCODE_LAB: d.hcodeLab,
                 LAB_TYPE: d.labType,
                 LAB_REQUEST_ID: labRequestId,
                 REQUEST_DATE: d.requestDate,

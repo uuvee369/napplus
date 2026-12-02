@@ -27,9 +27,9 @@ function config_hcode(): string {
     return trim((string)config_get('napplus.hcode', '')) ?: his_hospital()['code'];
 }
 
-/** HCODE LAB: ที่กรอกในแท็บข้อมูลสถานพยาบาล ถ้าว่างใช้ HCODE (รพ. เป็นแล็บเอง) */
+/** HCODE LAB จาก NAPPLUS_HCODE_LAB ใน .env เท่านั้น ไม่ใช้ HCODE แทน (ว่าง = ส่งผลไม่ได้) */
 function config_hcode_lab(): string {
-    return trim((string)config_get('napplus.hcode_lab', '')) ?: config_hcode();
+    return trim((string)config_get('napplus.hcode_lab', ''));
 }
 
 /** ชื่อและรหัสโรงพยาบาลใน HOSxP (opdconfig) อ่านครั้งเดียวต่อเซสชัน ต่อไม่ได้ = ค่าว่าง */

@@ -187,7 +187,7 @@ try {
             try {
                 $resp_json = \NapLab\NapApi::fromConfig(timeout: 6)->getLabRequest([
                         "HCODE_REQUEST"     => $hcode,
-                        "HCODE_LAB"         => $hcode_lab ?: $hcode,
+                        "HCODE_LAB"         => $hcode_lab,
                         "LAB_TYPE"          => $ntype,
                         "PATIENT_ID"        => "",
                         "LAB_REQUEST_ID"    => "",

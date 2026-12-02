@@ -170,7 +170,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                       <div class="mb-4">
                         <h2 class="card-title">ข้อมูลโรงพยาบาล</h2>
                         <div class="row g-3">
-                          <div class="col-md-6">
+                          <div class="col-md-9">
                             <label class="form-label">ชื่อโรงพยาบาล</label>
                             <?php // ว่างไว้ = ใช้ชื่อจาก HOSxP ที่แสดงเป็น placeholder ?>
                             <input type="text" class="form-control" name="site[hospital_name]"
@@ -184,14 +184,6 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                             <?php // ว่างไว้ = ใช้รหัสจาก HOSxP ที่แสดงเป็น placeholder (เก็บที่ napplus.hcode เหมือนเดิม) ?>
                             <input type="text" class="form-control" name="napplus[hcode]"
                               value="<?= iv('napplus','hcode') ?>" placeholder="<?= htmlspecialchars(his_hospital()['code'], ENT_QUOTES) ?>">
-                          </div>
-                          <div class="col-md-3">
-                            <label class="form-label">HCODE LAB
-                              <span class="form-help" tabindex="0" role="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="รหัสห้อง Lab ที่ใช้กับ NAPPLUS ปกติเหมือนกับ HCODE">?</span>
-                            </label>
-                            <?php // ว่างไว้ = ใช้ HCODE ที่แสดงเป็น placeholder ?>
-                            <input type="text" class="form-control" name="napplus[hcode_lab]"
-                              value="<?= iv('napplus','hcode_lab') ?>" placeholder="<?= htmlspecialchars(config_hcode(), ENT_QUOTES) ?>">
                           </div>
                         </div>
                       </div>

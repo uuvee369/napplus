@@ -20,7 +20,7 @@ $userId       = (string)($_SESSION['user_id'] ?? '');
 $labType      = LabType::fromApiName((string)($_POST['LAB_TYPE'] ?? '')); // หน้า HIV ส่งชื่อจากใบส่งตรวจ (ANTIHIV) หน้า BC ส่ง 204
 $labRequestId = (string)($_POST['LAB_REQUEST_ID'] ?? '');
 $requestDate  = (string)($_POST['REQUEST_DATE'] ?? '');
-$hcodeLab     = (string)($_POST['HCODE_LAB'] ?? '') ?: config_hcode_lab();
+$hcodeLab     = config_hcode_lab(); // จาก .env เท่านั้น ไม่รับค่าจากหน้าเว็บ
 
 // ชื่อกิจกรรมในประวัติการใช้งาน ตามที่บันทึกมาเดิม
 [$action, $module] = match ($labType) {
@@ -40,8 +40,11 @@ function send_fail(?PDO $conn, string $userId, string $action, string $module, s
 if (!in_array($labType, [LabType::AntiHiv, LabType::Pcr, LabType::BloodChemistry], true)) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, 'ประเภทแล็บนี้ส่งผลจากหน้านี้ไม่ได้');
 }
-if ($labRequestId === '' || $requestDate === '' || $hcodeLab === '') {
-    send_fail($local_conn, $userId, $action, $module, $labRequestId, 'Missing required fields (HCODE_LAB/LAB_REQUEST_ID/REQUEST_DATE)');
+if ($hcodeLab === '') {
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, 'ยังไม่ได้ตั้ง NAPPLUS_HCODE_LAB ใน .env');
+}
+if ($labRequestId === '' || $requestDate === '') {
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, 'Missing required fields (LAB_REQUEST_ID/REQUEST_DATE)');
 }
 
 // ตรวจค่าผลตามคู่มือก่อนส่ง: HIV/PCR = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ

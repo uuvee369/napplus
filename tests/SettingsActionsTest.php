@@ -27,19 +27,15 @@ check('ข้ามชื่อผู้ใช้ไม่ถูกต้อง 
 // ── ตรวจค่าตั้งค่า: ทุกกรณีโยนก่อนบันทึก ──
 $valid = CONFIG_APP_DEFAULTS;
 $valid['napplus']['hcode'] = '11388';
-$valid['napplus']['hcode_lab'] = '11388';
 $with = function (string $section, string $key, string $value) use ($valid): array {
     $valid[$section][$key] = $value;
     return $valid;
 };
 checkError('ตั้งค่าไม่ครบ', fn() => settings_save($db, ['site' => $valid['site']]), 'ไม่ครบ');
 checkError('HCODE ไม่ใช่ 5 หลัก', fn() => settings_save($db, $with('napplus', 'hcode', '1234')), 'HCODE');
-checkError('HCODE LAB ไม่ใช่ 5 หลัก', fn() => settings_save($db, $with('napplus', 'hcode_lab', '12a45')), 'HCODE');
 // ฐานทดสอบไม่มีตาราง app_settings จึงล้มตอนบันทึก แต่ต้องผ่านการตรวจ HCODE มาก่อน
-foreach (['hcode' => 'HCODE ว่างได้ (ใช้รหัสจาก HOSxP)', 'hcode_lab' => 'HCODE LAB ว่างได้ (ใช้ HCODE)'] as $field => $label) {
-    try { settings_save($db, $with('napplus', $field, '')); $hcodeError = ''; } catch (RuntimeException $e) { $hcodeError = $e->getMessage(); }
-    check($label, str_contains($hcodeError, 'HCODE'), false);
-}
+try { settings_save($db, $with('napplus', 'hcode', '')); $hcodeError = ''; } catch (RuntimeException $e) { $hcodeError = $e->getMessage(); }
+check('HCODE ว่างได้ (ใช้รหัสจาก HOSxP)', str_contains($hcodeError, 'HCODE'), false);
 checkError('รหัสแล็บมีตัวอักษร', fn() => settings_save($db, $with('bc', 'code_wbc', '4,a')), 'ตัวเลข');
 // CD4/VL เลือกได้หลายรหัส (หรือว่าง) แต่ช่องคู่เดียวกันห้ามใช้รหัสซ้ำ
 try { settings_save($db, $with('lab', 'code_cd4_pct', '802,804')); $cd4Error = ''; } catch (RuntimeException $e) { $cd4Error = $e->getMessage(); }
