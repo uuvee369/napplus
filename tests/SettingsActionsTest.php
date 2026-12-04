@@ -26,7 +26,7 @@ check('ข้ามชื่อผู้ใช้ไม่ถูกต้อง 
 
 // ── ตรวจค่าตั้งค่า: ทุกกรณีโยนก่อนบันทึก ──
 $valid = CONFIG_APP_DEFAULTS;
-$valid['napplus']['hcode'] = '11388';
+$valid['napplus']['hcode'] = '12345';
 $with = function (string $section, string $key, string $value) use ($valid): array {
     $valid[$section][$key] = $value;
     return $valid;
