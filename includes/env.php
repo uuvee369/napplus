@@ -13,15 +13,10 @@ const CONFIG_ENV_KEYS = [
     'app.log_retention_days' => 'LOG_RETENTION_DAYS',
 ];
 
-// ลำดับ: NAPLAB_ENV_FILE > .env ในโฟลเดอร์โปรเจกต์ (ตอน dev, .htaccess บล็อกไว้) > พาธนอก web root (ตอน deploy)
+// .env อยู่ที่รากโปรเจกต์ที่เดียว (นอก public/) NAPLAB_ENV_FILE มีไว้ให้เทสต์ชี้ไป .env.example
 function config_env_path(): string {
     $path = getenv('NAPLAB_ENV_FILE');
-    if ($path !== false && $path !== '') return $path;
-    $project = dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
-    if (is_file($project)) return $project;
-    return PHP_OS_FAMILY === 'Windows'
-        ? (getenv('ProgramData') ?: 'C:/ProgramData') . '/NapLab/.env'
-        : '/etc/naplab/.env';
+    return $path !== false && $path !== '' ? $path : dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env';
 }
 
 // รับ KEY=value หนึ่งค่าต่อบรรทัด รักษาเลขศูนย์นำหน้าและ $ ในรหัสผ่าน
