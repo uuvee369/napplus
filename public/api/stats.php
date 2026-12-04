@@ -197,7 +197,7 @@ try {
             // ผลที่ลงแล้ว (get_lab_result)
             try {
                 $resp_json2 = \NapLab\NapApi::fromConfig(timeout: 6)->getLabResult([
-                        "HCODE_LAB"        => $hcode,
+                        "HCODE_LAB"        => $hcode_lab,
                         "LAB_TYPE"         => $ntype,
                         "LAB_REQUEST_ID"   => "",
                         "RESULT_DATE_FROM" => $start_date_buddhist,
