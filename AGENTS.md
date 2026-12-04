@@ -18,7 +18,7 @@ NapLab ส่งผลแล็บจาก HOSxP (PostgreSQL) ไปยัง N
 | `public/assets/js/<หน้า>.js` | JS ชื่อเดียวกับหน้า, `app.js` = helper ร่วม (uiAlert/uiConfirm/uiToast, initSelects, initDateRange, renderPager, statusBadge, approvalBadge, isCancelled, `form[data-confirm]` ...) |
 | `public/api/` | endpoint AJAX (JSON) เฉพาะงานอ่านข้อมูลแล็บที่ช้าและงานที่ต้องทยอยทำ: `hiv_requests`, `bc_requests`, `results`, `send_result`, `compare`, `hosxp_orders`, `stats`, `usage_logs`, `nap_hn_sync`, `session_status`, `avatar` (รูปจาก HOSxP ของผู้ที่ล็อกอินเท่านั้น), `hospital_emblem` (ตราเริ่มต้นจาก opdconfig ไม่ต้องล็อกอิน) |
 | `public/uploads/` | ตราสัญลักษณ์ที่อัปโหลดในหน้าตั้งค่า (`banner_logo/`) และรูปโปรไฟล์จากหน้าโปรไฟล์ (`avatars/` เป็น WebP ชื่อไฟล์เป็น HMAC ของชื่อผู้ใช้ด้วยค่าสุ่ม `app.avatar_salt` ใน `app_settings` ห้ามแก้หรือลบ) ไม่เข้า git |
-| `app/` | คลาสหลัก namespace `NapLab\` โหลดอัตโนมัติจาก `app/bootstrap.php` (ไม่มี Composer): `NapApi`, `LabType`, `LabValue`, `NapDate`, `LabComparison`, `NapHnMap`, `NapplusWeb`, `Database` |
+| `app/` | คลาสหลัก namespace `NapLab\` โหลดอัตโนมัติจาก `app/bootstrap.php` (ไม่มี Composer): `NapApi`, `LabType`, `LabValue`, `NapDate`, `LabComparison`, `NapHnMap`, `NapplusWeb`, `NapSent` (ใบไหนส่งแล้ว ใช้ใน hosxp_orders และ stats), `Database` |
 | `app/views/` | layout ร่วม (head, menu, nav, user_menu, layout_top/bottom) |
 | `includes/` | ไฟล์ที่ include: ตัวกันหน้าที่ต้องล็อกอิน (`auth_guard` สำหรับหน้าเว็บ มี `redirect_with_message`, `auth_guard_api` สำหรับ API), เวลาเซสชัน (`session_policy`), CSRF, config (`config`, `env`, `app_settings`), ค่าลับเข้ารหัส (`secrets`), งานบันทึกของหน้า (`settings_actions`, `image_upload`, `usage_log`), ตรวจความพร้อม (`preflight`), บัญชีผู้ดูแลของ NapLab (`admin_account`), สิทธิ์ผู้ใช้ (`user_access`), schema ฐานของแอป (`database_schema`) |
 | `tests/` | `php tests/run.php` (ต้องผ่านทั้งหมดก่อน commit) |
@@ -72,7 +72,7 @@ NapLab ส่งผลแล็บจาก HOSxP (PostgreSQL) ไปยัง N
 
 | ถ้าจะ... | ต้องแก้พร้อมกัน |
 |---|---|
-| เพิ่มกลุ่มรหัสแล็บ (เช่นตอนแยก PCR) | `includes/app_settings.php` (ค่าเริ่มต้น), `config_lab_codes()` ใน `includes/config.php`, ช่องใน `public/settings.php`, กฎห้ามรหัสซ้ำใน `includes/settings_actions.php`, `api/hosxp_orders.php` กับตัวเลือกใน `hosxp_orders.php`, `api/stats.php` (รหัส, `LAB_TYPE` ของ NAP, ตัวนับ, หมวด) กับ `stats.php` / `stats.js`, การ์ดใน `index.php` / `index.js`, `docs/user-guide.md` |
+| เพิ่มกลุ่มรหัสแล็บ (เช่นตอนแยก PCR) | `includes/app_settings.php` (ค่าเริ่มต้น), `config_lab_codes()` ใน `includes/config.php`, ช่องใน `public/settings.php`, กฎห้ามรหัสซ้ำใน `includes/settings_actions.php`, `api/hosxp_orders.php` กับตัวเลือกใน `hosxp_orders.php`, `api/stats.php` (รหัส, `LAB_TYPE` ของ NAP, ตัวนับ, หมวด) กับ `stats.php` / `stats.js`, `NapSent::GROUPS` (สถานะส่งแล้ว), การ์ดใน `index.php` / `index.js`, `docs/user-guide.md` |
 | เพิ่มหรือเปลี่ยนรายการ BC | `includes/app_settings.php` กับ `config_lab_codes('bc')`, ช่องใน `public/settings.php`, `window.PAGE.bcCodes` ใน `bc_send.php`, รายการคีย์ใน `api/bc_requests.php`, `bc_send.js` (`mapCodes`, `NAP_ITEM_KEYS`, ชื่อใน `testResults` สองที่, `ITEM_KEYS`/`ITEM_NAMES` (ปุ่มส่งเพิ่ม), คอลัมน์ตารางและตัวกรอง), `LabValue::BC_ITEMS`, `bc_results.js`, `getBcResultCategory` ใน `app.js` (เกณฑ์ปกติ) |
 | เปลี่ยนวิธีจับผล HOSxP กับใบ BC (ช่วงวัน การเรียง รายการที่ใบขอ) | `api/bc_requests.php` กับ `bc_send.js`, `docs/nap-flow.md`, `docs/user-guide.md` |
 | เพิ่มหรือแก้ `LAB_TYPE` ของ NAP | `app/LabType.php`, แล้วค้น `LabType::` ทั้ง `app/` และ `public/api/` (ส่งผล ดูผล เทียบผล สถิติ) |

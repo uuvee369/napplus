@@ -129,96 +129,14 @@ try {
     $stmt->execute($queryParams);
     $rows = $stmt->fetchAll();
 
-    // ส่งแล้วตามประวัติการส่งของ NapLab
-    $sent_from_local = [];
-    try {
-        $local_conn = null;
-        $local_conn = \NapLab\Database::localOrNull();
-        if (isset($local_conn) && $local_conn instanceof PDO) {
-            $stmtLocal = $local_conn->prepare("SELECT `ref_key` FROM `usage_action_log` WHERE `status` = 'OK'");
-            $stmtLocal->execute();
-            while ($lrow = $stmtLocal->fetch(PDO::FETCH_ASSOC)) {
-                $ref = trim((string)($lrow['ref_key'] ?? ''));
-                if ($ref !== '') {
-                    $sent_from_local[$ref] = true;
-                }
-            }
-        }
-    } catch (Throwable $_eLocal) {}
-    // ref_key ทั้งหมดต่อกันด้วยขึ้นบรรทัดใหม่ (ไม่มีใน key) ใช้ค้นแบบ substring ด้านล่าง
-    $sent_keys_text = implode("\n", array_keys($sent_from_local));
-
-    // 4. ตรวจสอบสถานะการส่ง API จาก NAP Plus API แยกตามประเภท (CID เดียวกันอาจส่ง Anti-HIV แล้วแต่ PCR ยังไม่ส่ง)
-    $sent_nap_cid_map = ['101' => [], '102' => [], '204' => []];
-    $hcode     = config_hcode();
-    $hcode_lab = config_hcode_lab();
-
-    if (napplus_configured() && $hcode !== '') {
-        $start_date_buddhist = \NapLab\NapDate::toNap($start_date);
-        $end_date_buddhist   = \NapLab\NapDate::toNap($end_date);
-
-        $nap_types_to_check = match (strtolower($lab_type)) {
-            'hiv'   => ['101'],
-            'pcr'   => ['102'],
-            'bc'    => ['204'],
-            default => ['101', '102', '204'],
-        };
-
-        foreach ($nap_types_to_check as $ntype) {
-            // ใบที่ตรวจแล้ว (get_lab_request)
-            try {
-                $resp_json = \NapLab\NapApi::fromConfig(timeout: 6)->getLabRequest([
-                        "HCODE_REQUEST"     => $hcode,
-                        "HCODE_LAB"         => $hcode_lab,
-                        "LAB_TYPE"          => $ntype,
-                        "PATIENT_ID"        => "",
-                        "LAB_REQUEST_ID"    => "",
-                        "REQUEST_DATE_FROM" => $start_date_buddhist,
-                        "REQUEST_DATE_TO"   => $end_date_buddhist,
-                        "LAB_STATUS"        => ""
-                    ]);
-            } catch (\NapLab\NapApiError) {
-                $resp_json = []; // สถิติ: NAP ไม่ตอบ ก็แสดงเฉพาะข้อมูลจาก HIS
-            }
-            if ($resp_json !== []) {
-                if (!empty($resp_json['LAB_REQUEST']) && is_array($resp_json['LAB_REQUEST'])) {
-                    foreach ($resp_json['LAB_REQUEST'] as $req) {
-                        $pid = trim((string)($req['PATIENT_ID'] ?? ''));
-                        $status = trim((string)($req['LAB_STATUS'] ?? ''));
-                        $reqId = trim((string)($req['LAB_REQUEST_ID'] ?? ''));
-                        if ($status === 'ตรวจ' || $status === '1' || str_contains($status, 'ตรวจแล้ว')) {
-                            if ($pid !== '') $sent_nap_cid_map[$ntype][$pid] = true;
-                            if ($reqId !== '') $sent_nap_cid_map[$ntype][$reqId] = true;
-                        }
-                    }
-                }
-            }
-
-            // ผลที่ลงแล้ว (get_lab_result)
-            try {
-                $resp_json2 = \NapLab\NapApi::fromConfig(timeout: 6)->getLabResult([
-                        "HCODE_LAB"        => $hcode_lab,
-                        "LAB_TYPE"         => $ntype,
-                        "LAB_REQUEST_ID"   => "",
-                        "RESULT_DATE_FROM" => $start_date_buddhist,
-                        "RESULT_DATE_TO"   => $end_date_buddhist,
-                        "LAB_STATUS"       => "1"
-                    ]);
-            } catch (\NapLab\NapApiError) {
-                $resp_json2 = [];
-            }
-            if ($resp_json2 !== []) {
-                if (!empty($resp_json2['LAB_RESULT']) && is_array($resp_json2['LAB_RESULT'])) {
-                    foreach ($resp_json2['LAB_RESULT'] as $resItem) {
-                        $pid = trim((string)($resItem['PATIENT_ID'] ?? ''));
-                        $reqId = trim((string)($resItem['LAB_REQUEST_ID'] ?? ''));
-                        if ($pid !== '') $sent_nap_cid_map[$ntype][$pid] = true;
-                        if ($reqId !== '') $sent_nap_cid_map[$ntype][$reqId] = true;
-                    }
-                }
-            }
-        }
-    }
+    // ส่งแล้วหรือยัง ถาม NAPPLUS ทีละประเภท (CID เดียวกันอาจส่ง Anti-HIV แล้วแต่ PCR ยังไม่ส่ง) ดู app/NapSent.php
+    $nap_types_to_check = match (strtolower($lab_type)) {
+        'hiv'   => ['101'],
+        'pcr'   => ['102'],
+        'bc'    => ['204'],
+        default => ['101', '102', '204'],
+    };
+    $sent = \NapLab\NapSent::fetch($nap_types_to_check, $start_date, $end_date);
 
     // แถวในตารางสรุปการส่งผล: all = Anti-HIV + PCR + BC
     $summary = array_fill_keys(['all', 'hiv', 'pcr', 'bc'], ['total' => 0, 'sent' => 0, 'pending' => 0, 'rate' => 0.0]);
@@ -243,7 +161,6 @@ try {
         $cleaned = array_map(clean_utf8_stat(...), $row);
 
         $cid       = (string)($cleaned['cid'] ?? '');
-        $order_num = (string)($cleaned['lab_order_number'] ?? '');
         $hn        = (string)($cleaned['hn'] ?? '');
         $o_date    = (string)($cleaned['order_date'] ?? '');
         $type_oi   = strtoupper((string)($cleaned['type_opd_ipd'] ?? 'OPD'));
@@ -263,21 +180,8 @@ try {
         $primary_cat = !empty($cat_labels) ? implode(' + ', $cat_labels) : 'Other LAB';
         $cleaned['lab_category'] = $primary_cat;
 
-        $is_sent = false;
         $row_types = array_keys(array_filter(['101' => $is_hiv, '102' => $is_pcr, '204' => $is_bc]));
-        if ($cid !== '' && array_any($row_types, fn($t) => !empty($sent_nap_cid_map[$t][$cid]))) {
-            $is_sent = true;
-        } elseif ($order_num !== '' && !empty($sent_from_local[$order_num])) {
-            $is_sent = true;
-        } elseif ($cid !== '' && !empty($sent_from_local[$cid])) {
-            $is_sent = true;
-        } elseif ($hn !== '' && !empty($sent_from_local[$hn])) {
-            $is_sent = true;
-        } else {
-            // order_num / cid เป็นส่วนหนึ่งของ ref_key ใดก็ได้: ค้นในข้อความรวมครั้งเดียว แทนการวนทุก key ทุกแถว
-            $is_sent = ($order_num !== '' && str_contains($sent_keys_text, $order_num))
-                || ($cid !== '' && str_contains($sent_keys_text, $cid));
-        }
+        $is_sent = \NapLab\NapSent::isSent($sent, $row_types, $cid, $hn);
 
         $cleaned['is_api_sent'] = $is_sent ? 1 : 0;
         $cleaned['row_number'] = $idx + 1;
