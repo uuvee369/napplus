@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/admin_account.php';
 
-// สิทธิ์ (ถามฐานครั้งเดียวต่อ request): naplab-admin = Admin เสมอ, ผู้ใช้ HOSxP เข้าได้เมื่อ settings_access ว่างหรือมีชื่อ
+// สิทธิ์ (ถามฐานครั้งเดียวต่อ request): บัญชีใน naplab_admins = Admin เสมอ, ผู้ใช้ HOSxP เข้าได้เมื่อ settings_access ว่างหรือมีชื่อ
 // admin = role admin, ฐานแอปไม่พร้อม = ปิดการเข้าถึง
 function user_access(?PDO $localConn, ?string $userId): array
 {

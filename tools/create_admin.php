@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /**
  * สร้างบัญชีผู้ดูแลของ NapLab (ล็อกอินได้แม้ยังไม่มีค่า HIS และเป็นบัญชีฉุกเฉิน)
- *   php tools/create_admin.php                 สร้าง naplab-admin
+ *   php tools/create_admin.php                 สร้าง admin
  *   php tools/create_admin.php ชื่อผู้ใช้ --reset  สุ่มรหัสใหม่ให้บัญชีที่มีอยู่
  * รหัสผ่านสุ่มแล้วเขียนลงไฟล์ initial-admin.txt ข้าง .env (นอกโฟลเดอร์เว็บ) ไม่พิมพ์ออกหน้าจอ
  * ในฐานเก็บเฉพาะ bcrypt ของรหัส อ่านไฟล์แล้วให้ลบทิ้ง

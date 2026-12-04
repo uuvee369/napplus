@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// บัญชี naplab-admin (bcrypt) ล็อกอินได้แม้ไม่มีค่า HIS เป็น Admin เสมอ สร้างด้วย tools/create_admin.php
+// บัญชี admin ของ NapLab (bcrypt) ล็อกอินได้แม้ไม่มีค่า HIS เป็น Admin เสมอ สร้างด้วย tools/create_admin.php
 
 function local_admin_exists(?PDO $db, string $username): bool
 {

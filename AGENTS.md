@@ -22,7 +22,7 @@ NapLab ส่งผลแล็บจาก HOSxP (PostgreSQL) ไปยัง N
 | `app/views/` | layout ร่วม (head, menu, nav, user_menu, layout_top/bottom) |
 | `includes/` | ไฟล์ที่ include: ตัวกันหน้าที่ต้องล็อกอิน (`auth_guard` สำหรับหน้าเว็บ มี `redirect_with_message`, `auth_guard_api` สำหรับ API), เวลาเซสชัน (`session_policy`), CSRF, config (`config`, `env`, `app_settings`), ค่าลับเข้ารหัส (`secrets`), งานบันทึกของหน้า (`settings_actions`, `image_upload`, `usage_log`), ตรวจความพร้อม (`preflight`), บัญชีผู้ดูแลของ NapLab (`admin_account`), สิทธิ์ผู้ใช้ (`user_access`), schema ฐานของแอป (`database_schema`) |
 | `tests/` | `php tests/run.php` (ต้องผ่านทั้งหมดก่อน commit) |
-| `tools/` | สคริปต์ CLI: `create_admin` (สร้าง/รีเซ็ตบัญชี `naplab-admin`), `check_runtime` (ตรวจทุกหน้า), `nap_hn_sync`, `configure migrate` (ย้ายจาก config.ini) |
+| `tools/` | สคริปต์ CLI: `create_admin` (สร้าง/รีเซ็ตบัญชี `admin`), `check_runtime` (ตรวจทุกหน้า), `nap_hn_sync`, `configure migrate` (ย้ายจาก config.ini) |
 
 ## กติกา
 
