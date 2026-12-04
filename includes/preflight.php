@@ -77,7 +77,7 @@ function preflight_checks(): array
     $path = config_env_path();
     $missing = PREFLIGHT_ENV_KEYS; // อ่านไฟล์ไม่ได้ = ถือว่ายังไม่มีค่าใดเลย
     if (!is_file($path)) {
-        $env = ['ok' => false, 'message' => "ไม่พบไฟล์ {$path} คัดลอก .env.example ไปไว้ที่นี่แล้วกรอกค่า"];
+        $env = ['ok' => false, 'message' => 'ไม่พบไฟล์ .env ให้คัดลอก .env.example แล้วเปลี่ยนชื่อเป็น .env จากนั้นกรอกค่า'];
     } else {
         try {
             $missing = array_values(array_filter(PREFLIGHT_ENV_KEYS, static fn($k) => trim((string)(config_env()[$k] ?? '')) === ''));
