@@ -1,14 +1,8 @@
 <?php
 declare(strict_types=1);
 
+// ไม่อ่าน Client-IP / X-Forwarded-For เพราะผู้ส่งปลอมได้ และตัวนับรหัสผิดใน login_verify.php ใช้ REMOTE_ADDR ต้องตรงกัน
 function usage_client_ip(): string {
-    if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-        return trim((string)$_SERVER['HTTP_CLIENT_IP']);
-    }
-    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        $ips = explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']);
-        return trim(array_first($ips));
-    }
     return trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
 }
 
