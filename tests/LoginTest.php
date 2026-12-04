@@ -12,3 +12,10 @@ $_SERVER['HTTP_CLIENT_IP'] = '1.2.3.4';
 $_SERVER['HTTP_X_FORWARDED_FOR'] = '5.6.7.8';
 check('IP ไม่เชื่อ header ที่ผู้ส่งปลอมได้', usage_client_ip(), '10.0.0.5');
 unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_CLIENT_IP'], $_SERVER['HTTP_X_FORWARDED_FOR']);
+
+// ครั้งที่ถูกบล็อกไม่นับเป็นรหัสผิด ไม่งั้นการล็อกยืดไปเรื่อย ๆ
+$loginDb = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$loginDb->exec('CREATE TABLE usage_login_log (user_id, username, success, reason, ip, user_agent)');
+system_log_login($loginDb, null, 'someone', false, 'ผิด');
+system_log_login($loginDb, null, 'someone', false, 'Blocked', true);
+check('ครั้งที่ถูกบล็อกไม่เพิ่มตัวนับรหัสผิด', (int)$loginDb->query('SELECT COUNT(*) FROM usage_login_log')->fetchColumn(), 1);

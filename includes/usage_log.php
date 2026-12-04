@@ -113,8 +113,10 @@ function system_log_login(?PDO $conn, ?string $userId, ?string $userName, bool $
 
     system_log_activity($conn, $userId, $userName, $actType, 'login.php', 'เข้าสู่ระบบ (Login)', $detail, $status);
     
-    // บันทึกตารางเดิม usage_login_log ควบคู่
-    usage_log_login($conn, $userId, $userName, $success, $reason);
+    // usage_login_log ใช้นับรหัสผิด ครั้งที่ถูกบล็อกไม่นับ ไม่งั้นกดซ้ำระหว่างรอแล้วล็อกต่อไปเรื่อย ๆ
+    if (!$isBlocked) {
+        usage_log_login($conn, $userId, $userName, $success, $reason);
+    }
 }
 
 function usage_log_login(?PDO $conn, ?string $user_id, ?string $username, bool $success, ?string $reason = null): void {
