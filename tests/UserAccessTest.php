@@ -17,3 +17,7 @@ check('ผู้ใช้นอกรายชื่อถูกปิดสิ�
 check('ตรวจรหัสบัญชีผู้ดูแลของ NapLab: ถูก', local_admin_verify($accessDb, 'naplab-admin', 'x'), true);
 check('ตรวจรหัสบัญชีผู้ดูแลของ NapLab: ผิด', local_admin_verify($accessDb, 'naplab-admin', 'y'), false);
 check('ฐานที่ยังไม่มีตาราง naplab_admins ไม่พัง', local_admin_exists(new PDO('sqlite::memory:'), 'naplab-admin'), false);
+
+// ถอนสิทธิ์แล้ว API ต้องหยุดทันที ไม่ใช่รอเซสชันหมด (หน้าที่เปิดค้างยังเรียก send_result ได้)
+$apiGuard = file_get_contents(__DIR__ . '/../includes/auth_guard_api.php');
+check('API ตรวจสิทธิ์ทุกครั้ง ไม่ใช่แค่ล็อกอิน', str_contains($apiGuard, 'user_access(') && str_contains($apiGuard, "['allowed']"), true);
