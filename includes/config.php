@@ -47,7 +47,8 @@ function his_hospital(): array {
                 error_log('his_hospital: ' . $e->getMessage());
             }
         }
-        if (session_status() === PHP_SESSION_ACTIVE) $_SESSION['his_hospital'] = $info;
+        // ต่อไม่ได้ชั่วคราวไม่จำค่าว่าง ไม่งั้นค้นใบด้วย HCODE ว่างไปทั้งเซสชัน
+        if ($info['code'] !== '' && session_status() === PHP_SESSION_ACTIVE) $_SESSION['his_hospital'] = $info;
     }
     return $info;
 }
