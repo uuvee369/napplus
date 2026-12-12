@@ -36,5 +36,11 @@ check('ลบรูปโปรไฟล์แล้วไม่มีไฟล�
 unlink($tmp);
 $_FILES = [];
 
+// ตรา SVG ที่อัปโหลดไว้ก่อนเลิกรับ ต้องถูกลบเมื่ออัปโหลดใหม่หรือกดกลับไปใช้รูปจาก HOSxP
+$oldSvg = __DIR__ . '/../public/uploads/avatars/test-old.svg';
+file_put_contents($oldSvg, '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+image_delete('avatars', 'test-old');
+check('ลบตรา SVG เก่าด้วย', file_exists($oldSvg), false);
+
 // เครื่องที่เคยอัปโหลดตรา SVG ไว้ ต้องไม่แสดงไฟล์นั้นอีก
 check('ตราไม่ใช้ svg', str_contains(file_get_contents(__DIR__ . '/../includes/config.php'), "'svg'"), false);

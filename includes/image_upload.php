@@ -14,7 +14,8 @@ const IMAGE_TYPES = [
 /** ลบรูป $name ทุกนามสกุลใน uploads/$dir */
 function image_delete(string $dir, string $name): void
 {
-    foreach (IMAGE_TYPES as $ext) {
+    // svg: ลบตราที่อัปโหลดไว้ก่อนเลิกรับ SVG ด้วย ไม่งั้นไฟล์ยังเปิดจาก URL ตรงได้
+    foreach ([...IMAGE_TYPES, 'svg'] as $ext) {
         $path = dirname(__DIR__) . "/public/uploads/{$dir}/{$name}.{$ext}";
         if (file_exists($path)) @unlink($path);
     }
