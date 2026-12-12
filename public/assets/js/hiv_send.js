@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', function () {
             && !['', '-', 'n/a'].includes(v.toLowerCase()) && !allowedResults.includes(v.toLowerCase());
     }
     function canSendAll(r) {
-        return r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r) && !needsFix(r);
+        return r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r) && !needsFix(r) && r.lab_order_result;
     }
 
     function updateKpiSummary(data) {
@@ -66,6 +66,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 actionButton = statusBadge('cancelled');
             } else if (fix) {
                 actionButton = '<span class="text-orange">แก้ผลใน HOSxP ก่อนส่ง</span>';
+            } else if (item.LAB_STATUS !== 'ตรวจ' && !item.lab_order_result) {
+                // ไม่มีผลใน HOSxP วันเดียวกับใบ (เช่น สั่งแล็บคนละวัน) แสดงไว้ให้เห็น แต่ไม่มีปุ่มส่ง
+                actionButton = '<span class="text-secondary">ไม่พบผลใน HOSxP</span>';
             } else if (item.LAB_STATUS !== 'ตรวจ') {
                 actionButton = actionBtn('send', {
                     'request-id': item.LAB_REQUEST_ID,

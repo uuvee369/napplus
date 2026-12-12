@@ -11,7 +11,6 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 $hcode = config_hcode();
 $hcode_lab = config_hcode_lab();
 
-require_once dirname(__DIR__, 2) . '/includes/config.php';
 require_once dirname(__DIR__, 2) . '/includes/preflight.php';
 
 try {
@@ -80,50 +79,12 @@ $sql = "
     WHERE lh.order_date BETWEEN ? AND ?
       AND lo.lab_order_result IS NOT NULL
       AND lo.lab_items_code IN ($placeholders)
+    ORDER BY lh.report_date, lo.lab_order_number
 ";
 
 $stmt = $Hconn->prepare($sql);
-$hisMap = [];
-
-if ($stmt) {
-    $params = [$start_date_greg, $end_date_greg];
-    foreach ($hivCodes as $c) { $params[] = (string)$c; }
-
-    $stmt->execute($params);
-    $result = $stmt;
-
-    if ($result) {
-        while ($row = $result->fetch(PDO::FETCH_ASSOC)) {
-            $cid  = (string)($row['cid'] ?? '');
-            $od   = (string)($row['order_date'] ?? '');
-            $res  = trim((string)($row['lab_order_result'] ?? ''));
-            $code = (int)($row['lab_items_code'] ?? 0);
-            $key  = $cid . '_' . $od;
-
-            if (!isset($hisMap[$key])) {
-                $hisMap[$key] = [
-                    'hn'                     => (string)($row['hn'] ?? ''),
-                    'order_date'             => (string)($row['order_date'] ?? ''),
-                    'report_date'            => (string)($row['report_date'] ?? ''),
-                    'lab_order_result'       => '',
-                    'lab_order_result_text'  => '',
-                    'lab_order_result_num'   => '',
-                    'all_results'            => []
-                ];
-            }
-
-            if ($res !== '') {
-                $hisMap[$key]['all_results'][] = $res;
-                if (is_numeric($res)) {
-                    $hisMap[$key]['lab_order_result_num'] = $res;
-                } else {
-                    $hisMap[$key]['lab_order_result_text'] = $res;
-                }
-            }
-        }
-    }
-    $stmt->closeCursor();
-}
+$stmt->execute([$start_date_greg, $end_date_greg, ...array_map(strval(...), $hivCodes)]);
+$hisRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // ผลที่ส่งเข้า NAPPLUS แล้ว (get_lab_result): เอาสาเหตุที่ตรวจไม่ได้และข้อผิดพลาดมาแสดง ดึงไม่ได้ก็แสดงว่าง
 $napResults = [];
@@ -143,38 +104,5 @@ try {
     error_log('hiv_requests: get_lab_result failed: ' . $e->getMessage());
 }
 
-// จับคู่ใบส่งตรวจกับผล HIS ด้วย CID + วันที่
-$final_results = [];
-
-foreach ($data['LAB_REQUEST'] as $request) {
-    $patient_id   = (string)($request['PATIENT_ID'] ?? '');
-    $request_date = (string)($request['REQUEST_DATE'] ?? '');
-
-    $formatted_date = \NapLab\NapDate::toIso($request_date);
-
-    $key = $patient_id . '_' . $formatted_date;
-
-    if (!empty($hisMap[$key])) {
-        $hisItem = $hisMap[$key];
-        $mainResult = $hisItem['lab_order_result_text'] !== '' 
-            ? $hisItem['lab_order_result_text'] 
-            : ($hisItem['lab_order_result_num'] !== '' ? $hisItem['lab_order_result_num'] : (array_first($hisItem['all_results']) ?? ''));
-        
-        $hisItem['lab_order_result'] = $mainResult;
-        unset($hisItem['all_results']);
-
-        $nap = $napResults[(string)($request['LAB_REQUEST_ID'] ?? '')] ?? [];
-        $final_results[] = array_merge($hisItem, $request, [
-            'REMARK_NODETECTED' => (string)($nap['REMARK_NODETECTED'] ?? ''),
-            'ERROR_MESSAGE'     => (string)($nap['ERROR_MESSAGE'] ?? ''),
-        ]);
-    }
-}
-
 // JSON_INVALID_UTF8_SUBSTITUTE: UTF-8 ที่เสียจากฐาน รพ. แทนด้วย U+FFFD แทนการทำให้ json_encode ล้ม
-$json_flags = JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
-
-echo json_encode($final_results, $json_flags);
-
-$Hconn = null;
-?>
+echo json_encode(\NapLab\HivMatch::rows($hisRows, $data['LAB_REQUEST'], $napResults), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
