@@ -181,7 +181,7 @@ try {
         $cleaned['lab_category'] = $primary_cat;
 
         $row_types = array_keys(array_filter(['101' => $is_hiv, '102' => $is_pcr, '204' => $is_bc]));
-        $is_sent = \NapLab\NapSent::isSent($sent, $row_types, $cid, $hn);
+        $is_sent = \NapLab\NapSent::isSent($sent, $row_types, $cid, $hn, $o_date);
 
         $cleaned['is_api_sent'] = $is_sent ? 1 : 0;
         $cleaned['row_number'] = $idx + 1;

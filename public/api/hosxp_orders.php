@@ -145,7 +145,7 @@ try {
     foreach ($rows as $idx => $row) {
         $cleaned = array_map(clean_utf8_value(...), $row);
         $row_types = \NapLab\NapSent::typesOf(explode(',', (string)($cleaned['matched_lab_codes'] ?? '')));
-        $is_sent = \NapLab\NapSent::isSent($sent, $row_types, (string)($cleaned['cid'] ?? ''), (string)($cleaned['hn'] ?? ''));
+        $is_sent = \NapLab\NapSent::isSent($sent, $row_types, (string)($cleaned['cid'] ?? ''), (string)($cleaned['hn'] ?? ''), (string)($cleaned['order_date'] ?? ''));
 
         // CD4/VL รพ. เป็นผู้ส่งตรวจ ไม่ได้ส่งผลออก: null = หน้าเว็บแสดง "-"
         $cleaned['is_api_sent'] = $row_types === [] ? null : ($is_sent ? 1 : 0);

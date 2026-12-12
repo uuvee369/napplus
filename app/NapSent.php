@@ -19,33 +19,38 @@ final class NapSent
         return array_keys(array_filter($codes, fn($c) => array_intersect($labCodes, $c) !== []));
     }
 
-    /** PATIENT_ID ที่ส่งผลแล้ว: ใบที่ NAP บอกว่าตรวจแล้ว หรือมีผลใน get_lab_result (ผลไม่มี PATIENT_ID จึงหาผ่านเลขใบ) */
-    public static function patientIds(array $requests, array $results): array
+    // BC ใบ NAP กับวันสั่งแล็บใน HOSxP ห่างกันได้ (ตรงกับช่วงที่ api/bc_requests.php ใช้หาผล)
+    private const BC_DAYS = 7;
+
+    /** วันที่ส่งตรวจ (ISO) ของใบที่ส่งผลแล้ว ต่อ PATIENT_ID: ใบที่ NAP บอกว่าตรวจแล้ว หรือมีผลใน get_lab_result (ผลไม่มี PATIENT_ID จึงหาผ่านเลขใบ) */
+    public static function sentDates(array $requests, array $results): array
     {
         $withResult = [];
         foreach ($results as $res) {
             $withResult[trim((string)($res['LAB_REQUEST_ID'] ?? ''))] = true;
         }
-        $ids = [];
+        $dates = [];
         foreach ($requests as $req) {
             $pid    = trim((string)($req['PATIENT_ID'] ?? ''));
+            $date   = NapDate::toIso((string)($req['REQUEST_DATE'] ?? ''));
             $status = trim((string)($req['LAB_STATUS'] ?? ''));
             $done   = $status === 'ตรวจ' || $status === '1' || str_contains($status, 'ตรวจแล้ว')
                 || isset($withResult[trim((string)($req['LAB_REQUEST_ID'] ?? ''))]);
-            if ($pid !== '' && $done) $ids[$pid] = true;
+            if ($pid !== '' && $date !== '' && $done) $dates[$pid][] = $date;
         }
-        return $ids;
+        return $dates;
     }
 
-    /** ถาม NAP ทีละประเภท คืน [LAB_TYPE => [กุญแจ => true]] Anti-HIV/PCR กุญแจเป็น CID, BC เป็น HN (PATIENT_ID ของ BC เป็นเลข NAP) */
+    /** ถาม NAP ทีละประเภท คืน [LAB_TYPE => [กุญแจ => [วันที่ส่งตรวจ ISO]]] Anti-HIV/PCR กุญแจเป็น CID, BC เป็น HN (PATIENT_ID ของ BC เป็นเลข NAP) */
     public static function fetch(array $types, string $startIso, string $endIso): array
     {
         $sent = array_fill_keys($types, []);
         $hcode = config_hcode();
         if (!napplus_configured() || $hcode === '') return $sent; // NAP ไม่พร้อม: ทุกใบเป็นยังไม่ส่ง
 
-        $from = NapDate::toNap($startIso);
-        $to   = NapDate::toNap($endIso);
+        // เผื่อช่วง BC: ใบสั่งต้นช่วงอาจจับกับใบ NAP ที่ออกก่อนวันแรกไม่เกิน 7 วัน
+        $from = NapDate::toNap(date('Y-m-d', strtotime($startIso . ' -' . self::BC_DAYS . ' days')));
+        $to   = NapDate::toNap(date('Y-m-d', strtotime($endIso . ' +' . self::BC_DAYS . ' days')));
         foreach ($types as $type) {
             $type = (string)$type; // คีย์ '101' ของ array กลายเป็น int
             $isBc = $type === LabType::BloodChemistry->value;
@@ -60,17 +65,24 @@ final class NapSent
             } catch (NapApiError) {
                 continue; // สถิติ: NAP ไม่ตอบ ก็แสดงเฉพาะข้อมูลจาก HIS
             }
-            $ids = self::patientIds((array)($requests['LAB_REQUEST'] ?? []), (array)($results['LAB_RESULT'] ?? []));
-            foreach (array_keys($ids) as $pid) {
+            foreach (self::sentDates((array)($requests['LAB_REQUEST'] ?? []), (array)($results['LAB_RESULT'] ?? [])) as $pid => $dates) {
                 $key = $isBc ? NapHnMap::hn((string)$pid) : (string)$pid;
-                if ($key !== null && $key !== '') $sent[$type][$key] = true;
+                if ($key !== null && $key !== '') $sent[$type][$key] = [...($sent[$type][$key] ?? []), ...$dates];
             }
         }
         return $sent;
     }
 
-    public static function isSent(array $sent, array $types, string $cid, string $hn): bool
+    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: HIV/PCR วันที่ต้องตรงกัน (แบบเดียวกับ HivMatch) BC ห่างได้ไม่เกิน 7 วัน */
+    public static function isSent(array $sent, array $types, string $cid, string $hn, string $orderDate): bool
     {
-        return array_any($types, fn($t) => isset($sent[$t][(string)$t === LabType::BloodChemistry->value ? $hn : $cid]));
+        $order = strtotime($orderDate);
+        return array_any($types, function ($t) use ($sent, $cid, $hn, $orderDate, $order) {
+            $isBc = (string)$t === LabType::BloodChemistry->value;
+            $dates = $sent[$t][$isBc ? $hn : $cid] ?? [];
+            return $isBc
+                ? array_any($dates, fn($d) => $order !== false && abs(strtotime($d) - $order) <= self::BC_DAYS * 86400)
+                : in_array($orderDate, $dates, true);
+        });
     }
 }
