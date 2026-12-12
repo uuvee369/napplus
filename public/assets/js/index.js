@@ -8,10 +8,7 @@
         col.querySelector('[data-detail]').textContent = detail;
     };
     try {
-        const res = await fetch('api/stats.php', {
-            method: 'POST',
-            body: new URLSearchParams({ start_date: box.dataset.start, end_date: box.dataset.end, lab_type: 'all' })
-        }).then(r => r.json());
+        const res = await postJson('api/stats.php', { start_date: box.dataset.start, end_date: box.dataset.end, lab_type: 'all' });
         if (!res.success) throw new Error(res.error || '');
         for (const key of ['hiv', 'pcr', 'bc']) {
             const s = res.summary[key];
