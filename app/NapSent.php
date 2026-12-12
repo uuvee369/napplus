@@ -51,21 +51,27 @@ final class NapSent
         // เผื่อช่วง BC: ใบสั่งต้นช่วงอาจจับกับใบ NAP ที่ออกก่อนวันแรกไม่เกิน 7 วัน
         $from = NapDate::toNap(date('Y-m-d', strtotime($startIso . ' -' . self::BC_DAYS . ' days')));
         $to   = NapDate::toNap(date('Y-m-d', strtotime($endIso . ' +' . self::BC_DAYS . ' days')));
+        // ผลหาถึงท้ายช่วง +30 วัน เหมือน api/hiv_requests.php และ api/bc_requests.php (ผลอาจลงทีหลัง)
+        $resultTo = NapDate::toNap(date('Y-m-d', strtotime($endIso . ' +30 days')));
         foreach ($types as $type) {
             $type = (string)$type; // คีย์ '101' ของ array กลายเป็น int
             $isBc = $type === LabType::BloodChemistry->value;
+            $api = NapApi::fromConfig(timeout: 6);
             try {
-                $api = NapApi::fromConfig(timeout: 6);
                 // ใบ BC ออกโดย รพ. เอง ค้นด้วย HCODE_REQUEST อย่างเดียว
-                $requests = $api->getLabRequest(['HCODE_REQUEST' => $hcode, 'HCODE_LAB' => $isBc ? '' : config_hcode_lab(),
+                $requests = (array)($api->getLabRequest(['HCODE_REQUEST' => $hcode, 'HCODE_LAB' => $isBc ? '' : config_hcode_lab(),
                     'LAB_TYPE' => $type, 'PATIENT_ID' => '', 'LAB_REQUEST_ID' => '',
-                    'REQUEST_DATE_FROM' => $from, 'REQUEST_DATE_TO' => $to, 'LAB_STATUS' => '']);
-                $results = $api->getLabResult(['HCODE_LAB' => config_hcode_lab(), 'LAB_TYPE' => $type, 'LAB_REQUEST_ID' => '',
-                    'RESULT_DATE_FROM' => $from, 'RESULT_DATE_TO' => $to, 'LAB_STATUS' => '1']);
+                    'REQUEST_DATE_FROM' => $from, 'REQUEST_DATE_TO' => $to, 'LAB_STATUS' => ''])['LAB_REQUEST'] ?? []);
             } catch (NapApiError) {
                 continue; // สถิติ: NAP ไม่ตอบ ก็แสดงเฉพาะข้อมูลจาก HIS
             }
-            foreach (self::sentDates((array)($requests['LAB_REQUEST'] ?? []), (array)($results['LAB_RESULT'] ?? [])) as $pid => $dates) {
+            try {
+                $byPatient = self::sentDates($requests, (array)($api->getLabResult(['HCODE_LAB' => config_hcode_lab(), 'LAB_TYPE' => $type,
+                    'LAB_REQUEST_ID' => '', 'RESULT_DATE_FROM' => $from, 'RESULT_DATE_TO' => $resultTo, 'LAB_STATUS' => '1'])['LAB_RESULT'] ?? []));
+            } catch (NapApiError) {
+                $byPatient = self::sentDates($requests, []); // ดึงผลไม่ได้ ยังใช้ใบที่ NAP บอกว่าตรวจแล้ว
+            }
+            foreach ($byPatient as $pid => $dates) {
                 $key = $isBc ? NapHnMap::hn((string)$pid) : (string)$pid;
                 if ($key !== null && $key !== '') $sent[$type][$key] = [...($sent[$type][$key] ?? []), ...$dates];
             }
@@ -73,15 +79,17 @@ final class NapSent
         return $sent;
     }
 
-    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: HIV/PCR วันที่ต้องตรงกัน (แบบเดียวกับ HivMatch) BC ห่างได้ไม่เกิน 7 วัน */
+    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: ทุกประเภทในใบต้องส่งแล้ว HIV/PCR วันที่ต้องตรงกัน (แบบเดียวกับ HivMatch) BC ห่างได้ไม่เกิน 7 วัน */
     public static function isSent(array $sent, array $types, string $cid, string $hn, string $orderDate): bool
     {
-        $order = strtotime($orderDate);
-        return array_any($types, function ($t) use ($sent, $cid, $hn, $orderDate, $order) {
+        // นับเป็นวัน ไม่ใช่วินาที: เขตเวลาที่มีเวลาออมแสง 7 วันอาจเกิน 7×86400 วินาที
+        $order = \DateTimeImmutable::createFromFormat('!Y-m-d', $orderDate);
+        return $types !== [] && array_all($types, function ($t) use ($sent, $cid, $hn, $orderDate, $order) {
             $isBc = (string)$t === LabType::BloodChemistry->value;
             $dates = $sent[$t][$isBc ? $hn : $cid] ?? [];
             return $isBc
-                ? array_any($dates, fn($d) => $order !== false && abs(strtotime($d) - $order) <= self::BC_DAYS * 86400)
+                ? $order !== false && array_any($dates, fn($d) => ($day = \DateTimeImmutable::createFromFormat('!Y-m-d', $d)) !== false
+                    && $order->diff($day)->days <= self::BC_DAYS)
                 : in_array($orderDate, $dates, true);
         });
     }

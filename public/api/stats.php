@@ -187,10 +187,12 @@ try {
         $cleaned['row_number'] = $idx + 1;
 
         // สรุปยอด: ใบเดียวที่มีหลายกลุ่มนับในทุกแถวของกลุ่มนั้น แต่นับในแถวรวมครั้งเดียว
-        foreach (['all' => true, 'hiv' => $is_hiv, 'pcr' => $is_pcr, 'bc' => $is_bc] as $group => $in) {
-            if (!$in) continue;
+        // แถวของกลุ่มดูเฉพาะประเภทนั้น (ส่ง HIV แล้วแต่ BC ยังไม่ส่ง = แถว HIV ส่งแล้ว แถว BC ยังไม่ส่ง) แถวรวมต้องส่งครบทุกประเภท
+        foreach (['all' => null, 'hiv' => 101, 'pcr' => 102, 'bc' => 204] as $group => $type) { // $row_types เป็น int (คีย์ตัวเลขของ array)
+            if ($type !== null && !in_array($type, $row_types, true)) continue;
+            $group_sent = $type === null ? $is_sent : \NapLab\NapSent::isSent($sent, [$type], $cid, $hn, $o_date);
             $summary[$group]['total']++;
-            $summary[$group][$is_sent ? 'sent' : 'pending']++;
+            $summary[$group][$group_sent ? 'sent' : 'pending']++;
         }
 
         // ยอดแยกตามรหัสแล็บ

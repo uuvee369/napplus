@@ -23,6 +23,23 @@ check('BC เทียบด้วย HN ภายใน 7 วัน', NapSent::
 check('BC ห่างเกิน 7 วันยังไม่ส่ง', NapSent::isSent($sent, [204], '', '000123', '2026-10-25'), false);
 check('ไม่มีประเภทที่ส่งผลออก = ยังไม่ส่ง', NapSent::isSent($sent, [], '1111111111111', '000123', '2026-10-01'), false);
 
+// ใบเดียวมีทั้ง Anti-HIV และ BC: ส่ง HIV แล้วแต่ BC ยังรอ ใบนี้ยังไม่ส่งครบ
+$both = ['101' => ['1111111111111' => ['2026-10-01']], '204' => []];
+check('ใบหลายประเภท ส่งไม่ครบ = ยังไม่ส่ง', NapSent::isSent($both, [101, 204], '1111111111111', '000123', '2026-10-01'), false);
+$both['204'] = ['000123' => ['2026-10-01']];
+check('ใบหลายประเภท ส่งครบ = ส่งแล้ว', NapSent::isSent($both, [101, 204], '1111111111111', '000123', '2026-10-01'), true);
+
+// นับห่าง 7 วันเป็นจำนวนวัน ไม่ใช่วินาที (เขตเวลาที่มีเวลาออมแสงทำให้ 7 วันเกิน 7×86400 วินาที)
+date_default_timezone_set('America/New_York');
+$dst = ['204' => ['000123' => ['2026-11-04']]];
+check('BC ห่าง 7 วันข้ามวันเปลี่ยนเวลา', NapSent::isSent($dst, [204], '', '000123', '2026-10-28'), true);
+date_default_timezone_set('UTC');
+
+// ใบที่ NAP บอกว่าตรวจแล้วต้องไม่หาย เมื่อดึง get_lab_result ไม่ได้ และหาผลถึงท้ายช่วง +30 วันเหมือนหน้าส่งผล
+$napSentSrc = file_get_contents(__DIR__ . '/../app/NapSent.php');
+check('ดึงผลไม่ได้ยังใช้สถานะจากใบ', str_contains($napSentSrc, 'self::sentDates($requests, [])'), true);
+check('หาผลถึงท้ายช่วง +30 วัน', str_contains($napSentSrc, "' +30 days'"), true);
+
 // CD4/VL รพ. ไม่ได้ส่งผลออก หน้ายอดใบสั่งแล็บต้องแสดง "-" ไม่ใช่ "ยังไม่ส่ง" และ API ไม่รับรหัสแล็บจากผู้ใช้
 $ordersSrc = file_get_contents(__DIR__ . '/../public/api/hosxp_orders.php');
 check('แถวที่ไม่ใช่งานส่งออก is_api_sent = null', str_contains($ordersSrc, '$row_types === [] ? null'), true);
