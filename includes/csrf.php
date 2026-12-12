@@ -22,19 +22,10 @@ function csrf_field(): string
 #[\NoDiscard]
 function csrf_validate(): bool
 {
-    $token = $_POST['_csrf_token']
-        ?? $_POST['_token']
-        ?? $_SERVER['HTTP_X_CSRF_TOKEN']
-        ?? $_SERVER['HTTP_X_XSRF_TOKEN']
-        ?? '';
-    
-    if ($token === '' && function_exists('apache_request_headers')) {
-        $headers = apache_request_headers();
-        $token = $headers['X-CSRF-TOKEN'] ?? $headers['X-CSRF-Token'] ?? $headers['x-csrf-token'] ?? '';
-    }
-
+    // ฟอร์มส่ง _csrf_token, postJson ใน app.js ส่ง header X-CSRF-TOKEN
+    $token = $_POST['_csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     $stored = $_SESSION['_csrf_token'] ?? '';
-    if ($stored === '' || $token === '') return false;
+    if (!is_string($token) || $stored === '' || $token === '') return false;
     return hash_equals($stored, $token);
 }
 
