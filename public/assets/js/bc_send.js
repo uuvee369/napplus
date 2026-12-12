@@ -63,6 +63,11 @@ document.addEventListener('DOMContentLoaded', function () {
     let currentBcData = [];
     let activeBcFilter = { type: 'all', lab: null, status: null };
 
+    // ปุ่มส่งทั้งหมดนับใบเดียวกับที่ส่งจริง (ไม่รวมใบไม่อนุมัติ)
+    function canSendAll(r) {
+        return r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r);
+    }
+
     function updateBcKpiSummary(data) {
         let total = Array.isArray(data) ? data.length : 0;
         let sent = 0, pending = 0;
@@ -104,8 +109,9 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById(`kpi_${lab}_none`).textContent = Number(stats[lab].none).toLocaleString('th-TH');
         });
 
-        document.getElementById('pendingCount').textContent = Number(pending).toLocaleString('th-TH');
-        if (pending > 0) {
+        const sendable = (data || []).filter(canSendAll).length;
+        document.getElementById('pendingCount').textContent = Number(sendable).toLocaleString('th-TH');
+        if (sendable > 0) {
             document.getElementById('sendAllBar').classList.remove('d-none');
             document.getElementById('btnSendAll').disabled = false;
         } else {
@@ -271,7 +277,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ส่งทั้งหมด (BC)
     document.getElementById('btnSendAll').addEventListener('click', async function () {
-        const pendingRows = currentBcData.filter(r => r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r));
+        const pendingRows = currentBcData.filter(canSendAll);
         const total = pendingRows.length;
         if (!total) {
             uiAlert('ไม่มีรายการ', 'ไม่พบรายการที่รอส่ง', 'info');
