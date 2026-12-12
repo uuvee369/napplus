@@ -5,8 +5,13 @@ require_once __DIR__ . '/../includes/settings_actions.php';
 
 // ตำแหน่งในแท็บสิทธิ์ต้องมาจาก doctor แถวเดียวกับตอนล็อกอิน (จับด้วย cid ได้ตำแหน่งน้อยกว่ามาก)
 $actionsSrc = file_get_contents(__DIR__ . '/../includes/settings_actions.php');
-check('แท็บสิทธิ์ join doctor แบบเดียวกับล็อกอิน',
-    [substr_count($actionsSrc, 'd.code = o.officer_doctor_code'), substr_count($actionsSrc, 'd.cid = o.officer_cid')], [2, 0]);
+check('แท็บสิทธิ์ join doctor แบบเดียวกับล็อกอิน', substr_count($actionsSrc, 'd.code = o.officer_doctor_code'), 2);
+$cidJoins = array_filter([...glob(__DIR__ . '/../includes/*.php'), ...glob(__DIR__ . '/../public/*.php'), ...glob(__DIR__ . '/../public/api/*.php')],
+    fn($f) => str_contains(file_get_contents($f), 'd.cid = o.officer_cid'));
+check('ไม่มีที่ไหนจับตำแหน่งด้วย cid', array_map(basename(...), array_values($cidJoins)), []);
+
+// ชื่อเจ้าหน้าที่จาก HOSxP อาจมี UTF-8 เสีย ไม่ให้ json_encode คืน false แล้วหน้าว่าง
+check('ประวัติการใช้งานทน UTF-8 เสีย', str_contains(file_get_contents(__DIR__ . '/../public/api/usage_logs.php'), "'count'   => count(\$rows)\n        ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)"), true);
 
 // ── บันทึกสิทธิ์: ใช้ SQLite ในหน่วยความจำแทนฐาน NapLab ──
 $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);

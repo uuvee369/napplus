@@ -95,7 +95,7 @@ if ($action === 'get_list') {
                        COALESCE(NULLIF(TRIM(o.officer_name), ''), o.officer_login_name) AS display_name,
                        NULLIF(TRIM(d.provider_id_position), '') AS position_name
                 FROM officer o
-                LEFT JOIN doctor d ON d.cid = o.officer_cid
+                LEFT JOIN doctor d ON d.code = o.officer_doctor_code
             ");
             if ($hisStmt) {
                 while ($hr = $hisStmt->fetch(PDO::FETCH_ASSOC)) {
@@ -167,7 +167,7 @@ if ($action === 'get_list') {
             'data'    => $rows,
             'summary' => $summary,
             'count'   => count($rows)
-        ]);
+        ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     } catch (Throwable $e) {
         echo json_encode(['success' => false, 'error' => app_error_message('อ่านประวัติการใช้งานไม่สำเร็จ แจ้งผู้ดูแลระบบ', $e)], JSON_UNESCAPED_UNICODE);
