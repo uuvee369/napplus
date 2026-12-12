@@ -33,7 +33,6 @@ function clean_utf8_value($val) {
 $start_date   = trim((string)($_POST['start_date'] ?? $_GET['start_date'] ?? ''));
 $end_date     = trim((string)($_POST['end_date'] ?? $_GET['end_date'] ?? ''));
 $lab_type     = trim((string)($_POST['lab_type'] ?? $_GET['lab_type'] ?? 'hiv'));
-$custom_codes = trim((string)($_POST['custom_codes'] ?? $_GET['custom_codes'] ?? ''));
 
 if (empty($start_date) || empty($end_date)) {
     echo json_encode([
@@ -43,16 +42,12 @@ if (empty($start_date) || empty($end_date)) {
     exit;
 }
 
-$lab_codes = [];
-if (!empty($custom_codes)) {
-    $lab_codes = preg_split('/[,\s]+/', $custom_codes, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-} else {
-    $lab_codes = match (strtolower($lab_type)) {
-        'pcr', 'cd4', 'vl', 'bc' => config_lab_codes(strtolower($lab_type)),
-        'all' => array_merge(...array_map(config_lab_codes(...), ['hiv', 'pcr', 'cd4', 'vl', 'bc'])),
-        default => config_lab_codes('hiv'), // 'hiv' และค่าอื่น
-    };
-}
+// ค้นได้เฉพาะรหัสที่ตั้งไว้ ไม่รับรหัสจากหน้าเว็บ (ไม่งั้นผู้ใช้ทุกคนดึงผลแล็บรหัสใดก็ได้)
+$lab_codes = match (strtolower($lab_type)) {
+    'pcr', 'cd4', 'vl', 'bc' => config_lab_codes(strtolower($lab_type)),
+    'all' => array_merge(...array_map(config_lab_codes(...), ['hiv', 'pcr', 'cd4', 'vl', 'bc'])),
+    default => config_lab_codes('hiv'), // 'hiv' และค่าอื่น
+};
 
 $clean_codes = [];
 foreach ($lab_codes as $c) {
@@ -152,7 +147,8 @@ try {
         $row_types = \NapLab\NapSent::typesOf(explode(',', (string)($cleaned['matched_lab_codes'] ?? '')));
         $is_sent = \NapLab\NapSent::isSent($sent, $row_types, (string)($cleaned['cid'] ?? ''), (string)($cleaned['hn'] ?? ''));
 
-        $cleaned['is_api_sent'] = $is_sent ? 1 : 0;
+        // CD4/VL รพ. เป็นผู้ส่งตรวจ ไม่ได้ส่งผลออก: null = หน้าเว็บแสดง "-"
+        $cleaned['is_api_sent'] = $row_types === [] ? null : ($is_sent ? 1 : 0);
         $cleaned['row_number'] = $idx + 1;
         $cleaned_rows[] = $cleaned;
     }

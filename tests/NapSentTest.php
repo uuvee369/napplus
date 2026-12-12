@@ -18,3 +18,8 @@ check('Anti-HIV ส่งแล้ว', NapSent::isSent($sent, [101], '111111111
 check('BC ของคนที่ส่ง Anti-HIV แล้วยังไม่ส่ง', NapSent::isSent($sent, [204], '1111111111111', '000999'), false);
 check('BC เทียบด้วย HN', NapSent::isSent($sent, [204], '', '000123'), true);
 check('ไม่มีประเภทที่ส่งผลออก = ยังไม่ส่ง', NapSent::isSent($sent, [], '1111111111111', '000123'), false);
+
+// CD4/VL รพ. ไม่ได้ส่งผลออก หน้ายอดใบสั่งแล็บต้องแสดง "-" ไม่ใช่ "ยังไม่ส่ง" และ API ไม่รับรหัสแล็บจากผู้ใช้
+$ordersSrc = file_get_contents(__DIR__ . '/../public/api/hosxp_orders.php');
+check('แถวที่ไม่ใช่งานส่งออก is_api_sent = null', str_contains($ordersSrc, '$row_types === [] ? null'), true);
+check('hosxp_orders ไม่รับ custom_codes', str_contains($ordersSrc, 'custom_codes'), false);
