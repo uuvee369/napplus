@@ -26,6 +26,22 @@ $clientIp = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
 $username = trim((string)($_POST['username_txt'] ?? ''));
 $password = (string)($_POST['password_txt'] ?? '');
 
+// นับรหัสผิดและบันทึกรหัสผิดทีละคำขอ ยิงพร้อมกันแล้วข้ามตัวนับไม่ได้ (ล็อกทั้งระบบพอ ล็อกอินไม่กี่ครั้งต่อนาที)
+// MySQL ปล่อยล็อกเองเมื่อ request จบและปิด connection
+if ($local_conn instanceof PDO) {
+	try {
+		$locked = (int)$local_conn->query("SELECT GET_LOCK('naplab_login', 5)")->fetchColumn() === 1;
+	} catch (Throwable $e) {
+		$locked = false;
+	}
+	if (!$locked) {
+		$_SESSION['error_type'] = 'general';
+		$_SESSION['error'] = 'ระบบกำลังตรวจการเข้าสู่ระบบอื่นอยู่ กรุณาลองใหม่';
+		header('Location: login.php');
+		exit();
+	}
+}
+
 // ผิด 3 ครั้งใน 30 นาที ล็อก
 if ($clientIp !== '' && isset($local_conn) && $local_conn instanceof PDO) {
 	try {

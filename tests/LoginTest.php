@@ -19,3 +19,7 @@ $loginDb->exec('CREATE TABLE usage_login_log (user_id, username, success, reason
 system_log_login($loginDb, null, 'someone', false, 'ผิด');
 system_log_login($loginDb, null, 'someone', false, 'Blocked', true);
 check('ครั้งที่ถูกบล็อกไม่เพิ่มตัวนับรหัสผิด', (int)$loginDb->query('SELECT COUNT(*) FROM usage_login_log')->fetchColumn(), 1);
+
+// ยิงรหัสพร้อมกันหลายคำขอ ทุกคำขอเห็นตัวนับ 0 ก่อนที่ครั้งไหนจะบันทึก จึงต้องล็อกก่อนนับ
+$lockAt = strpos($src, "GET_LOCK('naplab_login'");
+check('ล็อกก่อนนับรหัสผิด กันยิงพร้อมกัน', $lockAt !== false && $lockAt < strpos($src, 'FROM usage_login_log'), true);
