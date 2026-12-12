@@ -54,7 +54,7 @@ function his_hospital(): array {
 
 /** ตราที่อัปโหลดในหน้าตั้งค่า ถ้าไม่มีใช้รูปจาก HOSxP (api/hospital_emblem.php) */
 function hospital_emblem_url(): string {
-    foreach (['png', 'jpg', 'webp', 'gif', 'svg'] as $ext) {
+    foreach (['png', 'jpg', 'webp', 'gif'] as $ext) {
         $file = dirname(__DIR__) . "/public/uploads/banner_logo/banner_logo.{$ext}";
         if (file_exists($file)) return "uploads/banner_logo/banner_logo.{$ext}?v=" . filemtime($file);
     }

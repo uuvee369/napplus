@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 // บันทึก/ลบรูปที่อัปโหลดใน uploads/ (ตราในหน้า settings.php, รูปโปรไฟล์ในหน้า profile.php) ไฟล์ไม่ผ่านจะโยน RuntimeException พร้อมข้อความภาษาไทย
 
+// ไม่รับ SVG: ฝังสคริปต์ได้ เปิดไฟล์ตรง ๆ แล้วสคริปต์รันในโดเมนของแอป
 const IMAGE_TYPES = [
-    'image/jpeg'    => 'jpg',
-    'image/png'     => 'png',
-    'image/webp'    => 'webp',
-    'image/gif'     => 'gif',
-    'image/svg+xml' => 'svg',
+    'image/jpeg' => 'jpg',
+    'image/png'  => 'png',
+    'image/webp' => 'webp',
+    'image/gif'  => 'gif',
 ];
 
 /** ลบรูป $name ทุกนามสกุลใน uploads/$dir */
@@ -21,7 +21,7 @@ function image_delete(string $dir, string $name): void
 }
 
 /** ตรวจไฟล์ $_FILES[$field] (อัปโหลดครบ ไม่เกิน 5MB เป็นรูปชนิดที่รับ) คืนนามสกุล */
-function image_check(string $field, bool $allowSvg): string
+function image_check(string $field): string
 {
     $error = $_FILES[$field]['error'] ?? UPLOAD_ERR_NO_FILE;
     if ($error !== UPLOAD_ERR_OK) {
@@ -41,18 +41,17 @@ function image_check(string $field, bool $allowSvg): string
         throw new RuntimeException('ไฟล์ต้องมีขนาดไม่เกิน 5MB');
     }
 
-    $allowed = $allowSvg ? IMAGE_TYPES : array_diff(IMAGE_TYPES, ['svg']);
-    $ext     = $allowed[(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name'])] ?? null;
+    $ext = IMAGE_TYPES[(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name'])] ?? null;
     if ($ext === null) {
-        throw new RuntimeException('รองรับไฟล์ ' . strtoupper(implode(', ', $allowed)) . ' เท่านั้น');
+        throw new RuntimeException('รองรับไฟล์ ' . strtoupper(implode(', ', IMAGE_TYPES)) . ' เท่านั้น');
     }
     return $ext;
 }
 
 /** บันทึกไฟล์จาก $_FILES[$field] เป็น uploads/$dir/$name.<นามสกุล> แทนรูปเดิม คืน URL ของรูปใหม่ */
-function image_save(string $field, string $dir, string $name, bool $allowSvg): string
+function image_save(string $field, string $dir, string $name): string
 {
-    $ext  = image_check($field, $allowSvg);
+    $ext  = image_check($field);
     $file = $_FILES[$field];
     $uploadDir = dirname(__DIR__) . "/public/uploads/{$dir}/";
     if (!is_dir($uploadDir)) {
@@ -68,7 +67,7 @@ function image_save(string $field, string $dir, string $name, bool $allowSvg): s
 /** ตัดรูปจาก $_FILES[$field] เป็นสี่เหลี่ยมจัตุรัสกลางรูป ย่อเหลือ $size px แล้วบันทึกเป็น uploads/$dir/$name.webp แทนรูปเดิม */
 function image_save_webp(string $field, string $dir, string $name, int $size = 256): void
 {
-    $ext = image_check($field, allowSvg: false);
+    $ext = image_check($field);
     $tmp = $_FILES[$field]['tmp_name'];
     [$w, $h] = getimagesize($tmp) ?: [0, 0];
     if ($w * $h > 40_000_000) { // กันหน่วยความจำเต็มตอนเปิดรูปใหญ่มาก

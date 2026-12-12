@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'emblem' || $action === 'emblem_delete') {
             require_once dirname(__DIR__) . '/includes/image_upload.php';
             if ($action === 'emblem') {
-                image_save('banner_logo', 'banner_logo', 'banner_logo', allowSvg: true);
+                image_save('banner_logo', 'banner_logo', 'banner_logo');
                 redirect_with_message('บันทึกตราสัญลักษณ์เรียบร้อยแล้ว', to: $back);
             }
             image_delete('banner_logo', 'banner_logo');
@@ -192,7 +192,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                             // ช่องผูกกับ emblemForm / emblemDeleteForm นอกฟอร์มหลัก ?>
                       <div class="mb-4">
                         <h2 class="card-title">ตราสัญลักษณ์โรงพยาบาล
-                          <span class="form-help" tabindex="0" role="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="รองรับไฟล์ JPG, PNG, WEBP, SVG, GIF ไม่เกิน 5MB แนะนำ PNG พื้นโปร่งใส">?</span>
+                          <span class="form-help" tabindex="0" role="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="รองรับไฟล์ JPG, PNG, WEBP, GIF ไม่เกิน 5MB แนะนำ PNG พื้นโปร่งใส">?</span>
                         </h2>
                         <div class="row g-3 align-items-center">
                           <div class="col-auto">
@@ -200,7 +200,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                           </div>
                           <div class="col-auto d-flex flex-wrap gap-2">
                             <?php // ปุ่มอัปโหลดเป็น label ของช่องไฟล์ที่ซ่อนไว้ เลือกไฟล์แล้วส่งฟอร์มทันที (ชนิด/ขนาดไฟล์ตรวจที่ image_save) ?>
-                            <input type="file" name="banner_logo" id="emblemFile" form="emblemForm" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml" onchange="this.form.requestSubmit()">
+                            <input type="file" name="banner_logo" id="emblemFile" form="emblemForm" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" onchange="this.form.requestSubmit()">
                             <label for="emblemFile" class="btn btn-primary mb-0"><i class="ti ti-upload fs-4 me-1" aria-hidden="true"></i>อัปโหลด</label>
                             <?php if ($_emblemCustom): ?>
                               <button type="submit" class="btn btn-outline-danger" form="emblemDeleteForm"><i class="ti ti-trash fs-4 me-1" aria-hidden="true"></i>กลับไปใช้รูปจาก HOSxP</button>
