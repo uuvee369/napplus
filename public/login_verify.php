@@ -27,10 +27,10 @@ $username = trim((string)($_POST['username_txt'] ?? ''));
 $password = (string)($_POST['password_txt'] ?? '');
 
 // นับรหัสผิดและบันทึกรหัสผิดทีละคำขอ ยิงพร้อมกันแล้วข้ามตัวนับไม่ได้ (ล็อกทั้งระบบพอ ล็อกอินไม่กี่ครั้งต่อนาที)
-// MySQL ปล่อยล็อกเองเมื่อ request จบและปิด connection
+// MySQL ปล่อยล็อกเองเมื่อ request จบและปิด connection รอนานกว่า connect_timeout ของ HOSxP (8 วิ) ไม่งั้นตอน HOSxP ช้าคนถัดไปได้ข้อความ error
 if ($local_conn instanceof PDO) {
 	try {
-		$locked = (int)$local_conn->query("SELECT GET_LOCK('naplab_login', 5)")->fetchColumn() === 1;
+		$locked = (int)$local_conn->query("SELECT GET_LOCK('naplab_login', 15)")->fetchColumn() === 1;
 	} catch (Throwable $e) {
 		$locked = false;
 	}
