@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/settings_actions.php';
 
+// ตำแหน่งในแท็บสิทธิ์ต้องมาจาก doctor แถวเดียวกับตอนล็อกอิน (จับด้วย cid ได้ตำแหน่งน้อยกว่ามาก)
+$actionsSrc = file_get_contents(__DIR__ . '/../includes/settings_actions.php');
+check('แท็บสิทธิ์ join doctor แบบเดียวกับล็อกอิน',
+    [substr_count($actionsSrc, 'd.code = o.officer_doctor_code'), substr_count($actionsSrc, 'd.cid = o.officer_cid')], [2, 0]);
+
 // ── บันทึกสิทธิ์: ใช้ SQLite ในหน่วยความจำแทนฐาน NapLab ──
 $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $db->exec('CREATE TABLE settings_access (user_id TEXT, display_name TEXT, position_name TEXT, role TEXT)');
