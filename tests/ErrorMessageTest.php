@@ -37,3 +37,13 @@ foreach (glob(__DIR__ . '/../public/api/*.php') as $file) {
     }
 }
 check('ไม่มี endpoint ส่งข้อความดิบของฐานออกหน้าเว็บ', $leaks, []);
+
+// หน้าเว็บที่แสดง getMessage() ของ RuntimeException ต้องดัก PDOException ก่อน (PDOException สืบทอด RuntimeException ข้อความมีชื่อเครื่อง/บัญชี)
+$pageLeaks = [];
+foreach (glob(__DIR__ . '/../public/*.php') as $file) {
+    $src = file_get_contents($file);
+    $runtimeAt = strpos($src, 'catch (RuntimeException');
+    $pdoAt = strpos($src, 'catch (PDOException');
+    if ($runtimeAt !== false && ($pdoAt === false || $pdoAt > $runtimeAt)) $pageLeaks[] = basename($file);
+}
+check('หน้าเว็บไม่แสดงข้อความดิบของฐาน', $pageLeaks, []);

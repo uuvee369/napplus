@@ -25,6 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect_with_message(!empty($_SESSION['his_photo']) ? 'กลับไปใช้รูปจาก HOSxP เรียบร้อยแล้ว' : 'ลบรูปโปรไฟล์เรียบร้อยแล้ว');
         }
         throw new RuntimeException('ไม่รู้จักคำสั่งนี้');
+    } catch (PDOException $e) { // สืบทอด RuntimeException ต้องดักก่อน ข้อความดิบมีชื่อเครื่อง/บัญชี
+        redirect_with_message(app_error_message('บันทึกรูปไม่สำเร็จ กรุณาลองใหม่หรือแจ้งผู้ดูแลระบบ', $e), ok: false);
     } catch (RuntimeException $e) {
         redirect_with_message($e->getMessage(), ok: false);
     }
