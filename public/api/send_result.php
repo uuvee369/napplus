@@ -60,7 +60,7 @@ try {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
 }
 
-// RESULT_DATE = วันที่ส่งตรวจ ซึ่งเท่ากับ order_date ใน HIS (ระบบจับคู่คำขอกับผลด้วยวันนี้)
+// RESULT_DATE = REQUEST_DATE ที่หน้าส่งมา: HIV ส่งวันส่งตรวจของใบ NAP, BC ส่งวันสั่งแล็บใน HOSxP (ห่างกันได้ไม่เกิน 7 วัน)
 $header = [
     'HCODE_LAB'        => $hcodeLab,
     'LAB_TYPE'         => $labType->value,

@@ -66,9 +66,10 @@ if (empty($data['LAB_REQUEST']) || !is_array($data['LAB_REQUEST'])) {
     exit;
 }
 
-// ผล HIS ทั้งช่วงวันที่ใน query เดียว
-$start_date_greg = date('Y-m-d', strtotime($start_date));
-$end_date_greg   = date('Y-m-d', strtotime($end_date));
+// ผล HIS ทั้งช่วงวันที่ใน query เดียว เผื่อหัวท้ายให้ HivMatch หาวันสั่งที่ห่างจากวันส่งตรวจได้
+$days            = \NapLab\NapSent::DAYS;
+$start_date_greg = date('Y-m-d', strtotime("$start_date -$days days"));
+$end_date_greg   = date('Y-m-d', strtotime("$end_date +$days days"));
 $placeholders    = implode(',', array_fill(0, count($hivCodes), '?'));
 
 $sql = "

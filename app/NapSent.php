@@ -19,8 +19,8 @@ final class NapSent
         return array_keys(array_filter($codes, fn($c) => array_intersect($labCodes, $c) !== []));
     }
 
-    // BC ใบ NAP กับวันสั่งแล็บใน HOSxP ห่างกันได้ (ตรงกับช่วงที่ api/bc_requests.php ใช้หาผล)
-    private const BC_DAYS = 7;
+    // ใบ NAP กับวันสั่งแล็บใน HOSxP ห่างกันได้ (ช่วงเดียวกับ HivMatch และ api/bc_requests.php)
+    public const DAYS = 7;
 
     /** วันที่ส่งตรวจ (ISO) ของใบที่ส่งผลแล้ว ต่อ PATIENT_ID: ใบที่ NAP บอกว่าตรวจแล้ว หรือมีผลใน get_lab_result (ผลไม่มี PATIENT_ID จึงหาผ่านเลขใบ) */
     public static function sentDates(array $requests, array $results): array
@@ -48,9 +48,9 @@ final class NapSent
         $hcode = config_hcode();
         if (!napplus_configured() || $hcode === '') return $sent; // NAP ไม่พร้อม: ทุกใบเป็นยังไม่ส่ง
 
-        // เผื่อช่วง BC: ใบสั่งต้นช่วงอาจจับกับใบ NAP ที่ออกก่อนวันแรกไม่เกิน 7 วัน
-        $from = NapDate::toNap(date('Y-m-d', strtotime($startIso . ' -' . self::BC_DAYS . ' days')));
-        $to   = NapDate::toNap(date('Y-m-d', strtotime($endIso . ' +' . self::BC_DAYS . ' days')));
+        // เผื่อช่วง: ใบสั่งต้นช่วงอาจจับกับใบ NAP ที่ออกก่อนวันแรกไม่เกิน 7 วัน
+        $from = NapDate::toNap(date('Y-m-d', strtotime($startIso . ' -' . self::DAYS . ' days')));
+        $to   = NapDate::toNap(date('Y-m-d', strtotime($endIso . ' +' . self::DAYS . ' days')));
         // ผลหาถึงท้ายช่วง +30 วัน เหมือน api/hiv_requests.php และ api/bc_requests.php (ผลอาจลงทีหลัง)
         $resultTo = NapDate::toNap(date('Y-m-d', strtotime($endIso . ' +30 days')));
         foreach ($types as $type) {
@@ -79,18 +79,16 @@ final class NapSent
         return $sent;
     }
 
-    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: ทุกประเภทในใบต้องส่งแล้ว HIV/PCR วันที่ต้องตรงกัน (แบบเดียวกับ HivMatch) BC ห่างได้ไม่เกิน 7 วัน */
+    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: ทุกประเภทในใบต้องส่งแล้ว วันส่งตรวจห่างได้ไม่เกิน 7 วัน (HIV/PCR กุญแจ CID, BC กุญแจ HN)
+     *  shortcut: ไม่กันใบ NAP ใบเดียวนับให้ใบสั่งสองใบแบบ HivMatch ยอดเกินได้เมื่อคนเดียวสั่ง HIV สองครั้งใน 7 วัน (สถิติเท่านั้น ไม่กระทบการส่ง) */
     public static function isSent(array $sent, array $types, string $cid, string $hn, string $orderDate): bool
     {
         // นับเป็นวัน ไม่ใช่วินาที: เขตเวลาที่มีเวลาออมแสง 7 วันอาจเกิน 7×86400 วินาที
         $order = \DateTimeImmutable::createFromFormat('!Y-m-d', $orderDate);
-        return $types !== [] && array_all($types, function ($t) use ($sent, $cid, $hn, $orderDate, $order) {
-            $isBc = (string)$t === LabType::BloodChemistry->value;
-            $dates = $sent[$t][$isBc ? $hn : $cid] ?? [];
-            return $isBc
-                ? $order !== false && array_any($dates, fn($d) => ($day = \DateTimeImmutable::createFromFormat('!Y-m-d', $d)) !== false
-                    && $order->diff($day)->days <= self::BC_DAYS)
-                : in_array($orderDate, $dates, true);
+        return $order !== false && $types !== [] && array_all($types, function ($t) use ($sent, $cid, $hn, $order) {
+            $dates = $sent[$t][(string)$t === LabType::BloodChemistry->value ? $hn : $cid] ?? [];
+            return array_any($dates, fn($d) => ($day = \DateTimeImmutable::createFromFormat('!Y-m-d', $d)) !== false
+                && $order->diff($day)->days <= self::DAYS);
         });
     }
 }
