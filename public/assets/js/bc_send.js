@@ -39,6 +39,13 @@ document.addEventListener('DOMContentLoaded', function () {
     function remarkChanged(item) {
         return item.raw_status === 'ตรวจ' && item.remark.trim() !== item.napRemarks;
     }
+    // ใบที่ส่งแล้ว: รายการที่ค่าใน HOSxP ต่างจากที่ NAPPLUS มี (แล็บแก้ผลหลังส่ง)
+    function editedKeys(item) {
+        if (item.raw_status !== 'ตรวจ' || !item.napValues) return [];
+        const number = value => Number(String(value).replace(/,/g, ''));
+        return ITEM_KEYS.filter(k => isNumber(cleanLabValue(item[k])) && ITEM_NAMES[k] in item.napValues
+            && number(item[k]) !== number(item.napValues[ITEM_NAMES[k]]));
+    }
     function buttonState(item) {
         if (item.raw_status !== 'ตรวจ') return 'send';
         return missingKeys(item).length ? 'more' : remarkChanged(item) ? 'remark' : 'done';
@@ -83,6 +90,15 @@ document.addEventListener('DOMContentLoaded', function () {
             test_results: JSON.stringify(results),
             remark
         });
+    }
+
+    // แก้ไขเป็นปุ่มแยก เพื่อให้ส่งเพิ่มหรือบันทึกสาเหตุได้โดยไม่ต้องแก้ผลที่แล็บยังไม่ยืนยัน
+    function actionsHtml(item) {
+        if (isCancelled(item.raw_status)) return statusBadge('cancelled');
+        const attrs = { 'request-id': item.LAB_REQUEST_ID };
+        const edit = editedKeys(item).length ? actionBtn('edit', { ...attrs, edit: '1' }) : '';
+        const state = buttonState(item);
+        return (edit && state === 'done' ? '' : actionBtn(state, attrs)) + edit;
     }
 
     function remarkCell(item) {
@@ -180,10 +196,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
 
         let rows = filtered.map((item, i) => {
-            const actionHtml = isCancelled(item.raw_status)
-                ? statusBadge('cancelled')
-                : actionBtn(buttonState(item), { 'request-id': item.LAB_REQUEST_ID });
-
             return `<tr>
                 <td>${hnHtml(item.HN)}</td>
                 <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
@@ -194,7 +206,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${renderBcResultBadge('fbs', item.item_600)}</td>
                 <td>${renderBcResultBadge('tg', item.item_103)}</td>
                 <td>${renderBcResultBadge('sgtp', item.item_100)}</td>
-                <td>${actionHtml}${dateMismatchBadge(item)}</td>
+                <td><span class="btn-list d-inline-flex flex-nowrap" data-actions>${actionsHtml(item)}</span>${dateMismatchBadge(item)}</td>
                 <td>${remarkCell(item)}</td>
                 <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
@@ -421,7 +433,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const item = currentBcData.find(x => String(x.LAB_REQUEST_ID) === e.target.dataset.remark);
         if (!item) return;
         item.remark = e.target.value;
-        setRowButton(item.LAB_REQUEST_ID, buttonState(item));
+        e.target.closest('tr').querySelector('[data-actions]').innerHTML = actionsHtml(item);
     });
 
     document.getElementById('labTable').addEventListener('click', async function (e) {
@@ -429,15 +441,16 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!btn) return;
         const item = currentBcData.find(x => String(x.LAB_REQUEST_ID) === btn.dataset.requestId);
         const sent = item.raw_status === 'ตรวจ';
-        const more = missingKeys(item);
-        const remark = item.remark.trim();
-        const changed = remarkChanged(item);
+        const edited = btn.dataset.edit ? editedKeys(item) : [];
+        const more = edited.length ? [] : missingKeys(item);
+        const remark = edited.length ? item.napRemarks : item.remark.trim();
+        const changed = !edited.length && remarkChanged(item);
         // แก้สาเหตุต้องส่งผลเดิมทั้งใบไปด้วย เพราะ NAPPLUS เก็บสาเหตุไว้กับผลทุกรายการ
-        if (changed && (!item.napValues || new Set(item.napResults.map(r => r.RESULT_DATE)).size > 1)) {
-            uiAlert('แก้สาเหตุไม่ได้', item.napValues ? 'ใบนี้มีวันที่ตรวจหลายวัน ให้แก้ในเว็บ NAPPLUS' : 'ดึงผลเดิมของใบนี้จาก NAPPLUS ไม่ได้ กรุณาค้นหาใหม่', 'warning');
+        if ((changed || edited.length) && (!item.napValues || new Set(item.napResults.map(r => r.RESULT_DATE)).size > 1)) {
+            uiAlert('บันทึกไม่ได้', item.napValues ? 'ใบนี้มีวันที่ตรวจหลายวัน ให้แก้ในเว็บ NAPPLUS' : 'ดึงผลเดิมของใบนี้จาก NAPPLUS ไม่ได้ กรุณาค้นหาใหม่', 'warning');
             return;
         }
-        const { send: fresh, skip } = splitResults(item, sent ? more : ITEM_KEYS, remark);
+        const { send: fresh, skip } = splitResults(item, edited.length ? edited : sent ? more : ITEM_KEYS, remark);
         const send = changed ? { ...item.napValues, ...fresh } : fresh;
         const hasResult = Object.keys(send).length > 0;
         if (!hasResult && !remark) {
@@ -448,18 +461,20 @@ document.addEventListener('DOMContentLoaded', function () {
         const list = results => escapeHtml(Object.entries(results).map(([name, value]) => `${name} ${value}`).join(', '));
         const lines = [`เลขที่ใบส่งตรวจ: ${escapeHtml(item.LAB_REQUEST_ID)}`,
             `วันที่ตรวจที่จะส่ง: ${escapeHtml(formatThaiDate(napToIso(resultDate(item))))}`,
-            !hasResult ? 'ส่งเป็น <b>ตรวจไม่ได้</b> ทั้งใบ ไม่มีผลตรวจ'
+            edited.length ? `แก้ผลใน NAPPLUS ให้ตรงกับ HOSxP: <b>${escapeHtml(Object.entries(send).map(([name, value]) => `${name} ${item.napValues[name]} → ${value}`).join(', '))}</b>`
+                : !hasResult ? 'ส่งเป็น <b>ตรวจไม่ได้</b> ทั้งใบ ไม่มีผลตรวจ'
                 : sent && !more.length ? `ผลเดิมใน NAPPLUS (ไม่เปลี่ยน): ${list(send)}` : `ผลที่ส่ง${sent ? 'เพิ่ม' : ''}: <b>${list(fresh)}</b>`];
         if (Object.keys(skip).length) lines.push(`ไม่ส่งเพราะไม่ใช่ตัวเลข: <b>${list(skip)}</b>`);
         if (changed) lines.push(`สาเหตุเดิม: ${escapeHtml(item.napRemarks || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
         else if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
+        if (edited.length) lines.push('<small class="text-secondary">รายการอื่นไม่เปลี่ยน ไม่แน่ใจว่าค่าไหนถูก ให้ถามแล็บก่อน</small>');
         if (more.length) lines.push('<small class="text-secondary">ผลที่ส่งไปแล้วไม่เปลี่ยน</small>');
         // ไม่เห็นผลไม่ได้แปลว่าตรวจไม่ได้: เตือนก่อนส่งเป็นตรวจไม่ได้
         if (!hasResult && !item.HN) lines.push('<span class="text-danger-emphasis">ใบนี้ยังไม่มี HN จึงยังไม่รู้ว่า HOSxP มีผลหรือไม่</span>');
         if (!hasResult && item.nearestDate) lines.push(`<span class="text-danger-emphasis">HOSxP มีผลวันที่ ${escapeHtml(formatThaiDate(item.nearestDate))} ตรวจวันที่ในใบก่อน</span>`);
         if (isNotApproved(item)) lines.push(`เหตุผลที่ไม่อนุมัติ: <b>${escapeHtml(item.REQUEST_APPROVED_REMARK || 'ไม่ระบุ')}</b>`, '<small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>');
-        const ok = await uiConfirm(isNotApproved(item) ? 'คำขอนี้ สปสช. ไม่อนุมัติ' : more.length ? 'ส่งผลเพิ่มเข้า NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
-            { confirmText: more.length ? 'ส่งเพิ่ม' : changed ? 'บันทึก' : 'ยืนยัน', icon: isNotApproved(item) || !hasResult ? 'warning' : 'question' });
+        const ok = await uiConfirm(isNotApproved(item) ? 'คำขอนี้ สปสช. ไม่อนุมัติ' : edited.length ? 'แก้ผลใน NAPPLUS' : more.length ? 'ส่งผลเพิ่มเข้า NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
+            { confirmText: edited.length ? 'แก้ไข' : more.length ? 'ส่งเพิ่ม' : changed ? 'บันทึก' : 'ยืนยัน', icon: isNotApproved(item) || !hasResult || edited.length ? 'warning' : 'question' });
         if (!ok) return;
 
         btn.disabled = true;
@@ -467,7 +482,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const response = await sendResult(item, send, changed && !remark ? ' ' : remark);
             if (response.RESULT === "1") {
                 markSent(item, send, remark);
-                setActionBtnState(btn, buttonState(item));
+                btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 updateBcKpiSummary(currentBcData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE || 'ส่งผลตรวจเรียบร้อยแล้ว'), 'success');
             } else {

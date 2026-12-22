@@ -76,10 +76,8 @@ if (is_array($results)) {
             $approvalByRequest[$id] = array_intersect_key($request, ['PATIENT_RIGHT' => 1, 'REQUEST_APPROVED_STATUS' => 1, 'REQUEST_APPROVED_REMARK' => 1]);
         }
 
-        // ผลที่ปีผิด (เช่น 2784) ไม่อยู่ในช่วงที่ค้น จึงค้นอนาคตและก่อน พ.ศ. 2500 เพิ่ม เอาเฉพาะใบที่ส่งตรวจในช่วงนี้
-        // shortcut: ปีผิดที่ตกใน พ.ศ. 2500 ถึงวันแรกที่ค้นจะไม่เจอ ถ้าพบจริงให้ค้นทีละใบด้วย LAB_REQUEST_ID
-        $future = NapDate::toNap(date('Y-m-d', strtotime(max($endDate, date('Y-m-d')) . ' +1 day')));
-        foreach ([[$future, '29991231'], ['20000101', '24991231']] as [$from, $to]) {
+        // ผลที่ปีผิด (เช่น 2784) ไม่อยู่ในช่วงที่ค้น จึงค้นเพิ่ม เอาเฉพาะใบที่ส่งตรวจในช่วงนี้
+        foreach (NapDate::wrongYearRanges($endDate) as [$from, $to]) {
             foreach ($search($from, $to)['LAB_RESULT'] ?? [] as $row) {
                 $requestDate = $dateByRequest[(string)($row['LAB_REQUEST_ID'] ?? '')] ?? '';
                 if ($requestDate >= $startNap && $requestDate <= $endNap) $results[] = $row;

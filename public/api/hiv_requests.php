@@ -84,5 +84,38 @@ $stmt = $Hconn->prepare($sql);
 $stmt->execute([$start_date_greg, $end_date_greg, ...array_map(strval(...), $hivCodes)]);
 $hisRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+$rows = \NapLab\HivMatch::rows($hisRows, $data['LAB_REQUEST']);
+
+// ใบที่ส่งแล้ว: ผลและวันที่ตรวจที่ NAPPLUS มี ให้หน้าเว็บเทียบว่าแล็บแก้ผลใน HOSxP หลังส่งหรือไม่ ดึงไม่ได้ = ไม่มีคีย์ ไม่ขึ้นปุ่มแก้ไข
+if (array_any($rows, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
+    try {
+        $api = NapApi::fromConfig(timeout: 40);
+        $last = date('Y-m-d', strtotime($end_date . ' +30 days'));
+        $byId = [];
+        // ใบที่ปีผิดต้องค้นด้วย เพราะเคยพบผลไม่ตรงกับ HOSxP ในใบกลุ่มนี้
+        foreach ([[\NapLab\NapDate::toNap($start_date_greg), \NapLab\NapDate::toNap($last)], ...\NapLab\NapDate::wrongYearRanges($last)] as [$from, $to]) {
+            $byId += array_column($api->getLabResult([
+                'HCODE_LAB'        => $hcode_lab,
+                'LAB_TYPE'         => \NapLab\LabType::AntiHiv->value,
+                'LAB_REQUEST_ID'   => '',
+                'RESULT_DATE_FROM' => $from,
+                'RESULT_DATE_TO'   => $to,
+                'LAB_STATUS'       => '1',
+            ])['LAB_RESULT'] ?? [], null, 'LAB_REQUEST_ID');
+        }
+        foreach ($rows as &$row) {
+            $nap = $byId[$row['LAB_REQUEST_ID']] ?? null;
+            if ($nap === null || ($row['LAB_STATUS'] ?? '') !== 'ตรวจ') continue;
+            $row['NAP_RESULT'] = \NapLab\LabValue::hivFromNap((array)($nap['TEST_RESULT'] ?? []));
+            $row['NAP_RESULT_DATE'] = (string)($nap['RESULT_DATE'] ?? '');
+            // แก้ผลใช้วันที่ตรวจเดิม ถ้าปีผิดใช้วันที่ส่งตรวจแทน
+            $row['EDIT_DATE'] = \NapLab\NapDate::canSend($row['NAP_RESULT_DATE']) ? $row['NAP_RESULT_DATE'] : (string)($row['REQUEST_DATE'] ?? '');
+        }
+        unset($row);
+    } catch (NapApiError $e) {
+        error_log('hiv_requests: get_lab_result failed: ' . $e->getMessage());
+    }
+}
+
 // JSON_INVALID_UTF8_SUBSTITUTE: UTF-8 ที่เสียจากฐาน รพ. แทนด้วย U+FFFD แทนการทำให้ json_encode ล้ม
-echo json_encode(\NapLab\HivMatch::rows($hisRows, $data['LAB_REQUEST']), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+echo json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

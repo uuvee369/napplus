@@ -10,6 +10,14 @@ final class LabValue
 
     public const BC_ITEMS = ['WBC', 'Hb', 'Cr', 'Chol', 'FBS', 'TG', 'SGPT (ALT)'];
 
+    // ผล HIV ที่ NAPPLUS ตอบกลับ (result1 = 1/2/3, result2 = คำ อาจว่าง) เป็นคำเดียวกับ HIV_RESULTS ไม่รู้จัก = ''
+    public static function hivFromNap(array $testResult): string
+    {
+        $codes = ['1' => 'Positive', '2' => 'Negative', '3' => 'Inconclusive'];
+        $word = trim((string)($testResult['result2'] ?? '')) ?: trim((string)($testResult['result1'] ?? ''));
+        return $codes[$word] ?? array_find(self::HIV_RESULTS, fn($r) => strcasecmp($r, $word) === 0) ?? '';
+    }
+
     // ไม่แปลงคำอื่น (Neg, NR, ผลลบ) เพราะเสี่ยงส่งผลผิด ให้แก้ใน HIS แทน
     public static function hiv(string $value): array
     {

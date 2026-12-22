@@ -802,6 +802,7 @@ const ACTION_BTN_STATES = {
     retry: { cls: 'btn-action-retry', btn: 'btn-warning',         icon: 'ti-refresh',      label: 'ส่งผลอีกครั้ง',  disabled: false },
     more:  { cls: 'btn-action-send',  btn: 'btn-outline-primary', icon: 'ti-plus',         label: 'ส่งเพิ่ม',  disabled: false },
     remark: { cls: 'btn-action-send', btn: 'btn-outline-primary', icon: 'ti-device-floppy', label: 'บันทึก', disabled: false },
+    edit:  { cls: 'btn-action-send',  btn: 'btn-warning',         icon: 'ti-edit',         label: 'แก้ไข',  disabled: false },
 };
 
 // เปลี่ยนสถานะปุ่มเดิมในแถว

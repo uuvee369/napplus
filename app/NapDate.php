@@ -40,6 +40,14 @@ final class NapDate
         return $iso >= date('Y-m-d', strtotime("$today -3 years")) && $iso <= date('Y-m-d', strtotime("$today +1 day"));
     }
 
+    // ช่วงวันที่ตรวจที่ปีผิด (เช่น 2784) ซึ่งไม่อยู่ในช่วงที่ผู้ใช้ค้น: อนาคต และก่อน พ.ศ. 2500
+    // shortcut: ปีผิดที่ตกใน พ.ศ. 2500 ถึงวันแรกที่ค้นจะไม่เจอ ถ้าพบจริงให้ค้นทีละใบด้วย LAB_REQUEST_ID
+    public static function wrongYearRanges(string $after): array
+    {
+        $future = self::toNap(date('Y-m-d', strtotime(max($after, date('Y-m-d')) . ' +1 day')));
+        return [[$future, '29991231'], ['20000101', '24991231']];
+    }
+
     // ป้ายในหน้าดูผล: 'year' = ปีที่ตรวจผิด, 'date' = ห่างวันที่ส่งตรวจเกิน $maxDays วัน, '' = ปกติ
     public static function resultFlag(string $requestDate, string $resultDate, int $maxDays, string $today = 'today'): string
     {

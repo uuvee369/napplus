@@ -37,3 +37,7 @@ check('BC ลบสาเหตุเดิมด้วยเว้นวรร�
 checkError('BC ไม่มีทั้งผลและสาเหตุ', fn() => LabValue::bloodChemistryResult([], ' '), 'ไม่มีผล BC');
 checkError('BC มีสาเหตุแต่ค่าผิด ไม่กลายเป็นตรวจไม่ได้', fn() => LabValue::bloodChemistryResult(['WBC' => 'CBC Clot'], 'เลือดแข็ง'), 'ส่งไม่ได้');
 checkError('BC สาเหตุยาวเกิน 300 ตัวอักษร', fn() => LabValue::bloodChemistryResult([], str_repeat('ก', 301)), '300');
+
+check('ผล HIV จาก NAPPLUS มีคำ', LabValue::hivFromNap(['result2' => 'Negative', 'result1' => '2']), 'Negative');
+check('ผล HIV จาก NAPPLUS มีแต่รหัส', LabValue::hivFromNap(['result2' => '', 'result1' => '1']), 'Positive');
+check('ผล HIV จาก NAPPLUS ไม่รู้จัก', LabValue::hivFromNap(['result2' => '', 'result1' => '9']), '');

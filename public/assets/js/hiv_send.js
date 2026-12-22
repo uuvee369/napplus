@@ -13,6 +13,11 @@ document.addEventListener('DOMContentLoaded', function () {
         return item.LAB_STATUS !== 'ตรวจ' && !isCancelled(item.LAB_STATUS)
             && !['', '-', 'n/a'].includes(v.toLowerCase()) && !allowedResults.includes(v.toLowerCase());
     }
+    // ส่งแล้ว แต่ผลใน HOSxP ต่างจากที่ NAPPLUS มี (แล็บแก้ผลหลังส่ง)
+    function isEdited(item) {
+        const v = String(item.lab_order_result ?? '').trim().toLowerCase();
+        return item.LAB_STATUS === 'ตรวจ' && !!item.NAP_RESULT && allowedResults.includes(v) && v !== item.NAP_RESULT.toLowerCase();
+    }
     function canSendAll(r) {
         return r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r) && !needsFix(r) && r.lab_order_result;
     }
@@ -83,6 +88,15 @@ document.addEventListener('DOMContentLoaded', function () {
                     'lab-order-result': item.lab_order_result,
                     'not-approved': isNotApproved(item) ? '1' : '',
                     'approved-remark': item.REQUEST_APPROVED_REMARK || ''
+                });
+            } else if (isEdited(item)) {
+                actionButton = actionBtn('edit', {
+                    'request-id': item.LAB_REQUEST_ID,
+                    'lab-type': item.LAB_TYPE,
+                    'request-date': item.EDIT_DATE,
+                    'old-date': item.NAP_RESULT_DATE,
+                    'lab-order-result': item.lab_order_result,
+                    'old-result': item.NAP_RESULT
                 });
             } else {
                 actionButton = actionBtn('done', {});
@@ -265,7 +279,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const d = btn.dataset;
         const labRequestId = d.requestId;
         // ใบไม่อนุมัติ: ถามครั้งเดียวพร้อมเหตุผล
-        const ok = d.notApproved
+        const ok = d.oldResult
+            ? await uiConfirm('แก้ผลใน NAPPLUS',
+                `เลขที่ใบส่งตรวจ: ${escapeHtml(labRequestId)}<br>วันที่ตรวจ: ${escapeHtml(formatThaiDate(napToIso(d.requestDate)))}${d.oldDate === d.requestDate ? '' : ` (เดิม ${escapeHtml(formatThaiDate(napToIso(d.oldDate)))})`}<br>แก้ผลให้ตรงกับ HOSxP: <b>${escapeHtml(d.oldResult)} → ${escapeHtml(d.labOrderResult)}</b><br><span class="text-danger-emphasis">ให้แล็บยืนยันผลก่อนแก้</span>`,
+                { confirmText: 'แก้ไข', icon: 'warning' })
+            : d.notApproved
             ? await uiConfirm('คำขอนี้ สปสช. ไม่อนุมัติ',
                 `เลขที่ใบส่งตรวจ: ${escapeHtml(labRequestId)}<br>เหตุผล: <b>${escapeHtml(d.approvedRemark || 'ไม่ระบุ')}</b><br><small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>`,
                 { confirmText: 'ส่งต่อ', cancelText: 'ยกเลิก', icon: 'warning' })
@@ -282,7 +300,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (response.RESULT === '1') {
                 setActionBtnState(btn, 'done');
                 const found = currentHivData.find(x => String(x.LAB_REQUEST_ID) === labRequestId);
-                if (found) found.LAB_STATUS = 'ตรวจ';
+                if (found) Object.assign(found, { LAB_STATUS: 'ตรวจ', NAP_RESULT: d.labOrderResult });
                 updateKpiSummary(currentHivData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE), 'success');
             } else {
