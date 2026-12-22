@@ -94,6 +94,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${escapeHtml(item.REMARK_NODETECTED || '-')}</td>
                 <td>${escapeHtml(item.ERROR_MESSAGE || '-')}</td>
                 <td>${actionButton}${approvalBadge(item)}</td>
+                <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
             </tr>`;
         });
 

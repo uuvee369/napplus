@@ -47,10 +47,11 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${renderHivResultBadge(item.TEST_RESULT)}</td>
             <td>${escapeHtml(item.REQUEST_DATE)}</td>
             <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
-            <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
+            <td>${escapeHtml(item.LAB_REQUEST_ID)}${approvalBadge(item)}</td>
             <td>${detectedBadge(item.IS_DETECTED)}</td>
             <td>${escapeHtml(item.REMARK_NODETECTED)}</td>
             <td>${escapeHtml(item.ERROR_MESSAGE)}</td>
+            <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
         </tr>`).join('');
 
         document.querySelector('#labTable tbody').innerHTML = rows || tableMessage('#labTable tbody');
@@ -91,7 +92,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             REQUEST_DATE: formatThaiDate(napToIso(item.REQUEST_DATE)),
                             RESULT_DATE: formatThaiDate(napToIso(item.RESULT_DATE)),
                             DATE_FLAG: item.DATE_FLAG || '',
-                            HCODE_LAB: item.HCODE_LAB || '-',
+                            PATIENT_RIGHT: item.PATIENT_RIGHT ?? '',
+                            REQUEST_APPROVED_STATUS: item.REQUEST_APPROVED_STATUS ?? '',
+                            REQUEST_APPROVED_REMARK: item.REQUEST_APPROVED_REMARK ?? '',
                             HN: item.HN || '-',
                             PATIENT_ID: item.PATIENT_ID || '',
                             IS_DETECTED: String(item.IS_DETECTED ?? '').trim(),

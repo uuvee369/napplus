@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let rows = filtered.map(item => `<tr>
             <td>${hnHtml(item.HN === '-' ? '' : item.HN)}</td>
-            <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
+            <td>${escapeHtml(item.LAB_REQUEST_ID)}${approvalBadge(item)}</td>
             <td>${renderBcResultBadge('wbc', item.WBC)}</td>
             <td>${renderBcResultBadge('hb', item.Hb)}</td>
             <td>${renderBcResultBadge('cr', item.Cr)}</td>
@@ -105,6 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${item.notDetected ? `<span class="badge bg-danger-lt">ตรวจไม่ได้ ${item.notDetected} รายการ</span>` : '<span class="badge bg-success-lt">ตรวจได้</span>'}</td>
             <td>${escapeHtml([...item.remarks].join(', ') || '-')}</td>
             <td>${escapeHtml([...item.errors].join(', ') || '-')}</td>
+            <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
         </tr>`).join('');
 
         document.querySelector('#labTable tbody').innerHTML = rows || tableMessage('#labTable tbody');
@@ -147,6 +148,9 @@ document.addEventListener('DOMContentLoaded', function () {
                                 REQUEST_DATE: formatThaiDate(napToIso(labItem.REQUEST_DATE)),
                                 RESULT_DATE: formatThaiDate(napToIso(labItem.RESULT_DATE)),
                                 DATE_FLAG: labItem.DATE_FLAG || '',
+                                PATIENT_RIGHT: labItem.PATIENT_RIGHT ?? '',
+                                REQUEST_APPROVED_STATUS: labItem.REQUEST_APPROVED_STATUS ?? '',
+                                REQUEST_APPROVED_REMARK: labItem.REQUEST_APPROVED_REMARK ?? '',
                                 WBC: '-', Hb: '-', Cr: '-', Chol: '-', FBS: '-', TG: '-', SGTP_ALT: '-',
                                 notDetected: 0, remarks: new Set(), errors: new Set(), count: 0
                             };

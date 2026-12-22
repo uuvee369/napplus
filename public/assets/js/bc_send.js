@@ -171,6 +171,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${bcCell('tg', item.item_103)}</td>
                 <td>${bcCell('sgtp', item.item_100)}</td>
                 <td>${actionHtml}</td>
+                <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
             </tr>`;
         });
 
@@ -226,6 +227,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 LAB_REQUEST_ID: result.LAB_REQUEST_ID,
                                 REQUEST_DATE: result.REQUEST_DATE,
                                 raw_status: result.LAB_STATUS,
+                                PATIENT_RIGHT: result.PATIENT_RIGHT ?? '',
                                 REQUEST_APPROVED_STATUS: result.REQUEST_APPROVED_STATUS ?? '',
                                 REQUEST_APPROVED_REMARK: result.REQUEST_APPROVED_REMARK ?? '',
                                 HN: result.HN || labData[0]?.hn || '',

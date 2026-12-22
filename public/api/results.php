@@ -57,6 +57,7 @@ $results = $data['LAB_RESULT'] ?? null;
 if (is_array($results)) {
     $cidByRequest = [];
     $dateByRequest = [];
+    $approvalByRequest = [];
     try {
         $requests = $api->getLabRequest([
             'HCODE_REQUEST'     => config_hcode(),
@@ -72,6 +73,7 @@ if (is_array($results)) {
             $id = (string)($request['LAB_REQUEST_ID'] ?? '');
             $cidByRequest[$id]  = (string)($request['PATIENT_ID'] ?? '');
             $dateByRequest[$id] = (string)($request['REQUEST_DATE'] ?? '');
+            $approvalByRequest[$id] = array_intersect_key($request, ['PATIENT_RIGHT' => 1, 'REQUEST_APPROVED_STATUS' => 1, 'REQUEST_APPROVED_REMARK' => 1]);
         }
 
         // ผลที่ปีผิด (เช่น 2784) ไม่อยู่ในช่วงที่ค้น จึงค้นอนาคตและก่อน พ.ศ. 2500 เพิ่ม เอาเฉพาะใบที่ส่งตรวจในช่วงนี้
@@ -115,6 +117,7 @@ if (is_array($results)) {
         $cid = $cidByRequest[(string)($row['LAB_REQUEST_ID'] ?? '')] ?? '';
         $row['PATIENT_ID'] = $cid;
         $row['HN'] = $hnByCid[$cid] ?? '';
+        $row += $approvalByRequest[(string)($row['LAB_REQUEST_ID'] ?? '')] ?? [];
         $row['REQUEST_DATE'] = $dateByRequest[(string)($row['LAB_REQUEST_ID'] ?? '')] ?? '';
         // HIV ตรวจและรายงานผลวันเดียวกัน ส่วน BC ใช้ผลที่ห่างวันส่งตรวจได้ไม่เกิน NapSent::DAYS วัน
         $row['DATE_FLAG'] = NapDate::resultFlag($row['REQUEST_DATE'], (string)($row['RESULT_DATE'] ?? ''), $isBc ? NapSent::DAYS : 0);

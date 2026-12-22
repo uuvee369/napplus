@@ -41,10 +41,11 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col">การตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="การตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ผลการพิจารณาของแล็บ มี 2 แบบ: ตรวจได้ หรือ ตรวจไม่ได้ ถ้าตรวจไม่ได้บางรายการ จะบอกจำนวนรายการที่ตรวจไม่ได้">?</span></th>
           <th scope="col">สาเหตุที่ตรวจไม่ได้ <span class="form-help ms-1" tabindex="0" role="button" aria-label="สาเหตุที่ตรวจไม่ได้คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เหตุผลที่แล็บบันทึกไว้เมื่อตรวจรายการนั้นไม่ได้ เช่น เลือดแข็งตัว เลือดแตก หรือเลือดไม่พอ">?</span></th>
           <th scope="col">ข้อผิดพลาด <span class="form-help ms-1" tabindex="0" role="button" aria-label="ข้อผิดพลาดคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ข้อความแจ้งข้อผิดพลาดที่ NAPPLUS ตอบกลับมากับผลของใบนี้">?</span></th>
+          <th scope="col">สิทธิการรักษาพยาบาล</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="15" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="16" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
       </tbody>
     </table>
   </div>

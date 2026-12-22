@@ -600,7 +600,7 @@ function approvalBadge(item) {
         return ' <span class="badge bg-warning-lt"><i class="ti ti-clock fs-5" aria-hidden="true"></i>รอการอนุมัติ</span>';
     }
     if (!isNotApproved(item)) return '';
-    const remark = escapeHtml(item.REQUEST_APPROVED_REMARK || 'ไม่ระบุเหตุผล');
+    const remark = escapeHtml(item.REQUEST_APPROVED_REMARK || 'ดูเหตุผลในเว็บ NAPPLUS');
     return ` <span class="badge bg-danger-lt" title="${remark}"><i class="ti ti-ban fs-5" aria-hidden="true"></i>ไม่อนุมัติ</span>`;
 }
 

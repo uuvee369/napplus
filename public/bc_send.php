@@ -46,10 +46,11 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col">TG</th>
           <th scope="col">SGPT (ALT)</th>
           <th scope="col">การดำเนินการ</th>
+          <th scope="col">สิทธิการรักษาพยาบาล</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="15" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="16" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
       </tbody>
     </table>
   </div>
