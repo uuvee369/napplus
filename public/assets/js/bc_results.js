@@ -101,7 +101,6 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${renderBcResultBadge('sgtp', item.SGTP_ALT)}</td>
             <td>${escapeHtml(item.REQUEST_DATE)}</td>
             <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
-            <td>${item.count < 7 ? `<span class="text-orange">${item.count}/7</span>` : '7/7'}</td>
             <td>${bcDetectedBadge(item.notDetected)}</td>
             <td>${escapeHtml([...item.remarks].join(', ') || '-')}</td>
             <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
@@ -151,12 +150,11 @@ document.addEventListener('DOMContentLoaded', function () {
                                 REQUEST_APPROVED_STATUS: labItem.REQUEST_APPROVED_STATUS ?? '',
                                 REQUEST_APPROVED_REMARK: labItem.REQUEST_APPROVED_REMARK ?? '',
                                 WBC: '-', Hb: '-', Cr: '-', Chol: '-', FBS: '-', TG: '-', SGTP_ALT: '-',
-                                notDetected: 0, remarks: new Set(), count: 0
+                                notDetected: 0, remarks: new Set()
                             };
                         }
                         // ช่องอื่นของ API มาทีละรายการ รวมเป็นของใบ
                         const g = groupedData[id];
-                        g.count++;
                         if (labItem.IS_DETECTED && labItem.IS_DETECTED !== 'ตรวจได้') g.notDetected++;
                         if (labItem.REMARK_NODETECTED && labItem.REMARK_NODETECTED !== '-') g.remarks.add(labItem.REMARK_NODETECTED);
 

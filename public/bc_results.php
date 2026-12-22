@@ -31,7 +31,6 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="colgroup" colspan="7" class="text-center">ผลตรวจ</th>
           <th scope="col" rowspan="2">วันที่ส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ในใบส่งตรวจของ NAPPLUS">?</span></th>
           <th scope="col" rowspan="2">วันที่ตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ตรวจที่บันทึกใน NAPPLUS มีป้ายเตือนเมื่อห่างจากวันที่ส่งตรวจเกิน 7 วัน">?</span></th>
-          <th scope="col" rowspan="2">จำนวนรายการ <span class="form-help ms-1" tabindex="0" role="button" aria-label="จำนวนรายการคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="จำนวนรายการผลที่อยู่ใน NAPPLUS จาก 7 รายการ">?</span></th>
           <th scope="col" rowspan="2">ผลการพิจารณา <span class="form-help ms-1" tabindex="0" role="button" aria-label="ผลการพิจารณาคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ผลการพิจารณาของแล็บ มี 2 แบบ: ตรวจได้ หรือ ตรวจไม่ได้ ถ้าตรวจไม่ได้บางรายการ จะบอกจำนวนรายการที่ตรวจไม่ได้">?</span></th>
           <th scope="col" rowspan="2">สาเหตุที่ตรวจไม่ได้ <span class="form-help ms-1" tabindex="0" role="button" aria-label="สาเหตุที่ตรวจไม่ได้คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เหตุผลที่แล็บบันทึกไว้เมื่อตรวจรายการนั้นไม่ได้ เช่น เลือดแข็งตัว เลือดแตก หรือเลือดไม่พอ">?</span></th>
           <th scope="col" rowspan="2">สิทธิการรักษาพยาบาล</th>
@@ -47,7 +46,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="15" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="14" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
       </tbody>
     </table>
   </div>
