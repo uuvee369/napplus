@@ -46,18 +46,30 @@ document.addEventListener('DOMContentLoaded', function () {
         return ` <span class="badge bg-yellow-lt" title="${escapeHtml(tip)}"><i class="ti ti-calendar-exclamation fs-5" aria-hidden="true"></i>วันที่ไม่ตรง</span>`;
     }
 
-    // data-* ของปุ่มส่ง: keys = รายการที่จะส่ง (รายการอื่นเว้นว่าง จึงไม่ถูกส่ง)
-    function sendAttrs(item, keys) {
-        const v = k => keys.includes(k) ? (item[k] || '') : '';
-        return {
-            'hn': item.HN || '',
-            'request-id': item.LAB_REQUEST_ID || '',
-            'request-date': item.raw_order_date || '',
-            'wbc': v('item_5'), 'hb': v('item_3'), 'cr': v('item_78'), 'chol': v('item_102'),
-            'fbs': v('item_600'), 'tg': v('item_103'), 'sgtp': v('item_100'),
-            'not-approved': isNotApproved(item) ? '1' : '',
-            'approved-remark': item.REQUEST_APPROVED_REMARK || ''
-        };
+    // ผลที่จะส่งของใบ ถ้ากรอกสาเหตุ ค่าที่ไม่ใช่ตัวเลข (เช่น "CBC Clot") แยกไว้ใน skip ไม่ส่ง ไม่กรอก = ส่งทุกค่าให้เซิร์ฟเวอร์ตรวจ
+    function splitResults(item, keys, remark) {
+        const send = {}, skip = {};
+        for (const k of keys) {
+            const value = cleanLabValue(item[k]);
+            if (value) (remark && !/^\d[\d,]*(\.\d+)?$/.test(value) ? skip : send)[ITEM_NAMES[k]] = value;
+        }
+        return { send, skip };
+    }
+
+    // ใบที่ไม่มีผลใน HOSxP ใช้วันส่งตรวจของใบ (แล็บยืนยันว่าตรวจวันเดียวกัน)
+    function sendResult(item, results, remark) {
+        return postJson('api/send_result.php', {
+            LAB_TYPE: '204',
+            LAB_REQUEST_ID: item.LAB_REQUEST_ID,
+            REQUEST_DATE: isoToNap(item.raw_order_date || item.REQUEST_DATE),
+            test_results: JSON.stringify(results),
+            remark
+        });
+    }
+
+    function remarkCell(item) {
+        if (item.raw_status === 'ตรวจ' || isCancelled(item.raw_status)) return escapeHtml(item.napRemarks || '-');
+        return `<input type="text" class="form-control form-control-sm" maxlength="300" placeholder="กรอกสาเหตุ" aria-label="สาเหตุที่ตรวจไม่ได้ ของใบ ${escapeHtml(item.LAB_REQUEST_ID)}" data-remark="${escapeHtml(item.LAB_REQUEST_ID)}" value="${escapeHtml(item.remark)}">`;
     }
 
     let currentBcData = [];
@@ -146,13 +158,13 @@ document.addEventListener('DOMContentLoaded', function () {
             let actionHtml = '';
             const missing = missingKeys(item);
             if (missing.length) {
-                actionHtml = actionBtn('more', { ...sendAttrs(item, missing), 'more': missing.map(k => ITEM_NAMES[k]).join(', ') });
+                actionHtml = actionBtn('more', { 'request-id': item.LAB_REQUEST_ID });
             } else if (item.raw_status === 'ตรวจ') {
                 actionHtml = actionBtn('done', {});
             } else if (isCancelled(item.raw_status)) {
                 actionHtml = statusBadge('cancelled');
             } else {
-                actionHtml = actionBtn('send', sendAttrs(item, ITEM_KEYS));
+                actionHtml = actionBtn('send', { 'request-id': item.LAB_REQUEST_ID });
             }
 
             return `<tr>
@@ -166,11 +178,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${bcCell('tg', item.item_103)}</td>
                 <td>${bcCell('sgtp', item.item_100)}</td>
                 <td>${actionHtml}${dateMismatchBadge(item)}</td>
+                <td>${remarkCell(item)}</td>
                 <td>${approvalBadge(item) || (item.REQUEST_APPROVED_STATUS === '2' ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
                 <td>${escapeHtml(item.napDate ? formatThaiDate(napToIso(item.napDate)) : '-')}</td>
                 <td>${item.napResults.length ? bcDetectedBadge(item.napResults.filter(r => r.IS_DETECTED && r.IS_DETECTED !== 'ตรวจได้').length) : '-'}</td>
-                <td>${escapeHtml(item.napRemarks || '-')}</td>
                 <td>${patientIdHtml(item.PATIENT_ID)}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
                 <td>${escapeHtml(item.HCODE_REQUEST || '-')}</td>
@@ -242,6 +254,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 napResults,
                                 napDate: napResults[0]?.RESULT_DATE ?? '',
                                 napRemarks: [...new Set(napResults.map(r => String(r.REMARK_NODETECTED ?? '').trim()).filter(v => v && v !== '-'))].join(', '),
+                                remark: '',
                                 HN: result.HN || labData[0]?.hn || '',
                                 order_date: labData[0]?.order_date || '',
                                 raw_order_date: labData[0]?.order_date || '',
@@ -340,41 +353,21 @@ document.addEventListener('DOMContentLoaded', function () {
 
             setProgressBc(i, `กำลังส่ง HN: ${hn}`, `รายการที่ ${i+1} / ${total}`);
 
-            let reqDateStr = String(rowData.raw_order_date || rowData.order_date || rowData.REQUEST_DATE || '');
-            let formattedBuddhistDate = isoToNap(reqDateStr);
-
-            let testResults = {
-                "WBC":        cleanLabValue(rowData.item_5),
-                "Hb":         cleanLabValue(rowData.item_3),
-                "Cr":         cleanLabValue(rowData.item_78),
-                "Chol":       cleanLabValue(rowData.item_102),
-                "FBS":        cleanLabValue(rowData.item_600),
-                "TG":         cleanLabValue(rowData.item_103),
-                "SGPT (ALT)": cleanLabValue(rowData.item_100)
-            };
-
-            Object.keys(testResults).forEach(key => {
-                if (testResults[key] === null || testResults[key] === '' || testResults[key] === 'N/A') {
-                    delete testResults[key];
-                }
-            });
-
-            if (Object.keys(testResults).length === 0) {
+            const remark = rowData.remark.trim();
+            const { send } = splitResults(rowData, ITEM_KEYS, remark);
+            // "ตรวจไม่ได้" ต้องยืนยันทีละใบ จึงไม่ส่งจากปุ่มนี้
+            if (Object.keys(send).length === 0) {
                 skipped++;
-                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ไม่มีค่าผลตรวจทั้ง 7 รายการ`);
+                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ไม่มีผลที่ส่งได้ ถ้าตรวจไม่ได้ให้กรอกสาเหตุแล้วส่งทีละใบ`);
                 continue;
             }
 
             try {
-                const res = await postJson('api/send_result.php', {
-                    LAB_TYPE: '204',
-                    LAB_REQUEST_ID: labReqId,
-                    REQUEST_DATE: formattedBuddhistDate,
-                    test_results: testResults
-                });
+                const res = await sendResult(rowData, send, remark);
 
                 if (res && (res.RESULT === '1' || res.RESULT === 1)) {
                     rowData.raw_status = 'ตรวจ';
+                    rowData.napRemarks = remark;
                     setRowButton(labReqId, 'done');
                     done++;
                 } else {
@@ -417,59 +410,50 @@ document.addEventListener('DOMContentLoaded', function () {
         if (button) setActionBtnState(button, state);
     }
 
+    // จำข้อความที่พิมพ์ไว้กับใบ เพราะตารางวาดใหม่เมื่อกดตัวกรอง
+    document.getElementById('labTable').addEventListener('input', function (e) {
+        const item = currentBcData.find(x => String(x.LAB_REQUEST_ID) === e.target.dataset.remark);
+        if (item) item.remark = e.target.value;
+    });
+
     document.getElementById('labTable').addEventListener('click', async function (e) {
         const btn = e.target.closest('.btn-action-send, .btn-action-retry');
         if (!btn) return;
-        const d = btn.dataset;
-        if (d.notApproved) {
-            const ok = await uiConfirm('คำขอนี้ สปสช. ไม่อนุมัติ',
-                `เหตุผล: <b>${escapeHtml(d.approvedRemark || 'ไม่ระบุ')}</b><br><small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>`,
-                { confirmText: 'ส่งต่อ', cancelText: 'ยกเลิก', icon: 'warning' });
-            if (!ok) return;
+        const item = currentBcData.find(x => String(x.LAB_REQUEST_ID) === btn.dataset.requestId);
+        const more = missingKeys(item);
+        const remark = more.length ? '' : item.remark.trim();
+        const { send, skip } = splitResults(item, more.length ? more : ITEM_KEYS, remark);
+        const hasResult = Object.keys(send).length > 0;
+        if (!hasResult && !remark) {
+            uiAlert('ยังส่งไม่ได้', 'ใบนี้ไม่มีผลใน HOSxP ถ้าตรวจไม่ได้ ให้กรอกช่อง <b>สาเหตุที่ตรวจไม่ได้</b> ก่อนส่ง', 'warning');
+            return;
         }
-        if (d.more) {
-            const ok = await uiConfirm('ส่งผลเพิ่มเข้า NAPPLUS',
-                `ใบนี้ส่งแล้ว แต่ NAPPLUS ยังไม่มีผล <b>${escapeHtml(d.more)}</b><br><small class="text-secondary">ระบบจะส่งเฉพาะรายการนี้ ผลที่ส่งไปแล้วไม่เปลี่ยน</small>`,
-                { confirmText: 'ส่งเพิ่ม', cancelText: 'ยกเลิก' });
-            if (!ok) return;
-        }
-        const requestDate = d.requestDate || '';
-        const labRequestId = d.requestId;
 
-        let formattedBuddhistDate = isoToNap(requestDate);
-
-        let testResults = {
-            "WBC":        cleanLabValue(d.wbc),
-            "Hb":         cleanLabValue(d.hb),
-            "Cr":         cleanLabValue(d.cr),
-            "Chol":       cleanLabValue(d.chol),
-            "FBS":        cleanLabValue(d.fbs),
-            "TG":         cleanLabValue(d.tg),
-            "SGPT (ALT)": cleanLabValue(d.sgtp)
-        };
-
-        Object.keys(testResults).forEach(key => {
-            if (testResults[key] === null || testResults[key] === '' || testResults[key] === 'N/A') {
-                delete testResults[key];
-            }
-        });
+        const list = results => escapeHtml(Object.entries(results).map(([name, value]) => `${name} ${value}`).join(', '));
+        const lines = [`เลขที่ใบส่งตรวจ: ${escapeHtml(item.LAB_REQUEST_ID)}`,
+            hasResult ? `ผลที่ส่ง: <b>${list(send)}</b>` : 'ส่งเป็น <b>ตรวจไม่ได้</b> ทั้งใบ ไม่มีผลตรวจ'];
+        if (Object.keys(skip).length) lines.push(`ไม่ส่งเพราะไม่ใช่ตัวเลข: <b>${list(skip)}</b>`);
+        if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
+        if (more.length) lines.push('<small class="text-secondary">ส่งเฉพาะรายการนี้ ผลที่ส่งไปแล้วไม่เปลี่ยน</small>');
+        // ไม่เห็นผลไม่ได้แปลว่าตรวจไม่ได้: เตือนก่อนส่งเป็นตรวจไม่ได้
+        if (!hasResult && !item.HN) lines.push('<span class="text-danger-emphasis">ใบนี้ยังไม่มี HN จึงยังไม่รู้ว่า HOSxP มีผลหรือไม่</span>');
+        if (!hasResult && item.nearestDate) lines.push(`<span class="text-danger-emphasis">HOSxP มีผลวันที่ ${escapeHtml(formatThaiDate(item.nearestDate))} ตรวจวันที่ในใบก่อน</span>`);
+        if (isNotApproved(item)) lines.push(`เหตุผลที่ไม่อนุมัติ: <b>${escapeHtml(item.REQUEST_APPROVED_REMARK || 'ไม่ระบุ')}</b>`, '<small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>');
+        const ok = await uiConfirm(isNotApproved(item) ? 'คำขอนี้ สปสช. ไม่อนุมัติ' : more.length ? 'ส่งผลเพิ่มเข้า NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
+            { confirmText: more.length ? 'ส่งเพิ่ม' : 'ยืนยัน', icon: isNotApproved(item) || !hasResult ? 'warning' : 'question' });
+        if (!ok) return;
 
         btn.disabled = true;
         try {
-            const response = await postJson('api/send_result.php', {
-                LAB_TYPE: '204',
-                LAB_REQUEST_ID: labRequestId,
-                REQUEST_DATE: formattedBuddhistDate,
-                test_results: testResults
-            });
+            const response = await sendResult(item, send, remark);
             if (response.RESULT === "1") {
                 setActionBtnState(btn, 'done');
-                const found = currentBcData.find(x => String(x.LAB_REQUEST_ID) === labRequestId);
-                if (found) {
-                    found.raw_status = 'ตรวจ';
-                    // ส่งเพิ่มแล้ว: นับรายการที่ส่งไปเป็นของที่ NAPPLUS มี ปุ่มจะไม่กลับมาตอนวาดตารางใหม่
-                    if (found.napKeys) Object.keys(testResults).forEach(n => found.napKeys.add(ITEM_KEYS.find(k => ITEM_NAMES[k] === n)));
-                }
+                item.raw_status = 'ตรวจ';
+                if (remark) item.napRemarks = remark;
+                const input = btn.closest('tr').querySelector('[data-remark]');
+                if (input) input.disabled = true;
+                // ส่งเพิ่มแล้ว: นับรายการที่ส่งไปเป็นของที่ NAPPLUS มี ปุ่มจะไม่กลับมาตอนวาดตารางใหม่
+                if (item.napKeys) Object.keys(send).forEach(n => item.napKeys.add(ITEM_KEYS.find(k => ITEM_NAMES[k] === n)));
                 updateBcKpiSummary(currentBcData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE || 'ส่งผลตรวจเรียบร้อยแล้ว'), 'success');
             } else {

@@ -51,14 +51,16 @@ if (!NapDate::canSend($requestDate)) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, 'วันที่ตรวจไม่ถูกต้อง ยังไม่ได้ส่งผล กรุณาตรวจวันที่ของใบนี้');
 }
 
-// ตรวจค่าผลตามคู่มือก่อนส่ง: Anti-HIV = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ
+// ตรวจค่าผลตามคู่มือก่อนส่ง: Anti-HIV = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ และ/หรือสาเหตุที่ตรวจไม่ได้ (remark)
 try {
     if ($labType === LabType::BloodChemistry) {
         $testResults = $_POST['test_results'] ?? [];
         if (is_string($testResults)) $testResults = json_decode($testResults, true);
-        $testResult = LabValue::bloodChemistry(is_array($testResults) ? $testResults : []);
+        // ผลที่อ่านไม่ออกห้ามกลายเป็นใบว่าง เพราะถ้ามีสาเหตุจะถูกส่งเป็นตรวจไม่ได้
+        if (!is_array($testResults)) throw new LabValueError('อ่านผลตรวจที่หน้าเว็บส่งมาไม่ได้ กรุณาค้นหาแล้วส่งใหม่');
+        $resultFields = LabValue::bloodChemistryResult($testResults, (string)($_POST['remark'] ?? ''));
     } else {
-        $testResult = LabValue::hiv((string)($_POST['lab_order_result'] ?? ''));
+        $resultFields = ['IS_DETECTED' => '1', 'TEST_RESULT' => LabValue::hiv((string)($_POST['lab_order_result'] ?? '')), 'REMARK_NODETECTED' => ''];
     }
 } catch (LabValueError $e) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
@@ -79,9 +81,7 @@ $labResult = [
     'RESULT_DATE'       => $requestDate,
     'HCODE_LAB'         => $hcodeLab,
     'HCODE_LAB_OTHER'   => '',
-    'IS_DETECTED'       => '1',
-    'TEST_RESULT'       => $testResult,
-    'REMARK_NODETECTED' => '',
+    ...$resultFields,
 ];
 if ($labType !== LabType::BloodChemistry) {
     $labResult['LAB_ITEM'] = '';

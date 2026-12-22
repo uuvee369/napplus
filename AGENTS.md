@@ -8,7 +8,7 @@ NapLab ส่งผลแล็บจาก HOSxP (PostgreSQL) ไปยัง N
 **สถานะตอนนี้ (อ่านก่อนเริ่มงาน)**
 - ใช้งานเฉพาะ Anti-HIV และ Blood Chemistry ลบ PCR, CD4 และ VL ออกแล้วเพราะ รพ. ไม่ใช้ ห้ามสร้างกลับมาถ้าผู้ใช้ไม่ได้สั่ง เหลือเฉพาะ `LabType::Cd4`/`ViralLoad` ใน `NapplusWeb` เพราะใบ CD4/VL ช่วยหาคู่ NAP ↔ HN ให้ BC
 - repo เป็น public: ห้ามมีข้อมูลจริงในโค้ด เทสต์ เอกสาร และข้อความ commit (รายละเอียดในหัวข้อความปลอดภัย)
-- เรื่องที่ตัดสินแล้วของ BC (ยังไม่ส่ง "ตรวจไม่ได้", การผูก FBS) อยู่ใน [docs/nap-flow.md](docs/nap-flow.md) หัวข้อ "เรื่องที่ตัดสินแล้ว"
+- เรื่องที่ตัดสินแล้วของ BC (การส่ง "ตรวจไม่ได้", การผูก FBS) อยู่ใน [docs/nap-flow.md](docs/nap-flow.md) หัวข้อ "เรื่องที่ตัดสินแล้ว"
 
 **อ่านก่อนแก้อะไรเกี่ยวกับ NAP: [docs/nap-flow.md](docs/nap-flow.md)** (การจับคู่ผู้ป่วย, ความหมายค่า API จริง, ปุ่มดึงคู่ NAP ↔ HN)
 
@@ -84,7 +84,7 @@ NapLab ส่งผลแล็บจาก HOSxP (PostgreSQL) ไปยัง N
 | ถ้าจะ... | ต้องแก้พร้อมกัน |
 |---|---|
 | เพิ่มกลุ่มรหัสแล็บ (เช่นเอา PCR กลับมา) | `includes/app_settings.php` (ค่าเริ่มต้น), `config_lab_codes()` ใน `includes/config.php`, ช่องใน `public/settings.php`, `api/hosxp_orders.php` กับตัวเลือกใน `hosxp_orders.php`, `api/stats.php` (รหัส, `LAB_TYPE` ของ NAP, ตัวนับ, หมวด) กับ `stats.php` / `stats.js`, `NapSent::GROUPS` (สถานะส่งแล้ว), การ์ดใน `index.php` / `index.js`, `docs/user-guide.md` |
-| เพิ่มหรือเปลี่ยนรายการ BC | `includes/app_settings.php` กับ `config_lab_codes('bc')`, ช่องใน `public/settings.php`, `window.PAGE.bcCodes` ใน `bc_send.php`, รายการคีย์ใน `api/bc_requests.php`, `bc_send.js` (`mapCodes`, `NAP_ITEM_KEYS`, ชื่อใน `testResults` สองที่, `ITEM_KEYS`/`ITEM_NAMES` (ปุ่มส่งเพิ่ม), คอลัมน์ตารางและตัวกรอง), หัวตาราง "ผลตรวจ" (`colspan`) ใน `bc_send.php` และ `bc_results.php`, `LabValue::BC_ITEMS`, `bc_results.js` กับหัวคอลัมน์ใน `bc_results.php`, `app/views/bc_summary.php`, `getBcResultCategory` ใน `app.js` (เกณฑ์ปกติ) ระวังคีย์ SGPT สะกดสองแบบ: `sgtp` (เกณฑ์และยอดสรุป) ใน `bc_summary.php`, `bc_results.js`, `getBcResultCategory` และ `bc_send.js` ส่วน `sgpt_alt` (รหัสแล็บ) ใน `app_settings.php`, `config_lab_codes('bc')`, `settings.php`, `bc_send.php`, `api/bc_requests.php` และ `bc_send.js` (`window.PAGE.bcCodes.sgpt_alt`) |
+| เพิ่มหรือเปลี่ยนรายการ BC | `includes/app_settings.php` กับ `config_lab_codes('bc')`, ช่องใน `public/settings.php`, `window.PAGE.bcCodes` ใน `bc_send.php`, รายการคีย์ใน `api/bc_requests.php`, `bc_send.js` (`mapCodes`, `NAP_ITEM_KEYS`, `ITEM_KEYS`/`ITEM_NAMES` (ชื่อรายการที่ส่ง), คอลัมน์ตารางและตัวกรอง), หัวตาราง "ผลตรวจ" (`colspan`) ใน `bc_send.php` และ `bc_results.php`, `LabValue::BC_ITEMS`, `bc_results.js` กับหัวคอลัมน์ใน `bc_results.php`, `app/views/bc_summary.php`, `getBcResultCategory` ใน `app.js` (เกณฑ์ปกติ) ระวังคีย์ SGPT สะกดสองแบบ: `sgtp` (เกณฑ์และยอดสรุป) ใน `bc_summary.php`, `bc_results.js`, `getBcResultCategory` และ `bc_send.js` ส่วน `sgpt_alt` (รหัสแล็บ) ใน `app_settings.php`, `config_lab_codes('bc')`, `settings.php`, `bc_send.php`, `api/bc_requests.php` และ `bc_send.js` (`window.PAGE.bcCodes.sgpt_alt`) |
 | เปลี่ยนวิธีจับผล HOSxP กับใบ Anti-HIV (ช่วงวัน `NapSent::DAYS`) | `app/HivMatch.php`, ช่วงวันใน SQL ของ `api/hiv_requests.php`, `NapSent::isSent` (สถานะส่งแล้วต้องจับแบบเดียวกัน), `docs/nap-flow.md`, `docs/user-guide.md` |
 | เปลี่ยนวิธีจับผล HOSxP กับใบ BC (ช่วงวัน การเรียง รายการที่ใบขอ) | `api/bc_requests.php` กับ `bc_send.js`, `docs/nap-flow.md`, `docs/user-guide.md` |
 | เปลี่ยนเกณฑ์ป้ายวันที่ผิดปกติ | `NapDate::resultFlag`, จำนวนวันใน `api/results.php`, popover "วันที่ตรวจ" ใน `hiv_results.php` และ `bc_results.php`, `docs/user-guide.md` |

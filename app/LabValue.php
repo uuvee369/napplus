@@ -54,6 +54,21 @@ final class LabValue
         return $result;
     }
 
+    // ช่องผลของใบ BC หนึ่งใบ: ไม่มีผลเลยแต่กรอกสาเหตุ = ตรวจไม่ได้ (IS_DETECTED 2)
+    public static function bloodChemistryResult(array $items, string $reason): array
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason) > 300) {
+            throw new LabValueError('สาเหตุที่ตรวจไม่ได้ยาวเกิน 300 ตัวอักษร');
+        }
+        $notDetected = $items === [] && $reason !== '';
+        return [
+            'IS_DETECTED'       => $notDetected ? '2' : '1',
+            'TEST_RESULT'       => $notDetected ? '' : self::bloodChemistry($items),
+            'REMARK_NODETECTED' => $reason,
+        ];
+    }
+
     // ตัดจุลภาคให้ ('1,250' => '1250') มีหน่วยหรือตัวอักษร คืน null
     public static function number(string $value): ?string
     {
