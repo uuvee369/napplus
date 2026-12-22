@@ -84,23 +84,5 @@ $stmt = $Hconn->prepare($sql);
 $stmt->execute([$start_date_greg, $end_date_greg, ...array_map(strval(...), $hivCodes)]);
 $hisRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// ผลที่ส่งเข้า NAPPLUS แล้ว (get_lab_result): เอาสาเหตุที่ตรวจไม่ได้มาแสดง ดึงไม่ได้ก็แสดงว่าง
-$napResults = [];
-try {
-    $res = NapApi::fromConfig(timeout: 40)->getLabResult([
-        'HCODE_LAB'        => $hcode_lab,
-        'LAB_TYPE'         => \NapLab\LabType::AntiHiv->value,
-        'LAB_REQUEST_ID'   => '',
-        'RESULT_DATE_FROM' => \NapLab\NapDate::toNap(date('Y-m-d', strtotime($start_date . ' -7 days'))),
-        'RESULT_DATE_TO'   => \NapLab\NapDate::toNap(date('Y-m-d', strtotime($end_date . ' +30 days'))),
-        'LAB_STATUS'       => '1',
-    ]);
-    foreach ($res['LAB_RESULT'] ?? [] as $row) {
-        $napResults[(string)($row['LAB_REQUEST_ID'] ?? '')] = $row;
-    }
-} catch (NapApiError $e) {
-    error_log('hiv_requests: get_lab_result failed: ' . $e->getMessage());
-}
-
 // JSON_INVALID_UTF8_SUBSTITUTE: UTF-8 ที่เสียจากฐาน รพ. แทนด้วย U+FFFD แทนการทำให้ json_encode ล้ม
-echo json_encode(\NapLab\HivMatch::rows($hisRows, $data['LAB_REQUEST'], $napResults), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+echo json_encode(\NapLab\HivMatch::rows($hisRows, $data['LAB_REQUEST']), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

@@ -49,7 +49,6 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
             <td>${escapeHtml(item.LAB_REQUEST_ID)}${approvalBadge(item)}</td>
             <td>${detectedBadge(item.IS_DETECTED)}</td>
-            <td>${escapeHtml(item.REMARK_NODETECTED)}</td>
             <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
         </tr>`).join('');
 
@@ -97,7 +96,6 @@ document.addEventListener('DOMContentLoaded', function () {
                             HN: item.HN || '-',
                             PATIENT_ID: item.PATIENT_ID || '',
                             IS_DETECTED: String(item.IS_DETECTED ?? '').trim(),
-                            REMARK_NODETECTED: String(item.REMARK_NODETECTED ?? '').trim() || '-',
                             TEST_RESULT: resValue
                         };
                     });

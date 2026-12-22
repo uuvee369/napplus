@@ -7,7 +7,7 @@ namespace NapLab;
 // วันตรงก่อน ไม่มีจึงใช้วันที่ใกล้ที่สุดไม่เกิน NapSent::DAYS วัน (ใบ NAP อาจออกหลังวันสั่งแล็บ)
 final class HivMatch
 {
-    public static function rows(array $hisRows, array $requests, array $napResults): array
+    public static function rows(array $hisRows, array $requests): array
     {
         $his = []; // [cid => [order_date => ผล]]
         foreach ($hisRows as $row) {
@@ -70,10 +70,7 @@ final class HivMatch
                 $result = ['hn' => $first['hn'], 'order_date' => $first['order_date'], 'report_date' => $first['report_date'],
                     'lab_order_result' => $text !== '' ? $text : end($picked[$i])['number'], 'lab_order_result_text' => $text];
             }
-            $nap = $napResults[(string)($request['LAB_REQUEST_ID'] ?? '')] ?? [];
-            $out[] = array_merge($result, $request, [
-                'REMARK_NODETECTED' => (string)($nap['REMARK_NODETECTED'] ?? ''),
-            ]);
+            $out[] = array_merge($result, $request);
         }
         return $out;
     }
