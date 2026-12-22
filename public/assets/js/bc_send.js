@@ -1,7 +1,7 @@
 // ส่งผล BC: ใบ NAPPLUS + ผล HOSxP (api/bc_requests.php) ส่งผ่าน api/send_result.php
 document.addEventListener('DOMContentLoaded', function () {
 
-    initDateRange();
+    initDateRange('thisMonth');
 
     // ทำความสะอาดค่า Lab ก่อนส่ง: ส่งค่าตามที่อยู่ใน HIS ให้เซิร์ฟเวอร์ตรวจ (LabValue::bloodChemistry) ห้ามตัดหน่วยเองที่นี่
     function cleanLabValue(val) {

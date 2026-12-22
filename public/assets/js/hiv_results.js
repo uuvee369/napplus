@@ -1,6 +1,6 @@
 // ผล Anti-HIV ใน NAPPLUS (api/results.php)
 document.addEventListener('DOMContentLoaded', function () {
-    initDateRange();
+    initDateRange('thisMonth');
 
     let currentHivResultData = [];
     let activeResultFilter = 'all';

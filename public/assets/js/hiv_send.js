@@ -1,7 +1,7 @@
 // ส่งผล Anti-HIV: ใบ NAPPLUS + ผล HOSxP (api/hiv_requests.php) ส่งผ่าน api/send_result.php
 document.addEventListener('DOMContentLoaded', function () {
 
-    initDateRange();
+    initDateRange('thisMonth');
 
     let currentHivData = [];
     let activeResultFilter = 'all';

@@ -401,7 +401,7 @@ function downloadCsv(filename, rows) {
 }
 
 // ช่วงวันที่ (date_range.php): ช่องซ่อน #start_date / #end_date เป็น ค.ศ. ช่องที่เห็นเป็น พ.ศ.
-function initDateRange() {
+function initDateRange(defaultPreset = 'today') {
     const start = document.getElementById('start_date');
     const end = document.getElementById('end_date');
     const preset = document.getElementById('rangePreset');
@@ -447,9 +447,8 @@ function initDateRange() {
         end.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    const today = new Date();
-    setDate(start, iso(today));
-    setDate(end, iso(today));
+    preset.tomselect.setValue(defaultPreset, true);
+    applyPeriod();
     preset.addEventListener('change', applyPeriod);
 }
 

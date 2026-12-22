@@ -1,6 +1,6 @@
 // ผล BC ใน NAPPLUS (api/results.php) รวมรายการเป็นแถวละใบ
 document.addEventListener('DOMContentLoaded', function () {
-    initDateRange();
+    initDateRange('thisMonth');
 
     let currentBcResultData = [];
     let activeBcFilter = { type: 'all', lab: null, status: null };
