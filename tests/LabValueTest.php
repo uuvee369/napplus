@@ -17,6 +17,12 @@ checkError('HIV NR ส่งไม่ได้', fn() => LabValue::hiv('NR'), '�
 checkError('HIV ผลลบ ส่งไม่ได้', fn() => LabValue::hiv('ผลลบ'), 'ส่งไม่ได้');
 checkError('HIV ว่าง', fn() => LabValue::hiv(''), 'ยังไม่มีผล');
 
+check('HIV มีผล ไม่มีสาเหตุ', LabValue::hivResult('Negative', ''), ['IS_DETECTED' => '1', 'TEST_RESULT' => ['result1' => 'Negative'], 'REMARK_NODETECTED' => '']);
+check('HIV ไม่มีผล มีสาเหตุ = ตรวจไม่ได้', LabValue::hivResult('', ' ตัวอย่างไม่เพียงพอ '), ['IS_DETECTED' => '2', 'TEST_RESULT' => '', 'REMARK_NODETECTED' => 'ตัวอย่างไม่เพียงพอ']);
+check('HIV ลบสาเหตุเดิมด้วยเว้นวรรค', LabValue::hivResult('Positive', ' '), ['IS_DETECTED' => '1', 'TEST_RESULT' => ['result1' => 'Positive'], 'REMARK_NODETECTED' => ' ']);
+checkError('HIV ไม่มีทั้งผลและสาเหตุ', fn() => LabValue::hivResult('', ' '), 'ยังไม่มีผล');
+checkError('HIV มีสาเหตุแต่ผลผิดคำ ไม่กลายเป็นตรวจไม่ได้', fn() => LabValue::hivResult('Neg', 'x'), 'ส่งไม่ได้');
+
 // ── 2.6 Blood Chemistry ───────────────────────────────────
 check(
     'BC ส่งเฉพาะที่มีผล',

@@ -52,20 +52,21 @@ if (!NapDate::canSend($requestDate)) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, 'วันที่ตรวจไม่ถูกต้อง ยังไม่ได้ส่งผล กรุณาตรวจวันที่ของใบนี้');
 }
 
-// เทียบกับค่าที่เซิร์ฟเวอร์อ่านจาก HOSxP ตอนค้นหา (SendCheck) แล้วตรวจค่าผลตามคู่มือก่อนส่ง: Anti-HIV = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ และ/หรือสาเหตุที่ตรวจไม่ได้ (remark)
+// เทียบกับค่าที่เซิร์ฟเวอร์อ่านจาก HOSxP ตอนค้นหา (SendCheck) และตรวจค่าผลตามคู่มือก่อนส่ง: Anti-HIV = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ และ/หรือสาเหตุที่ตรวจไม่ได้ (remark ทั้งสองแบบ)
 try {
+    $remark = (string)($_POST['remark'] ?? '');
     if ($labType === LabType::BloodChemistry) {
         $testResults = $_POST['test_results'] ?? [];
         if (is_string($testResults)) $testResults = json_decode($testResults, true);
         // ผลที่อ่านไม่ออกห้ามกลายเป็นใบว่าง เพราะถ้ามีสาเหตุจะถูกส่งเป็นตรวจไม่ได้
         if (!is_array($testResults) || !array_all($testResults, fn($v) => is_scalar($v))) throw new LabValueError('อ่านผลตรวจที่หน้าเว็บส่งมาไม่ได้ กรุณาค้นหาแล้วส่งใหม่');
-        SendCheck::verify(SendCheck::recall($labType, $labRequestId), $requestDate, $testResults);
-        $resultFields = LabValue::bloodChemistryResult($testResults, (string)($_POST['remark'] ?? ''));
+        $resultFields = LabValue::bloodChemistryResult($testResults, $remark);
     } else {
-        $testResults = ['HIV' => trim((string)($_POST['lab_order_result'] ?? ''))];
-        SendCheck::verify(SendCheck::recall($labType, $labRequestId), $requestDate, $testResults);
-        $resultFields = ['IS_DETECTED' => '1', 'TEST_RESULT' => LabValue::hiv($testResults['HIV']), 'REMARK_NODETECTED' => ''];
+        $value = trim((string)($_POST['lab_order_result'] ?? ''));
+        $testResults = $value === '' ? [] : ['HIV' => $value];
+        $resultFields = LabValue::hivResult($value, $remark);
     }
+    SendCheck::verify(SendCheck::recall($labType, $labRequestId), $requestDate, $testResults);
 } catch (LabValueError $e) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
 }

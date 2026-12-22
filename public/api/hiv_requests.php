@@ -108,6 +108,7 @@ if (array_any($rows, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
             if ($nap === null || ($row['LAB_STATUS'] ?? '') !== 'ตรวจ') continue;
             $row['NAP_RESULT'] = \NapLab\LabValue::hivFromNap((array)($nap['TEST_RESULT'] ?? []));
             $row['NAP_RESULT_DATE'] = (string)($nap['RESULT_DATE'] ?? '');
+            $row['NAP_REMARK'] = trim((string)($nap['REMARK_NODETECTED'] ?? ''), ' -');
             // แก้ผลใช้วันที่ตรวจเดิม ถ้าปีผิดใช้วันที่ส่งตรวจแทน
             $row['EDIT_DATE'] = \NapLab\NapDate::canSend($row['NAP_RESULT_DATE']) ? $row['NAP_RESULT_DATE'] : (string)($row['REQUEST_DATE'] ?? '');
         }

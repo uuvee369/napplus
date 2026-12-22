@@ -25,7 +25,7 @@ final class SendCheck
         $values = [trim((string)($row['lab_order_result'] ?? '')), $row['NAP_RESULT'] ?? ''];
         return [
             'dates'  => array_values(array_filter([$row['REQUEST_DATE'] ?? '', $row['EDIT_DATE'] ?? ''])),
-            'values' => ['HIV' => array_values(array_filter($values, static fn($v) => !in_array($v, ['', '-', 'N/A'], true)))],
+            'values' => ['HIV' => array_values(array_filter($values, static fn($v) => !in_array(strtoupper($v), ['', '-', 'N/A'], true)))],
         ];
     }
 

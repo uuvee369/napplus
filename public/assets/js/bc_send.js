@@ -103,7 +103,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function remarkCell(item) {
         if (isCancelled(item.raw_status)) return escapeHtml(item.napRemarks || '-');
-        return `<input type="text" class="form-control form-control-sm" maxlength="300" placeholder="กรอกสาเหตุ" aria-label="สาเหตุที่ตรวจไม่ได้ ของใบ ${escapeHtml(item.LAB_REQUEST_ID)}" data-remark="${escapeHtml(item.LAB_REQUEST_ID)}" value="${escapeHtml(item.remark)}">`;
+        return remarkInput(item.LAB_REQUEST_ID, item.remark);
     }
 
     let currentBcData = [];

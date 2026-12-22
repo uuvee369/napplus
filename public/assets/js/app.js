@@ -805,6 +805,11 @@ const ACTION_BTN_STATES = {
     edit:  { cls: 'btn-action-send',  btn: 'btn-warning',         icon: 'ti-edit',         label: 'แก้ไข',  disabled: false },
 };
 
+// ช่องกรอกสาเหตุที่ตรวจไม่ได้ในตารางหน้าส่งผล (หน้าฟัง input แล้วหาใบจาก data-remark)
+function remarkInput(requestId, value) {
+    return `<input type="text" class="form-control form-control-sm" maxlength="300" placeholder="กรอกสาเหตุ" aria-label="สาเหตุที่ตรวจไม่ได้ ของใบ ${escapeHtml(requestId)}" data-remark="${escapeHtml(requestId)}" value="${escapeHtml(value)}">`;
+}
+
 // เปลี่ยนสถานะปุ่มเดิมในแถว
 function setActionBtnState(btn, state) {
     btn = toEl(btn);

@@ -77,19 +77,29 @@ final class LabValue
         return $result;
     }
 
-    // ช่องผลของใบ BC หนึ่งใบ: ไม่มีผลเลยแต่กรอกสาเหตุ = ตรวจไม่ได้ (IS_DETECTED 2)
-    // สาเหตุเป็นเว้นวรรค = ลบสาเหตุเดิม (ลองกับ NAPPLUS แล้วว่าเว้นวรรคทับข้อความเดิมได้)
+    public static function hivResult(string $value, string $reason): array
+    {
+        return self::resultFields(trim($value) === '', fn() => self::hiv($value), $reason);
+    }
+
     public static function bloodChemistryResult(array $items, string $reason): array
+    {
+        return self::resultFields($items === [], fn() => self::bloodChemistry($items), $reason);
+    }
+
+    // ช่องผลของใบหนึ่งใบ: ไม่มีผลเลยแต่กรอกสาเหตุ = ตรวจไม่ได้ (IS_DETECTED 2)
+    // สาเหตุเป็นเว้นวรรค = ลบสาเหตุเดิม (ลองกับ NAPPLUS แล้วว่าเว้นวรรคทับข้อความเดิมได้)
+    private static function resultFields(bool $noResult, callable $testResult, string $reason): array
     {
         $clear = $reason !== '' && trim($reason) === '';
         $reason = trim($reason);
         if (mb_strlen($reason) > 300) {
             throw new LabValueError('สาเหตุที่ตรวจไม่ได้ยาวเกิน 300 ตัวอักษร');
         }
-        $notDetected = $items === [] && $reason !== '';
+        $notDetected = $noResult && $reason !== '';
         return [
             'IS_DETECTED'       => $notDetected ? '2' : '1',
-            'TEST_RESULT'       => $notDetected ? '' : self::bloodChemistry($items),
+            'TEST_RESULT'       => $notDetected ? '' : $testResult(),
             'REMARK_NODETECTED' => $clear ? ' ' : $reason,
         ];
     }

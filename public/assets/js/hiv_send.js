@@ -8,18 +8,52 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ยังไม่ส่ง มีผล แต่ไม่ใช่คำที่ NAP รับ (รายการเดียวกับ LabValue::HIV_RESULTS ที่เซิร์ฟเวอร์ตรวจตอนส่ง)
     const allowedResults = (window.PAGE?.hivResults || []).map(v => v.toLowerCase());
-    function needsFix(item) {
+    // ผลใน HOSxP ไม่มีผล = ''
+    function hisResult(item) {
         const v = String(item.lab_order_result ?? '').trim();
-        return item.LAB_STATUS !== 'ตรวจ' && !isCancelled(item.LAB_STATUS)
-            && !['', '-', 'n/a'].includes(v.toLowerCase()) && !allowedResults.includes(v.toLowerCase());
+        return ['-', 'n/a'].includes(v.toLowerCase()) ? '' : v;
     }
-    // ส่งแล้ว แต่ผลใน HOSxP ต่างจากที่ NAPPLUS มี (แล็บแก้ผลหลังส่ง)
+    function needsFix(item) {
+        const v = hisResult(item);
+        return item.LAB_STATUS !== 'ตรวจ' && !isCancelled(item.LAB_STATUS) && v !== '' && !allowedResults.includes(v.toLowerCase());
+    }
+    // ส่งแล้ว แต่ผลใน HOSxP ต่างจากที่ NAPPLUS มี (แล็บแก้ผลหลังส่ง หรือเคยส่งเป็นตรวจไม่ได้) ดึงผลใน NAPPLUS ไม่ได้ = ไม่มี NAP_RESULT
     function isEdited(item) {
-        const v = String(item.lab_order_result ?? '').trim().toLowerCase();
-        return item.LAB_STATUS === 'ตรวจ' && !!item.NAP_RESULT && allowedResults.includes(v) && v !== item.NAP_RESULT.toLowerCase();
+        const v = hisResult(item).toLowerCase();
+        return item.LAB_STATUS === 'ตรวจ' && item.NAP_RESULT != null && allowedResults.includes(v) && v !== item.NAP_RESULT.toLowerCase();
+    }
+    // ใบที่ส่งแล้วและข้อความในช่องสาเหตุต่างจากที่ NAPPLUS มี
+    function remarkChanged(item) {
+        return item.LAB_STATUS === 'ตรวจ' && item.remark.trim() !== (item.NAP_REMARK || '');
+    }
+    function actionsHtml(item) {
+        const attrs = { 'request-id': item.LAB_REQUEST_ID };
+        if (isCancelled(item.LAB_STATUS)) return statusBadge('cancelled');
+        if (needsFix(item)) return '<span class="text-orange">แก้ผลใน HOSxP ก่อนส่ง</span>';
+        if (item.LAB_STATUS !== 'ตรวจ') {
+            // ไม่มีผลใน HOSxP วันเดียวกับใบ (เช่น สั่งแล็บคนละวัน) ส่งได้เมื่อกรอกสาเหตุ (ส่งเป็นตรวจไม่ได้)
+            return hisResult(item) || item.remark.trim() ? actionBtn('send', attrs) : '<span class="text-secondary">ไม่พบผลใน HOSxP</span>';
+        }
+        // แก้ไขเป็นปุ่มแยก เพื่อให้บันทึกสาเหตุได้โดยไม่ต้องแก้ผลที่แล็บยังไม่ยืนยัน
+        const buttons = (remarkChanged(item) ? actionBtn('remark', attrs) : '') + (isEdited(item) ? actionBtn('edit', { ...attrs, edit: '1' }) : '');
+        return buttons || actionBtn('done', attrs);
+    }
+    // remark ว่างแต่ NAPPLUS มีสาเหตุอยู่ = ส่งเว้นวรรคเพื่อลบ
+    function sendResult(item, value, date, remark) {
+        return postJson('api/send_result.php', {
+            LAB_TYPE: item.LAB_TYPE,
+            LAB_REQUEST_ID: item.LAB_REQUEST_ID,
+            REQUEST_DATE: date,
+            lab_order_result: value,
+            remark: remark || (item.NAP_REMARK ? ' ' : '')
+        });
+    }
+    // ส่งสำเร็จแล้ว: จำว่า NAPPLUS มีอะไร เพื่อให้แก้สาเหตุต่อได้โดยไม่ต้องค้นหาใหม่
+    function markSent(item, value, date, remark) {
+        Object.assign(item, { LAB_STATUS: 'ตรวจ', NAP_RESULT: value, NAP_RESULT_DATE: date, EDIT_DATE: date, NAP_REMARK: remark });
     }
     function canSendAll(r) {
-        return r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r) && !needsFix(r) && r.lab_order_result;
+        return r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r) && !needsFix(r) && hisResult(r) !== '';
     }
 
     function updateKpiSummary(data) {
@@ -70,37 +104,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let rows = '';
         filtered.forEach(function(item) {
-            // คอลัมน์สถานะ (ท้ายสุด): ยังไม่ส่ง = ปุ่มส่ง, ส่งแล้ว = ป้ายส่งแล้ว
-            let actionButton = '';
             const fix = needsFix(item);
-            if (isCancelled(item.LAB_STATUS)) {
-                actionButton = statusBadge('cancelled');
-            } else if (fix) {
-                actionButton = '<span class="text-orange">แก้ผลใน HOSxP ก่อนส่ง</span>';
-            } else if (item.LAB_STATUS !== 'ตรวจ' && !item.lab_order_result) {
-                // ไม่มีผลใน HOSxP วันเดียวกับใบ (เช่น สั่งแล็บคนละวัน) แสดงไว้ให้เห็น แต่ไม่มีปุ่มส่ง
-                actionButton = '<span class="text-secondary">ไม่พบผลใน HOSxP</span>';
-            } else if (item.LAB_STATUS !== 'ตรวจ') {
-                actionButton = actionBtn('send', {
-                    'request-id': item.LAB_REQUEST_ID,
-                    'lab-type': item.LAB_TYPE,
-                    'request-date': item.REQUEST_DATE,
-                    'lab-order-result': item.lab_order_result,
-                    'not-approved': isNotApproved(item) ? '1' : '',
-                    'approved-remark': item.REQUEST_APPROVED_REMARK || ''
-                });
-            } else if (isEdited(item)) {
-                actionButton = actionBtn('edit', {
-                    'request-id': item.LAB_REQUEST_ID,
-                    'lab-type': item.LAB_TYPE,
-                    'request-date': item.EDIT_DATE,
-                    'old-date': item.NAP_RESULT_DATE,
-                    'lab-order-result': item.lab_order_result,
-                    'old-result': item.NAP_RESULT
-                });
-            } else {
-                actionButton = actionBtn('done', {});
-            }
 
             rows += `<tr>
                 <td>${hnHtml(item.hn)}</td>
@@ -110,7 +114,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${fix
                     ? `<span class="badge bg-orange-lt" title="ส่งได้เฉพาะ ${escapeHtml((window.PAGE?.hivResults || []).join(', '))} (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP"><i class="ti ti-alert-triangle" aria-hidden="true"></i>ต้องแก้ผล: ${escapeHtml(item.lab_order_result)}</span>`
                     : renderHivResultBadge(item.lab_order_result_text || item.lab_order_result)}</td>
-                <td>${actionButton}</td>
+                <td><span class="btn-list d-inline-flex flex-nowrap" data-actions>${actionsHtml(item)}</span></td>
+                <td>${isCancelled(item.LAB_STATUS) ? '-' : remarkInput(item.LAB_REQUEST_ID, item.remark)}</td>
                 <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
             </tr>`;
@@ -136,7 +141,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             postJson('api/hiv_requests.php', { start_date: startDate, end_date: endDate }).then(function (data) {
                     if (data && Array.isArray(data)) {
-                        currentHivData = data;
+                        currentHivData = data.map(item => ({ ...item, remark: item.NAP_REMARK || '' }));
                         activeResultFilter = 'all';
                         document.querySelector('input[data-filter="all"]').checked = true;
 
@@ -205,7 +210,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (dtEl && detailText) dtEl.textContent = detailText;
         }
 
-        let done = 0, skipped = 0, errors = 0;
+        let done = 0, errors = 0;
         const failList = [];
 
         for (let i = 0; i < pendingRows.length; i++) {
@@ -215,22 +220,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
             setProgressHiv(i, `กำลังส่ง HN: ${hn}`, `รายการที่ ${i+1} / ${total}`);
 
-            if (!rowData.lab_order_result || rowData.lab_order_result === 'N/A' || rowData.lab_order_result === '-') {
-                skipped++;
-                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ไม่มีผลตรวจ`);
-                continue;
-            }
-
             try {
-                const res = await postJson('api/send_result.php', {
-                    LAB_TYPE: rowData.LAB_TYPE,
-                    LAB_REQUEST_ID: labReqId,
-                    REQUEST_DATE: rowData.REQUEST_DATE,
-                    lab_order_result: rowData.lab_order_result
-                });
+                const remark = rowData.remark.trim();
+                const res = await sendResult(rowData, hisResult(rowData), rowData.REQUEST_DATE, remark);
 
                 if (res && res.RESULT === '1') {
-                    rowData.LAB_STATUS = 'ตรวจ';
+                    markSent(rowData, hisResult(rowData), rowData.REQUEST_DATE, remark);
                     setRowButton(labReqId, 'done');
                     done++;
                 } else {
@@ -262,7 +257,6 @@ document.addEventListener('DOMContentLoaded', function () {
         uiAlert(errors > 0 ? 'เสร็จสิ้น (มีข้อผิดพลาด)' : 'ส่งครบแล้ว!', `
                 <div class="d-flex justify-content-center gap-4 mt-2 mb-3 small">
                     <div class="text-center"><div class="fs-4"><i class="ti ti-circle-check fs-1 text-success" aria-hidden="true"></i></div><div class="fw-bold text-success">${done}</div><div class="text-secondary">สำเร็จ</div></div>
-                    <div class="text-center"><div class="fs-4"><i class="ti ti-player-skip-forward fs-1 text-warning" aria-hidden="true"></i></div><div class="fw-bold text-warning">${skipped}</div><div class="text-secondary">ข้าม</div></div>
                     <div class="text-center"><div class="fs-4"><i class="ti ti-circle-x fs-1 text-danger" aria-hidden="true"></i></div><div class="fw-bold text-danger">${errors}</div><div class="text-secondary">ผิดพลาด</div></div>
                 </div>${failHtml}`, errors > 0 ? 'warning' : 'success');
     });
@@ -273,34 +267,57 @@ document.addEventListener('DOMContentLoaded', function () {
         if (button) setActionBtnState(button, state);
     }
 
+    // จำข้อความที่พิมพ์ไว้กับใบ เพราะตารางวาดใหม่เมื่อกดตัวกรอง
+    document.getElementById('orderTable').addEventListener('input', function (e) {
+        const item = currentHivData.find(x => String(x.LAB_REQUEST_ID) === e.target.dataset.remark);
+        if (!item) return;
+        item.remark = e.target.value;
+        e.target.closest('tr').querySelector('[data-actions]').innerHTML = actionsHtml(item);
+    });
+
     document.getElementById('orderTable').addEventListener('click', async function (e) {
         const btn = e.target.closest('.btn-action-send, .btn-action-retry');
         if (!btn) return;
-        const d = btn.dataset;
-        const labRequestId = d.requestId;
-        // ใบไม่อนุมัติ: ถามครั้งเดียวพร้อมเหตุผล
-        const ok = d.oldResult
-            ? await uiConfirm('แก้ผลใน NAPPLUS',
-                `เลขที่ใบส่งตรวจ: ${escapeHtml(labRequestId)}<br>วันที่ตรวจ: ${escapeHtml(formatThaiDate(napToIso(d.requestDate)))}${d.oldDate === d.requestDate ? '' : ` (เดิม ${escapeHtml(formatThaiDate(napToIso(d.oldDate)))})`}<br>แก้ผลให้ตรงกับ HOSxP: <b>${escapeHtml(d.oldResult)} → ${escapeHtml(d.labOrderResult)}</b><br><span class="text-danger-emphasis">ให้แล็บยืนยันผลก่อนแก้</span>`,
-                { confirmText: 'แก้ไข', icon: 'warning' })
-            : d.notApproved
-            ? await uiConfirm('คำขอนี้ สปสช. ไม่อนุมัติ',
-                `เลขที่ใบส่งตรวจ: ${escapeHtml(labRequestId)}<br>เหตุผล: <b>${escapeHtml(d.approvedRemark || 'ไม่ระบุ')}</b><br><small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>`,
-                { confirmText: 'ส่งต่อ', cancelText: 'ยกเลิก', icon: 'warning' })
-            : await uiConfirm('ยืนยันส่งผลเข้าระบบ NAP Plus?', `เลขที่ใบส่งตรวจ: ${escapeHtml(labRequestId)}`);
+        const item = currentHivData.find(x => String(x.LAB_REQUEST_ID) === btn.dataset.requestId);
+        const edit = !!btn.dataset.edit;
+        const changed = !edit && item.LAB_STATUS === 'ตรวจ';
+        // แก้สาเหตุต้องส่งผลเดิมไปด้วย เพราะการส่งทับทั้งใบ
+        if (changed && !item.EDIT_DATE) {
+            uiAlert('บันทึกไม่ได้', 'ดึงผลเดิมของใบนี้จาก NAPPLUS ไม่ได้ กรุณาค้นหาใหม่', 'warning');
+            return;
+        }
+        const value = changed ? item.NAP_RESULT : hisResult(item);
+        const date = edit || changed ? item.EDIT_DATE : item.REQUEST_DATE;
+        // ใบที่เคยส่งเป็นตรวจไม่ได้แล้วมีผล สาเหตุเดิมใช้ไม่ได้แล้ว
+        const remark = !edit ? item.remark.trim() : item.NAP_RESULT ? item.NAP_REMARK || '' : '';
+        if (!value && !remark) {
+            uiAlert('บันทึกไม่ได้', 'ใบนี้ไม่มีผลตรวจ ต้องมีสาเหตุที่ตรวจไม่ได้', 'warning');
+            return;
+        }
+        const oldDate = (edit || changed) && item.NAP_RESULT_DATE !== date ? ` (เดิม ${escapeHtml(formatThaiDate(napToIso(item.NAP_RESULT_DATE)))})` : '';
+
+        const lines = [`เลขที่ใบส่งตรวจ: ${escapeHtml(item.LAB_REQUEST_ID)}`,
+            `วันที่ตรวจ: ${escapeHtml(formatThaiDate(napToIso(date)))}${oldDate}`,
+            edit ? `แก้ผลให้ตรงกับ HOSxP: <b>${escapeHtml(item.NAP_RESULT || 'ไม่มีผล')} → ${escapeHtml(value)}</b>`
+                : !value ? 'ส่งเป็น <b>ตรวจไม่ได้</b> ไม่มีผลตรวจ'
+                : changed ? `ผลเดิมใน NAPPLUS (ไม่เปลี่ยน): ${escapeHtml(value)}` : `ผลที่ส่ง: <b>${escapeHtml(value)}</b>`];
+        if (changed) lines.push(`สาเหตุเดิม: ${escapeHtml(item.NAP_REMARK || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
+        else if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
+        if (edit) lines.push('<span class="text-danger-emphasis">ให้แล็บยืนยันผลก่อนแก้</span>');
+        // ไม่เห็นผลไม่ได้แปลว่าตรวจไม่ได้: เตือนก่อนส่งเป็นตรวจไม่ได้
+        if (!value && !changed) lines.push('<span class="text-danger-emphasis">ไม่พบผลใน HOSxP อาจเพราะสั่งแล็บคนละวัน ให้ถามแล็บก่อน</span>');
+        if (isNotApproved(item)) lines.push(`เหตุผลที่ไม่อนุมัติ: <b>${escapeHtml(item.REQUEST_APPROVED_REMARK || 'ไม่ระบุ')}</b>`, '<small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>');
+        const ok = await uiConfirm(isNotApproved(item) ? 'คำขอนี้ สปสช. ไม่อนุมัติ' : edit ? 'แก้ผลใน NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
+            { confirmText: edit ? 'แก้ไข' : changed ? 'บันทึก' : 'ยืนยัน', icon: isNotApproved(item) || !value || edit ? 'warning' : 'question' });
         if (!ok) return;
+
         btn.disabled = true;
         try {
-            const response = await postJson('api/send_result.php', {
-                LAB_TYPE: d.labType,
-                LAB_REQUEST_ID: labRequestId,
-                REQUEST_DATE: d.requestDate,
-                lab_order_result: d.labOrderResult
-            });
+            const response = await sendResult(item, value, date, remark);
             if (response.RESULT === '1') {
-                setActionBtnState(btn, 'done');
-                const found = currentHivData.find(x => String(x.LAB_REQUEST_ID) === labRequestId);
-                if (found) Object.assign(found, { LAB_STATUS: 'ตรวจ', NAP_RESULT: d.labOrderResult });
+                if (edit && !item.NAP_RESULT) item.remark = btn.closest('tr').querySelector('[data-remark]').value = '';
+                markSent(item, value, date, remark);
+                btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 updateKpiSummary(currentHivData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE), 'success');
             } else {
