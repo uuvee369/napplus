@@ -793,10 +793,10 @@ function actionBtn(state, attrs) {
 
 /** สถานะปุ่ม: cls = hook class (หน้าเพจใช้ .btn-action-send/.btn-action-retry จับ click), btn = สีปุ่มของธีม */
 const ACTION_BTN_STATES = {
-    send:  { cls: 'btn-action-send',  btn: 'btn-primary',         icon: 'ti-send',         label: 'ส่งเข้า NAPPLUS',    disabled: false },
+    send:  { cls: 'btn-action-send',  btn: 'btn-primary',         icon: 'ti-send',         label: 'ส่งผล',    disabled: false },
     done:  { cls: 'btn-action-done',  btn: 'btn-outline-success', icon: 'ti-circle-check', label: 'ส่งแล้ว',  disabled: true  },
     error: { cls: 'btn-action-error', btn: 'btn-danger',          icon: 'ti-circle-x',     label: 'ส่งไม่ได้', disabled: true  },
-    retry: { cls: 'btn-action-retry', btn: 'btn-warning',         icon: 'ti-refresh',      label: 'ส่งเข้า NAPPLUS อีกครั้ง',  disabled: false },
+    retry: { cls: 'btn-action-retry', btn: 'btn-warning',         icon: 'ti-refresh',      label: 'ส่งผลอีกครั้ง',  disabled: false },
     more:  { cls: 'btn-action-send',  btn: 'btn-outline-primary', icon: 'ti-plus',         label: 'ส่งเพิ่ม',  disabled: false },
     remark: { cls: 'btn-action-send', btn: 'btn-outline-primary', icon: 'ti-device-floppy', label: 'บันทึกสาเหตุ', disabled: false },
 };
