@@ -55,8 +55,10 @@ final class LabValue
     }
 
     // ช่องผลของใบ BC หนึ่งใบ: ไม่มีผลเลยแต่กรอกสาเหตุ = ตรวจไม่ได้ (IS_DETECTED 2)
+    // สาเหตุเป็นเว้นวรรค = ลบสาเหตุเดิม (ลองกับ NAPPLUS แล้วว่าเว้นวรรคทับข้อความเดิมได้)
     public static function bloodChemistryResult(array $items, string $reason): array
     {
+        $clear = $reason !== '' && trim($reason) === '';
         $reason = trim($reason);
         if (mb_strlen($reason) > 300) {
             throw new LabValueError('สาเหตุที่ตรวจไม่ได้ยาวเกิน 300 ตัวอักษร');
@@ -65,7 +67,7 @@ final class LabValue
         return [
             'IS_DETECTED'       => $notDetected ? '2' : '1',
             'TEST_RESULT'       => $notDetected ? '' : self::bloodChemistry($items),
-            'REMARK_NODETECTED' => $reason,
+            'REMARK_NODETECTED' => $clear ? ' ' : $reason,
         ];
     }
 

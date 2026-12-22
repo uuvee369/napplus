@@ -32,6 +32,8 @@ check('BC มีผลบางรายการพร้อมสาเหต�
     ['IS_DETECTED' => '1', 'TEST_RESULT' => ['WBC' => '4500'], 'REMARK_NODETECTED' => 'ไม่ได้ส่งตรวจ FBS']);
 check('BC ไม่มีผลเลย มีสาเหตุ = ตรวจไม่ได้', LabValue::bloodChemistryResult([], 'ตัวอย่างไม่เพียงพอ'),
     ['IS_DETECTED' => '2', 'TEST_RESULT' => '', 'REMARK_NODETECTED' => 'ตัวอย่างไม่เพียงพอ']);
+check('BC ลบสาเหตุเดิมด้วยเว้นวรรค', LabValue::bloodChemistryResult(['WBC' => '4500'], ' '),
+    ['IS_DETECTED' => '1', 'TEST_RESULT' => ['WBC' => '4500'], 'REMARK_NODETECTED' => ' ']);
 checkError('BC ไม่มีทั้งผลและสาเหตุ', fn() => LabValue::bloodChemistryResult([], ' '), 'ไม่มีผล BC');
 checkError('BC มีสาเหตุแต่ค่าผิด ไม่กลายเป็นตรวจไม่ได้', fn() => LabValue::bloodChemistryResult(['WBC' => 'CBC Clot'], 'เลือดแข็ง'), 'ส่งไม่ได้');
 checkError('BC สาเหตุยาวเกิน 300 ตัวอักษร', fn() => LabValue::bloodChemistryResult([], str_repeat('ก', 301)), '300');
