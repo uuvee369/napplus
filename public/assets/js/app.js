@@ -779,7 +779,7 @@ function actionBtn(state, attrs) {
         .join(' ');
 
     const c = ACTION_BTN_STATES[state] || ACTION_BTN_STATES.send;
-    return `<button class="btn btn-sm gap-1 text-nowrap btn-action ${c.cls} ${c.btn}" ${c.disabled ? 'disabled' : ''} ${dataStr}>
+    return `<button class="btn btn-sm gap-1 text-nowrap ${c.cls} ${c.btn}" ${c.disabled ? 'disabled' : ''} ${dataStr}>
         <i class="ti ${c.icon} fs-4" aria-hidden="true"></i>${c.label}
     </button>`;
 }
@@ -797,7 +797,7 @@ const ACTION_BTN_STATES = {
 function setActionBtnState(btn, state) {
     btn = toEl(btn);
     const c = ACTION_BTN_STATES[state] || ACTION_BTN_STATES.send;
-    btn.className = 'btn btn-sm gap-1 text-nowrap btn-action ' + c.cls + ' ' + c.btn;
+    btn.className = 'btn btn-sm gap-1 text-nowrap ' + c.cls + ' ' + c.btn;
     btn.disabled = c.disabled;
     btn.innerHTML = `<i class="ti ${c.icon} fs-4" aria-hidden="true"></i>${c.label}`;
 }
