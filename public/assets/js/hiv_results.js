@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('kpiDateIssue').textContent = data.filter(item => item.DATE_FLAG).length.toLocaleString('th-TH');
     }
 
-    // การตรวจ (IS_DETECTED): NAP ตอบเป็นคำไทย บางระบบเป็นรหัส 1/2/3 ตามคู่มือ
+    // ผลการพิจารณา (IS_DETECTED): NAP ตอบเป็นคำไทย บางระบบเป็นรหัส 1/2/3 ตามคู่มือ
     function detectedBadge(value) {
         const v = { '1': 'ตรวจได้', '2': 'ตรวจไม่ได้' }[value] || value;
         if (!v || v === '-') return '-';

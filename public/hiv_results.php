@@ -27,11 +27,11 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         <tr>
           <th scope="col">HN</th>
           <th scope="col">เลขบัตรประชาชน</th>
-          <th scope="col">ผลการตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="ผลการตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ผลที่ NAPPLUS เก็บไว้: Positive, Negative, Inconclusive">?</span></th>
+          <th scope="col">ผลตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="ผลตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ผลที่ NAPPLUS เก็บไว้: Positive, Negative, Inconclusive">?</span></th>
           <th scope="col">วันที่ส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ในใบส่งตรวจของ NAPPLUS">?</span></th>
           <th scope="col">วันที่ตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ตรวจที่บันทึกใน NAPPLUS มีป้ายเตือนเมื่อไม่ตรงกับวันที่ส่งตรวจ">?</span></th>
           <th scope="col">เลขที่ใบส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="เลขที่ใบส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขที่ใบส่งตรวจทางห้องปฏิบัติการใน NAPPLUS">?</span></th>
-          <th scope="col">การตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="การตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ผลการพิจารณาของแล็บ: ตรวจได้ หรือตรวจไม่ได้">?</span></th>
+          <th scope="col">ผลการพิจารณา <span class="form-help ms-1" tabindex="0" role="button" aria-label="ผลการพิจารณาคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ผลการพิจารณาของแล็บ: ตรวจได้ หรือตรวจไม่ได้">?</span></th>
           <th scope="col">สิทธิการรักษาพยาบาล</th>
         </tr>
       </thead>

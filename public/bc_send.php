@@ -34,9 +34,9 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col">HN <span class="form-help ms-1" tabindex="0" role="button" aria-label="HNคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="HN ไม่ขึ้น? ไปที่ ตั้งค่าระบบ &gt; จับคู่ NAP ↔ HN">?</span></th>
           <th scope="col">เลขที่ใบส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="เลขที่ใบส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขที่ใบส่งตรวจทางห้องปฏิบัติการใน NAPPLUS">?</span></th>
           <th scope="col">WBC</th>
-          <th scope="col">HB</th>
-          <th scope="col">CR.</th>
-          <th scope="col">CHOL</th>
+          <th scope="col">Hb</th>
+          <th scope="col">Cr.</th>
+          <th scope="col">Chol</th>
           <th scope="col">FBS</th>
           <th scope="col">TG</th>
           <th scope="col">SGPT (ALT)</th>
