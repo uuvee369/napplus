@@ -133,6 +133,8 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('kpiSent').textContent = Number(sent).toLocaleString('th-TH');
         document.getElementById('kpiPending').textContent = Number(pending).toLocaleString('th-TH');
 
+        updateApprovalCounts(data || []);
+
         Object.keys(stats).forEach(lab => {
             document.getElementById(`kpi_${lab}_normal`).textContent = Number(stats[lab].normal).toLocaleString('th-TH');
             document.getElementById(`kpi_${lab}_abnormal`).textContent = Number(stats[lab].abnormal).toLocaleString('th-TH');
@@ -152,7 +154,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderBcTable(data) {
         if (!Array.isArray(data)) data = [];
 
-        let filtered = data.filter(item => {
+        let filtered = data.filter(approvalMatches).filter(item => {
             if (activeBcFilter.type === 'all') return true;
             if (activeBcFilter.type === 'sent') return item.raw_status === 'ตรวจ';
             if (activeBcFilter.type === 'pending') return item.raw_status !== 'ตรวจ' && !isCancelled(item.raw_status);
@@ -208,6 +210,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ตัวกรองตาราง: ปุ่มสถานะด้านบนและช่องในตารางสรุป อยู่ในกลุ่ม radio เดียวกัน (Tabler form-selectgroup)
     document.addEventListener('change', function (e) {
         const input = e.target;
+        if (input.name === 'approvalFilter') renderBcTable(currentBcData);
         if (!input.matches('input[name="tableFilter"]')) return;
         activeBcFilter = input.dataset.lab
             ? { type: 'lab', lab: input.dataset.lab, status: input.dataset.status }
@@ -228,6 +231,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (data.RESULT === "1" && Array.isArray(data.LAB_REQUEST) && data.LAB_REQUEST.length > 0) {
                         activeBcFilter = { type: 'all', lab: null, status: null };
                         document.querySelector('input[data-filter-type="all"]').checked = true;
+                        document.querySelector('input[name="approvalFilter"]').checked = true;
 
                         // รหัสรายการใน HOSxP → คอลัมน์ในตาราง (ตามหน้าตั้งค่า)
                         const codeToKey = {};
