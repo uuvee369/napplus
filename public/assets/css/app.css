@@ -1,0 +1,18 @@
+/* สีป้าย -lt ของ Tabler จางกว่าเกณฑ์ WCAG 2.2 (4.5:1) ใช้สีเข้มชุด text-emphasis ของ Tabler แทน แก้ที่นี่ที่เดียว ไม่เติม class ทีละป้าย */
+.badge.bg-primary-lt { color: var(--tblr-primary-text-emphasis) !important; }
+.badge.bg-secondary-lt { color: var(--tblr-secondary-text-emphasis) !important; }
+.badge.bg-success-lt { color: var(--tblr-success-text-emphasis) !important; }
+.badge.bg-info-lt { color: var(--tblr-info-text-emphasis) !important; }
+.badge.bg-warning-lt, .badge.bg-orange-lt, .badge.bg-yellow-lt, .text-orange { color: var(--tblr-warning-text-emphasis) !important; }
+.badge.bg-danger-lt { color: var(--tblr-danger-text-emphasis) !important; }
+
+/* ปุ่ม ? เล็กกว่า 24px ที่ WCAG 2.2 แนะนำ และสีจาง */
+.form-help {
+  --tblr-form-help-size: 1.5rem;
+  --tblr-form-help-font-size: .875rem;
+  color: var(--tblr-body-color);
+}
+
+/* สีหลักบนพื้นมืดจาง ใช้สีลิงก์ซึ่งสว่างขึ้นเองในโหมดมืด (โหมดสว่างเป็นสีหลักเหมือนเดิม) */
+.form-selectgroup-input:checked + .form-selectgroup-label { color: var(--tblr-link-color); }
+.btn-outline-primary { --tblr-btn-color: var(--tblr-link-color); }

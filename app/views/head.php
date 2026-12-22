@@ -12,6 +12,7 @@
 <link rel="preload" href="<?= $assets ?>vendor/sarabun/sarabun-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="<?= $assets ?>vendor/sarabun/sarabun-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= $assets ?>vendor/sarabun/sarabun.css?v=<?= filemtime(__DIR__ . '/../../public/assets/vendor/sarabun/sarabun.css') ?>">
+<link rel="stylesheet" href="<?= $assets ?>css/app.css?v=<?= filemtime(__DIR__ . '/../../public/assets/css/app.css') ?>">
 <?php // Datepicker ของ Tabler ใช้ vanilla-calendar-pro ต้องโหลดก่อน tabler.min.js ?>
 <script defer src="<?= $assets ?>vendor/libs/vanilla-calendar-pro/index.js?v=3.4.2"></script>
 <script defer src="<?= $assets ?>vendor/tabler/tabler.min.js?v=1.7.5"></script>

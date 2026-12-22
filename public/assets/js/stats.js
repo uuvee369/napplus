@@ -274,19 +274,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 <i class="ti ti-calculator me-1" aria-hidden="true"></i>ยอดรวมทั้งหมด (Grand Total):
             </td>
             <td class="text-center">
-                <span class="badge bg-primary-lt fs-6">${grandTotal.toLocaleString()}</span>
+                <span class="badge bg-primary-lt">${grandTotal.toLocaleString()}</span>
             </td>
             <td class="text-center">
-                <span class="badge bg-success-lt fs-6"><i class="ti ti-circle-check fs-5" aria-hidden="true"></i> ${grandSent.toLocaleString()}</span>
+                <span class="badge bg-success-lt"><i class="ti ti-circle-check fs-5" aria-hidden="true"></i> ${grandSent.toLocaleString()}</span>
             </td>
             <td class="text-center">
-                <span class="badge bg-danger-lt fs-6"><i class="ti ti-circle-x fs-5" aria-hidden="true"></i> ${grandPending.toLocaleString()}</span>
+                <span class="badge bg-danger-lt"><i class="ti ti-circle-x fs-5" aria-hidden="true"></i> ${grandPending.toLocaleString()}</span>
             </td>
             <td class="text-center">
-                <span class="badge bg-info-lt fs-6">${grandOpd.toLocaleString()}</span>
+                <span class="badge bg-info-lt">${grandOpd.toLocaleString()}</span>
             </td>
             <td class="text-center">
-                <span class="badge bg-primary-lt fs-6">${grandIpd.toLocaleString()}</span>
+                <span class="badge bg-primary-lt">${grandIpd.toLocaleString()}</span>
             </td>
             <td>
                 <div class="d-flex align-items-center gap-2 ">
@@ -351,8 +351,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 : '<span class="badge bg-primary-lt">IPD</span>';
 
             const sexText = row.sex == '1' || row.sex == 'ชาย' 
-                ? '<span class="text-info fw-bold"><i class="ti ti-gender-male fs-5 me-1" aria-hidden="true"></i>ชาย</span>'
-                : (row.sex == '2' || row.sex == 'หญิง' ? '<span class="text-danger fw-bold"><i class="ti ti-gender-female fs-5 me-1" aria-hidden="true"></i>หญิง</span>' : '<span class="text-secondary">-</span>');
+                ? '<span class="text-info-emphasis fw-bold"><i class="ti ti-gender-male fs-5 me-1" aria-hidden="true"></i>ชาย</span>'
+                : (row.sex == '2' || row.sex == 'หญิง' ? '<span class="text-danger-emphasis fw-bold"><i class="ti ti-gender-female fs-5 me-1" aria-hidden="true"></i>หญิง</span>' : '<span class="text-secondary">-</span>');
 
             let catBadge = `<span class="badge bg-secondary-lt">${escapeHtml(row.lab_category || '-')}</span>`;
             if ((row.lab_category || '').includes('Anti-HIV')) catBadge = `<span class="badge bg-danger-lt"><i class="ti ti-medical-cross fs-5" aria-hidden="true"></i> Anti-HIV</span>`;
@@ -382,7 +382,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td class="text-center">${apiSentBadge}</td>
                 <td class="text-center">${dateDisplay}</td>
                 <td class="text-center">${timeDisplay}</td>
-                <td class="text-center"><span class="text-primary fw-bold font-monospace">${hnHtml(row.hn)}</span></td>
+                <td class="text-center"><span class="text-primary-emphasis fw-bold font-monospace">${hnHtml(row.hn)}</span></td>
                 <td class="text-center"><span class="font-monospace text-body-emphasis fw-bold">${patientIdHtml(row.cid)}</span></td>
                 <td class="text-start"><div class="fw-semibold text-body-emphasis">${nameHtml(row.ptname)}</div></td>
                 <td class="text-center"><span class="fw-semibold text-body-emphasis">${row.age ? row.age + ' ปี' : '-'}</span></td>
