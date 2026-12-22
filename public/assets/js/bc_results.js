@@ -92,11 +92,6 @@ document.addEventListener('DOMContentLoaded', function () {
         let rows = filtered.map(item => `<tr>
             <td>${hnHtml(item.HN === '-' ? '' : item.HN)}</td>
             <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
-            <td>${escapeHtml(item.REQUEST_DATE)}</td>
-            <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
-            <td>${escapeHtml([...item.labCodes].join(', ') || '-')}</td>
-            <td>${escapeHtml([...item.labNames].join(', ') || '-')}</td>
-            <td>${item.notDetected ? `<span class="badge bg-danger-lt">ตรวจไม่ได้ ${item.notDetected} รายการ</span>` : '<span class="badge bg-success-lt">ตรวจได้</span>'}</td>
             <td>${renderBcResultBadge('wbc', item.WBC)}</td>
             <td>${renderBcResultBadge('hb', item.Hb)}</td>
             <td>${renderBcResultBadge('cr', item.Cr)}</td>
@@ -104,7 +99,10 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${renderBcResultBadge('fbs', item.FBS)}</td>
             <td>${renderBcResultBadge('tg', item.TG)}</td>
             <td>${renderBcResultBadge('sgtp', item.SGTP_ALT)}</td>
+            <td>${escapeHtml(item.REQUEST_DATE)}</td>
+            <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
             <td>${item.count < 7 ? `<span class="text-orange">${item.count}/7</span>` : '7/7'}</td>
+            <td>${item.notDetected ? `<span class="badge bg-danger-lt">ตรวจไม่ได้ ${item.notDetected} รายการ</span>` : '<span class="badge bg-success-lt">ตรวจได้</span>'}</td>
             <td>${escapeHtml([...item.remarks].join(', ') || '-')}</td>
             <td>${escapeHtml([...item.errors].join(', ') || '-')}</td>
         </tr>`).join('');
@@ -150,14 +148,12 @@ document.addEventListener('DOMContentLoaded', function () {
                                 RESULT_DATE: formatThaiDate(napToIso(labItem.RESULT_DATE)),
                                 DATE_FLAG: labItem.DATE_FLAG || '',
                                 WBC: '-', Hb: '-', Cr: '-', Chol: '-', FBS: '-', TG: '-', SGTP_ALT: '-',
-                                labCodes: new Set(), labNames: new Set(), notDetected: 0, remarks: new Set(), errors: new Set(), count: 0
+                                notDetected: 0, remarks: new Set(), errors: new Set(), count: 0
                             };
                         }
                         // ช่องอื่นของ API มาทีละรายการ รวมเป็นของใบ
                         const g = groupedData[id];
                         g.count++;
-                        if (labItem.HCODE_LAB) g.labCodes.add(labItem.HCODE_LAB);
-                        if (labItem.HCODE_LAB_OTHER) g.labNames.add(labItem.HCODE_LAB_OTHER);
                         if (labItem.IS_DETECTED && labItem.IS_DETECTED !== 'ตรวจได้') g.notDetected++;
                         if (labItem.REMARK_NODETECTED && labItem.REMARK_NODETECTED !== '-') g.remarks.add(labItem.REMARK_NODETECTED);
                         if (labItem.ERROR_MESSAGE) g.errors.add(labItem.ERROR_MESSAGE);

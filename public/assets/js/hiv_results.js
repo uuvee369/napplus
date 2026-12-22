@@ -44,12 +44,11 @@ document.addEventListener('DOMContentLoaded', function () {
         let rows = filtered.map(item => `<tr>
             <td>${hnHtml(item.HN === '-' ? '' : item.HN)}</td>
             <td>${patientIdHtml(item.PATIENT_ID)}</td>
-            <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
+            <td>${renderHivResultBadge(item.TEST_RESULT)}</td>
             <td>${escapeHtml(item.REQUEST_DATE)}</td>
             <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
-            <td>${escapeHtml(item.HCODE_LAB)}</td>
+            <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
             <td>${detectedBadge(item.IS_DETECTED)}</td>
-            <td>${renderHivResultBadge(item.TEST_RESULT)}</td>
             <td>${escapeHtml(item.REMARK_NODETECTED)}</td>
             <td>${escapeHtml(item.ERROR_MESSAGE)}</td>
         </tr>`).join('');
