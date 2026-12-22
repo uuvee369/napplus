@@ -96,7 +96,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${fix
                     ? `<span class="badge bg-orange-lt" title="ส่งได้เฉพาะ ${escapeHtml((window.PAGE?.hivResults || []).join(', '))} (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP"><i class="ti ti-alert-triangle" aria-hidden="true"></i>ต้องแก้ผล: ${escapeHtml(item.lab_order_result)}</span>`
                     : renderHivResultBadge(item.lab_order_result_text || item.lab_order_result)}</td>
-                <td>${actionButton}${approvalBadge(item)}</td>
+                <td>${actionButton}</td>
+                <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
             </tr>`;
         });
