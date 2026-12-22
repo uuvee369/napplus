@@ -38,9 +38,10 @@ function his_officers(PDO $his): array
     return $his->query("
         SELECT o.officer_login_name,
                COALESCE(NULLIF(TRIM(o.officer_name), ''), o.officer_login_name) AS display_name,
-               NULLIF(TRIM(d.provider_id_position), '') AS position_name
+               COALESCE(NULLIF(TRIM(p.name), ''), NULLIF(TRIM(d.provider_id_position), '')) AS position_name
           FROM officer o
           LEFT JOIN doctor d ON d.code = o.officer_doctor_code
+          LEFT JOIN doctor_position p ON p.id = d.position_id
          WHERE o.officer_active = 'Y'
          ORDER BY o.officer_name, o.officer_login_name
     ")->fetchAll(PDO::FETCH_ASSOC);
@@ -53,9 +54,10 @@ function his_officer_names(PDO $his, array $logins): array
     $stmt = $his->prepare("
         SELECT o.officer_login_name,
                COALESCE(NULLIF(TRIM(o.officer_name), ''), o.officer_login_name) AS display_name,
-               NULLIF(TRIM(d.provider_id_position), '') AS position_name
+               COALESCE(NULLIF(TRIM(p.name), ''), NULLIF(TRIM(d.provider_id_position), '')) AS position_name
           FROM officer o
           LEFT JOIN doctor d ON d.code = o.officer_doctor_code
+          LEFT JOIN doctor_position p ON p.id = d.position_id
          WHERE o.officer_login_name IN (" . implode(',', array_fill(0, count($logins), '?')) . ")
     ");
     $stmt->execute(array_values($logins));

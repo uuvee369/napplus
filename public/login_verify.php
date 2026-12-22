@@ -96,11 +96,12 @@ if (empty($username)) {
 			exit();
 		}
 		try {
-			// ตำแหน่งจาก doctor.provider_id_position (ที่เดียวกับแท็บสิทธิ์) เพศจาก doctor.sex (1 ชาย 2 หญิง) และมีรูปใน opduser ไหม ใช้แสดงรูปโปรไฟล์ (includes/avatar.php)
-			$stm = $conn->prepare("SELECT o.officer_id, o.officer_name, o.officer_login_name, o.officer_login_password_md5, NULLIF(TRIM(d.provider_id_position), '') AS position_name,
+			// ตำแหน่งจาก doctor_position ถ้าว่างใช้ของ Provider ID (แบบเดียวกับแท็บสิทธิ์) เพศจาก doctor.sex (1 ชาย 2 หญิง) และมีรูปใน opduser ไหม ใช้แสดงรูปโปรไฟล์ (includes/avatar.php)
+			$stm = $conn->prepare("SELECT o.officer_id, o.officer_name, o.officer_login_name, o.officer_login_password_md5, COALESCE(NULLIF(TRIM(p.name), ''), NULLIF(TRIM(d.provider_id_position), '')) AS position_name,
 					d.sex, EXISTS (SELECT 1 FROM opduser u WHERE u.loginname = o.officer_login_name AND length(u.picture) > 0) AS has_photo
 				FROM officer o
 				LEFT JOIN doctor d ON d.code = o.officer_doctor_code
+				LEFT JOIN doctor_position p ON p.id = d.position_id
 				WHERE o.officer_login_name = ? AND o.officer_active = 'Y'"); // บัญชีที่ปิดใน HOSxP แล้ว (เช่น ลาออก) เข้าไม่ได้
 			$stm->execute([$username]);
 			$data = $stm->fetch();

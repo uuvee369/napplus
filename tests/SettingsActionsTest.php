@@ -10,6 +10,12 @@ $cidJoins = array_filter([...glob(__DIR__ . '/../includes/*.php'), ...glob(__DIR
     fn($f) => str_contains(file_get_contents($f), 'd.cid = o.officer_cid'));
 check('ไม่มีที่ไหนจับตำแหน่งด้วย cid', array_map(basename(...), array_values($cidJoins)), []);
 
+// ตำแหน่งที่ตั้งใน HOSxP (doctor_position) มีเกือบทุกคน ช่องของ Provider ID มีแค่บางคน ทุกที่ต้องอ่านแบบเดียวกัน
+foreach (['includes/settings_actions.php' => 2, 'public/login_verify.php' => 1, 'public/api/usage_logs.php' => 1] as $file => $count) {
+    check("ตำแหน่งจาก doctor_position ก่อน: $file", substr_count(file_get_contents(__DIR__ . "/../$file"),
+        "COALESCE(NULLIF(TRIM(p.name), ''), NULLIF(TRIM(d.provider_id_position), '')) AS position_name"), $count);
+}
+
 // ชื่อเจ้าหน้าที่จาก HOSxP อาจมี UTF-8 เสีย ไม่ให้ json_encode คืน false แล้วหน้าว่าง
 check('ประวัติการใช้งานทน UTF-8 เสีย', str_contains(file_get_contents(__DIR__ . '/../public/api/usage_logs.php'), "'count'   => count(\$rows)\n        ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)"), true);
 
