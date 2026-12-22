@@ -574,6 +574,9 @@ function isNotApproved(item) {
     return s === '3' || s === 'N' || s === 'ไม่อนุมัติ';
 }
 
+function isApproved(item) {
+    return String(item?.REQUEST_APPROVED_STATUS ?? '').trim() === '2';
+}
 function isWaitingApproval(item) {
     return String(item?.REQUEST_APPROVED_STATUS ?? '').trim() === '1';
 }
@@ -602,19 +605,6 @@ function bcDetectedBadge(notDetected) {
 }
 
 /** badge "ไม่อนุมัติ" พร้อมเหตุผลใน tooltip (คืนค่าว่างถ้าอนุมัติ/ไม่ระบุ) */
-function approvalState(item) {
-    return isNotApproved(item) ? 'rejected' : String(item?.REQUEST_APPROVED_STATUS ?? '').trim() === '2' ? 'approved' : '';
-}
-// ตัวกรอง app/views/approval_filter.php
-function approvalMatches(item) {
-    const state = document.querySelector('input[name="approvalFilter"]:checked').value;
-    return !state || approvalState(item) === state;
-}
-function updateApprovalCounts(data) {
-    for (const badge of document.querySelectorAll('[data-approval-count]')) {
-        badge.textContent = data.filter(item => approvalState(item) === badge.dataset.approvalCount).length.toLocaleString('th-TH');
-    }
-}
 function approvalBadge(item) {
     if (isWaitingApproval(item)) {
         return ' <span class="badge bg-warning-lt"><i class="ti ti-clock fs-5" aria-hidden="true"></i>รอการอนุมัติ</span>';

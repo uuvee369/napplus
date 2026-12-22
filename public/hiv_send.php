@@ -14,7 +14,6 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
 </div>
 <div class="mb-3">
   <?php $sendPage = true; require dirname(__DIR__) . '/app/views/hiv_status_filters.php'; ?>
-  <?php require dirname(__DIR__) . '/app/views/approval_filter.php'; ?>
 </div>
 <div id="fixAlert" class="alert alert-warning d-none" role="alert">
   <div class="alert-icon"><i class="ti ti-alert-triangle" aria-hidden="true"></i></div>

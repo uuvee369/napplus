@@ -133,7 +133,9 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('kpiSent').textContent = Number(sent).toLocaleString('th-TH');
         document.getElementById('kpiPending').textContent = Number(pending).toLocaleString('th-TH');
 
-        updateApprovalCounts(data || []);
+        document.getElementById('kpiCancelled').textContent = (data || []).filter(item => isCancelled(item.raw_status)).length.toLocaleString('th-TH');
+        document.getElementById('kpiApproved').textContent = (data || []).filter(isApproved).length.toLocaleString('th-TH');
+        document.getElementById('kpiRejected').textContent = (data || []).filter(isNotApproved).length.toLocaleString('th-TH');
 
         Object.keys(stats).forEach(lab => {
             document.getElementById(`kpi_${lab}_normal`).textContent = Number(stats[lab].normal).toLocaleString('th-TH');
@@ -154,10 +156,13 @@ document.addEventListener('DOMContentLoaded', function () {
     function renderBcTable(data) {
         if (!Array.isArray(data)) data = [];
 
-        let filtered = data.filter(approvalMatches).filter(item => {
+        let filtered = data.filter(item => {
             if (activeBcFilter.type === 'all') return true;
             if (activeBcFilter.type === 'sent') return item.raw_status === 'ตรวจ';
             if (activeBcFilter.type === 'pending') return item.raw_status !== 'ตรวจ' && !isCancelled(item.raw_status);
+            if (activeBcFilter.type === 'cancelled') return isCancelled(item.raw_status);
+            if (activeBcFilter.type === 'approved') return isApproved(item);
+            if (activeBcFilter.type === 'rejected') return isNotApproved(item);
             if (activeBcFilter.type === 'lab') {
                 let labVal = item.item_5;
                 if (activeBcFilter.lab === 'wbc') labVal = item.item_5;
@@ -191,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${renderBcResultBadge('sgtp', item.item_100)}</td>
                 <td>${actionHtml}${dateMismatchBadge(item)}</td>
                 <td>${remarkCell(item)}</td>
-                <td>${approvalBadge(item) || (item.REQUEST_APPROVED_STATUS === '2' ? 'อนุมัติ' : '-')}</td>
+                <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
                 <td>${escapeHtml(item.napDate ? formatThaiDate(napToIso(item.napDate)) : '-')}</td>
                 <td>${item.napResults.length ? bcDetectedBadge(item.napResults.filter(r => r.IS_DETECTED && r.IS_DETECTED !== 'ตรวจได้').length) : '-'}</td>
@@ -210,7 +215,6 @@ document.addEventListener('DOMContentLoaded', function () {
     // ตัวกรองตาราง: ปุ่มสถานะด้านบนและช่องในตารางสรุป อยู่ในกลุ่ม radio เดียวกัน (Tabler form-selectgroup)
     document.addEventListener('change', function (e) {
         const input = e.target;
-        if (input.name === 'approvalFilter') renderBcTable(currentBcData);
         if (!input.matches('input[name="tableFilter"]')) return;
         activeBcFilter = input.dataset.lab
             ? { type: 'lab', lab: input.dataset.lab, status: input.dataset.status }
@@ -231,7 +235,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     if (data.RESULT === "1" && Array.isArray(data.LAB_REQUEST) && data.LAB_REQUEST.length > 0) {
                         activeBcFilter = { type: 'all', lab: null, status: null };
                         document.querySelector('input[data-filter-type="all"]').checked = true;
-                        document.querySelector('input[name="approvalFilter"]').checked = true;
 
                         // รหัสรายการใน HOSxP → คอลัมน์ในตาราง (ตามหน้าตั้งค่า)
                         const codeToKey = {};

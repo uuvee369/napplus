@@ -31,7 +31,9 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('kpiSent').textContent = Number(sent).toLocaleString('th-TH');
         document.getElementById('kpiPending').textContent = Number(pending).toLocaleString('th-TH');
 
-        updateApprovalCounts(data || []);
+        document.getElementById('kpiCancelled').textContent = (data || []).filter(item => isCancelled(item.LAB_STATUS)).length.toLocaleString('th-TH');
+        document.getElementById('kpiApproved').textContent = (data || []).filter(isApproved).length.toLocaleString('th-TH');
+        document.getElementById('kpiRejected').textContent = (data || []).filter(isNotApproved).length.toLocaleString('th-TH');
         document.getElementById('kpiFix').textContent = Number(fix).toLocaleString('th-TH');
         document.getElementById('fixAlertCount').textContent = Number(fix).toLocaleString('th-TH');
         document.getElementById('fixAlert').classList.toggle('d-none', fix === 0);
@@ -51,10 +53,13 @@ document.addEventListener('DOMContentLoaded', function () {
         const tbody = document.querySelector('#orderTable tbody');
         if (!Array.isArray(data)) data = [];
 
-        let filtered = data.filter(approvalMatches).filter(item => {
+        let filtered = data.filter(item => {
             if (activeResultFilter === 'all') return true;
             if (activeResultFilter === 'sent') return item.LAB_STATUS === 'ตรวจ';
             if (activeResultFilter === 'pending') return item.LAB_STATUS !== 'ตรวจ' && !isCancelled(item.LAB_STATUS) && !needsFix(item);
+            if (activeResultFilter === 'cancelled') return isCancelled(item.LAB_STATUS);
+            if (activeResultFilter === 'approved') return isApproved(item);
+            if (activeResultFilter === 'rejected') return isNotApproved(item);
             return needsFix(item); // ต้องแก้ผล
         });
 
@@ -107,10 +112,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    for (const input of document.querySelectorAll('input[name="approvalFilter"]')) {
-        input.addEventListener('change', () => renderOrderTable(currentHivData));
-    }
-
     document.getElementById('searchBtn').addEventListener('click', function () {
         let startDate = document.getElementById('start_date').value;
         let endDate = document.getElementById('end_date').value;
@@ -123,7 +124,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         currentHivData = data;
                         activeResultFilter = 'all';
                         document.querySelector('input[data-filter="all"]').checked = true;
-                        document.querySelector('input[name="approvalFilter"]').checked = true;
 
                         updateKpiSummary(currentHivData);
                         renderOrderTable(currentHivData);
