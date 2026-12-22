@@ -248,7 +248,8 @@ document.addEventListener('DOMContentLoaded', () => initSelects());
 
 // แถว Empty state ในตาราง นับ colspan จากหัวตารางให้ icon 'loading' = spinner
 function tableMessage(tbody, title = 'ไม่มีข้อมูล', icon = 'database-off', tone = 'secondary') {
-    const cols = toEl(tbody).closest('table').querySelector('thead tr')?.children.length || 1;
+    // รวม colSpan เพราะตาราง BC มีหัวสองชั้น (ผลตรวจ = 7 ช่อง)
+    const cols = [...(toEl(tbody).closest('table').querySelector('thead tr')?.children ?? [])].reduce((n, th) => n + th.colSpan, 0) || 1;
     const iconHtml = icon === 'loading'
         ? '<div class="spinner-border text-primary" role="status"></div>'
         : `<i class="ti ti-${icon} text-${tone}" aria-hidden="true"></i>`;
