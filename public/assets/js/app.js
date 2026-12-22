@@ -798,7 +798,7 @@ const ACTION_BTN_STATES = {
     error: { cls: 'btn-action-error', btn: 'btn-danger',          icon: 'ti-circle-x',     label: 'ส่งไม่ได้', disabled: true  },
     retry: { cls: 'btn-action-retry', btn: 'btn-warning',         icon: 'ti-refresh',      label: 'ส่งผลอีกครั้ง',  disabled: false },
     more:  { cls: 'btn-action-send',  btn: 'btn-outline-primary', icon: 'ti-plus',         label: 'ส่งเพิ่ม',  disabled: false },
-    remark: { cls: 'btn-action-send', btn: 'btn-outline-primary', icon: 'ti-device-floppy', label: 'บันทึกสาเหตุ', disabled: false },
+    remark: { cls: 'btn-action-send', btn: 'btn-outline-primary', icon: 'ti-device-floppy', label: 'บันทึก', disabled: false },
 };
 
 // เปลี่ยนสถานะปุ่มเดิมในแถว
