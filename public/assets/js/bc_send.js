@@ -9,22 +9,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return String(val).trim();
     }
 
-    // ช่องผล: null = ใบส่งตรวจไม่ได้ขอรายการนี้ (ไม่ส่ง)
-    function bcCell(type, val) {
-        return val === null ? '<span class="text-secondary" title="ใบส่งตรวจไม่ได้ขอรายการนี้">-</span>' : renderBcResultBadge(type, val);
-    }
-
-    // ชื่อรายการใน BC_LAB_ITEM ของใบ NAP → คอลัมน์ในตาราง (เทียบแบบตัวเล็ก ไม่สนช่องว่าง จุด วงเล็บ)
+    // ชื่อรายการในผลของ NAPPLUS (NAP_RESULTS) → คอลัมน์ในตาราง (เทียบแบบตัวเล็ก ไม่สนช่องว่าง จุด วงเล็บ)
     const NAP_ITEM_KEYS = {
         wbc: 'item_5', hb: 'item_3', hemoglobin: 'item_3', cr: 'item_78', creatinine: 'item_78',
         chol: 'item_102', cholesterol: 'item_102', fbs: 'item_600', tg: 'item_103', triglyceride: 'item_103',
         sgptalt: 'item_100', sgpt: 'item_100', alt: 'item_100'
     };
-    // คอลัมน์ที่จะส่ง: รายการที่ใบขอ + Hb เสมอ (ใบ NAP ไม่เคยขอ Hb แต่ NAPPLUS รับ) ถ้าใบไม่บอกรายการหรืออ่านชื่อไม่ออกเลย ถือว่าขอทั้ง 7 รายการ
-    function requestedBcKeys(items) {
-        const keys = napItemKeys((Array.isArray(items) ? items : []).map(i => i?.LAB_ITEM));
-        return keys.size ? keys.add('item_3') : null;
-    }
     // ชื่อรายการจาก NAP (เช่น "Cr.", "sGPT(ALT)") → ชุดคีย์คอลัมน์
     function napItemKeys(names) {
         return new Set(names.map(n => NAP_ITEM_KEYS[String(n ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')]).filter(Boolean));
@@ -35,7 +25,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ใบที่ส่งแล้ว: รายการที่ HOSxP มีผลแต่ NAPPLUS ยังไม่มี (ไม่รู้ว่า NAPPLUS มีอะไร = ไม่มีรายการให้ส่งเพิ่ม)
     function missingKeys(item) {
         if (item.raw_status !== 'ตรวจ' || !item.napKeys) return [];
-        return ITEM_KEYS.filter(k => item[k] !== null && item[k] !== 'N/A' && !item.napKeys.has(k));
+        return ITEM_KEYS.filter(k => item[k] !== 'N/A' && !item.napKeys.has(k));
     }
 
     // ไม่พบผลใกล้วันส่งตรวจ แต่ HOSxP มีผลในวันที่ห่างออกไป (api/bc_requests.php หาให้ ±60 วัน): วันที่ในใบ NAPPLUS อาจผิด
@@ -170,13 +160,13 @@ document.addEventListener('DOMContentLoaded', function () {
             return `<tr>
                 <td>${hnHtml(item.HN)}</td>
                 <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
-                <td>${bcCell('wbc', item.item_5)}</td>
-                <td>${bcCell('hb', item.item_3)}</td>
-                <td>${bcCell('cr', item.item_78)}</td>
-                <td>${bcCell('chol', item.item_102)}</td>
-                <td>${bcCell('fbs', item.item_600)}</td>
-                <td>${bcCell('tg', item.item_103)}</td>
-                <td>${bcCell('sgtp', item.item_100)}</td>
+                <td>${renderBcResultBadge('wbc', item.item_5)}</td>
+                <td>${renderBcResultBadge('hb', item.item_3)}</td>
+                <td>${renderBcResultBadge('cr', item.item_78)}</td>
+                <td>${renderBcResultBadge('chol', item.item_102)}</td>
+                <td>${renderBcResultBadge('fbs', item.item_600)}</td>
+                <td>${renderBcResultBadge('tg', item.item_103)}</td>
+                <td>${renderBcResultBadge('sgtp', item.item_100)}</td>
                 <td>${actionHtml}${dateMismatchBadge(item)}</td>
                 <td>${remarkCell(item)}</td>
                 <td>${approvalBadge(item) || (item.REQUEST_APPROVED_STATUS === '2' ? 'อนุมัติ' : '-')}</td>
@@ -265,12 +255,6 @@ document.addEventListener('DOMContentLoaded', function () {
                                 napKeys: napResults.length ? napItemKeys(napResults.map(r => r.LAB_ITEM)) : null,
                                 nearestDate: result.HIS_NEAREST_DATE || ''
                             };
-                            // รายการที่ใบไม่ได้ขอเป็น null: ไม่แสดงค่าและไม่ส่ง
-                            const requested = requestedBcKeys(result.BC_LAB_ITEM);
-                            if (requested) {
-                                ['item_5', 'item_3', 'item_78', 'item_102', 'item_600', 'item_103', 'item_100']
-                                    .forEach(k => { if (!requested.has(k)) itemRecord[k] = null; });
-                            }
                             // labData เรียงผลที่ใกล้วันส่งตรวจที่สุดมาก่อน: แต่ละรายการใช้ผลแรกที่มีค่า
                             labData.forEach(labResult => {
                                 const key = codeToKey[String(labResult.lab_items_code).trim()];
