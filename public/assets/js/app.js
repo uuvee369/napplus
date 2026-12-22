@@ -452,14 +452,33 @@ function initDateRange() {
     preset.addEventListener('change', applyPeriod);
 }
 
-// หมดเวลาล็อกอิน: แจ้งแล้วพาไปออกจากระบบ (วินาทีที่เหลือมาจาก nav.php)
+// ใกล้หมดเวลาล็อกอิน: เตือนก่อน 1 นาทีพร้อมปุ่มใช้งานต่อ หมดแล้วพาไปหน้าล็อกอิน (วินาทีที่เหลือมาจาก nav.php)
 (function () {
     const nav = document.getElementById('layout-navbar');
     if (!nav) return;
+    const total = Number(nav.dataset.sessionRemaining);
+    const warnAt = Math.min(60, total / 2); // ตั้งเวลาว่างไว้แค่ 1 นาทีก็ยังไม่เตือนทันทีที่เปิดหน้า
     let timer;
+    let warned = false;
     function schedule(seconds) {
         clearTimeout(timer);
-        timer = setTimeout(check, Math.min(seconds, 86400) * 1000);
+        const wait = warned ? seconds : seconds - warnAt;
+        timer = setTimeout(check, Math.min(wait, 86400) * 1000);
+    }
+    async function warn() {
+        warned = true;
+        const stay = await uiConfirm('ใกล้หมดเวลาใช้งาน', 'ระบบจะออกจากระบบเองภายใน 1 นาที ข้อมูลที่ยังไม่บันทึกจะหาย', {
+            confirmText: 'ใช้งานต่อ', cancelText: 'ปิด', icon: 'warning',
+        });
+        if (!stay) return;
+        try {
+            const { remaining } = await postJson('api/session_status.php');
+            warned = remaining <= warnAt; // ชนเวลาสูงสุดของเซสชัน ต่อไม่ได้แล้ว
+            schedule(remaining);
+            if (warned) uiAlert('ต่อเวลาไม่ได้แล้ว', 'ครบเวลาใช้งานสูงสุดของการล็อกอินครั้งนี้ กรุณาบันทึกงานแล้วเข้าสู่ระบบใหม่', 'warning');
+        } catch {
+            check();
+        }
     }
     async function check() {
         try {
@@ -471,12 +490,14 @@ function initDateRange() {
             }
             if (!response.ok) throw new Error();
             const { remaining } = await response.json();
+            if (remaining > warnAt + 1) warned = false; // +1 เผื่อเศษวินาที
+            else if (!warned) warn();
             schedule(remaining);
         } catch {
             window.location.replace('login.php');
         }
     }
-    schedule(Number(nav.dataset.sessionRemaining));
+    schedule(total);
     window.addEventListener('pageshow', event => { if (event.persisted) check(); });
 })();
 

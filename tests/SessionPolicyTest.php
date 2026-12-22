@@ -18,3 +18,14 @@ foreach ([[[], false], [['HTTPS' => 'on'], true], [['HTTPS' => 'off'], false], [
     check('HTTPS ' . json_encode($vars), request_is_https(), $want);
 }
 $_SERVER = $server;
+
+// ตัวจับเวลาในเบราว์เซอร์ถามเวลาที่เหลือเป็นระยะ ถ้า GET ต่ออายุได้ เซสชันจะไม่มีวันหมด
+$_SESSION = ['user_id' => 'test', 'login_time' => time() - 100, 'last_activity' => time() - 100];
+$before = $_SESSION['last_activity'];
+check_session_time(false);
+check('ดูเวลาที่เหลือไม่ต่ออายุ', $_SESSION['last_activity'], $before);
+check_session_time(true);
+check('กดใช้งานต่อแล้วต่ออายุ', $_SESSION['last_activity'] > $before, true);
+$_SESSION = [];
+$api = file_get_contents(__DIR__ . '/../public/api/session_status.php');
+check('ต่ออายุได้เฉพาะ POST ที่ผ่าน CSRF', str_contains($api, "\$renew = \$_SERVER['REQUEST_METHOD'] === 'POST';\nif (\$renew) csrf_verify_or_fail();\n\$remaining = check_session_time(\$renew);"), true);
