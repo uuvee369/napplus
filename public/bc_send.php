@@ -44,8 +44,6 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col" rowspan="2">สิทธิการรักษาพยาบาล</th>
           <th scope="col" rowspan="2">รหัสหน่วยบริการที่ส่งตรวจ</th>
           <th scope="col" rowspan="2">รหัสหน่วยบริการที่ตรวจ</th>
-          <th scope="col" rowspan="2">วันที่สั่ง Lab <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่สั่ง Lab คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่สั่ง Lab ใน HOSxP">?</span></th>
-          <th scope="col" rowspan="2">วันที่รายงาน <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่รายงานคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่รายงานผล Lab ใน HOSxP">?</span></th>
           <th scope="col" rowspan="2">ลำดับที่</th>
         </tr>
         <tr>
@@ -59,7 +57,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="22" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="20" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
       </tbody>
     </table>
   </div>

@@ -187,8 +187,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
                 <td>${escapeHtml(item.HCODE_REQUEST || '-')}</td>
                 <td>${escapeHtml(item.HCODE_LAB || '-')}</td>
-                <td>${escapeHtml(item.order_date ? formatThaiDate(item.order_date) : '-')}</td>
-                <td>${escapeHtml(item.report_date ? formatThaiDate(item.report_date) : '-')}</td>
                 <td>${i + 1}</td>
             </tr>`;
         });
@@ -256,9 +254,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 napRemarks: [...new Set(napResults.map(r => String(r.REMARK_NODETECTED ?? '').trim()).filter(v => v && v !== '-'))].join(', '),
                                 remark: '',
                                 HN: result.HN || labData[0]?.hn || '',
-                                order_date: labData[0]?.order_date || '',
                                 raw_order_date: labData[0]?.order_date || '',
-                                report_date: labData[0]?.report_date || '',
                                 item_5: 'N/A',
                                 item_3: 'N/A',
                                 item_78: 'N/A',
@@ -431,6 +427,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const list = results => escapeHtml(Object.entries(results).map(([name, value]) => `${name} ${value}`).join(', '));
         const lines = [`เลขที่ใบส่งตรวจ: ${escapeHtml(item.LAB_REQUEST_ID)}`,
+            `วันที่ตรวจที่จะส่ง: ${escapeHtml(formatThaiDate(item.raw_order_date || item.REQUEST_DATE))}`,
             hasResult ? `ผลที่ส่ง: <b>${list(send)}</b>` : 'ส่งเป็น <b>ตรวจไม่ได้</b> ทั้งใบ ไม่มีผลตรวจ'];
         if (Object.keys(skip).length) lines.push(`ไม่ส่งเพราะไม่ใช่ตัวเลข: <b>${list(skip)}</b>`);
         if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
