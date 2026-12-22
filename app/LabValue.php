@@ -10,6 +10,21 @@ final class LabValue
 
     public const BC_ITEMS = ['WBC', 'Hb', 'Cr', 'Chol', 'FBS', 'TG', 'SGPT (ALT)'];
 
+    // ชื่อรายการ BC ที่ NAPPLUS ตอบกลับ (Chol., sGPT(ALT)) เป็นชื่อใน BC_ITEMS ต้องตรงกับ NAP_ITEM_KEYS ใน bc_send.js
+    public static function bcItemFromNap(string $name): ?string
+    {
+        return match (preg_replace('/[^a-z0-9]/', '', strtolower($name))) {
+            'wbc' => 'WBC',
+            'hb', 'hemoglobin' => 'Hb',
+            'cr', 'creatinine' => 'Cr',
+            'chol', 'cholesterol' => 'Chol',
+            'fbs' => 'FBS',
+            'tg', 'triglyceride' => 'TG',
+            'sgptalt', 'sgpt', 'alt' => 'SGPT (ALT)',
+            default => null,
+        };
+    }
+
     // ผล HIV ที่ NAPPLUS ตอบกลับ (result1 = 1/2/3, result2 = คำ อาจว่าง) เป็นคำเดียวกับ HIV_RESULTS ไม่รู้จัก = ''
     public static function hivFromNap(array $testResult): string
     {

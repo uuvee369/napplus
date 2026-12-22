@@ -14,6 +14,7 @@ use NapLab\LabValueError;
 use NapLab\NapApi;
 use NapLab\NapApiError;
 use NapLab\NapDate;
+use NapLab\SendCheck;
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -51,16 +52,19 @@ if (!NapDate::canSend($requestDate)) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, 'วันที่ตรวจไม่ถูกต้อง ยังไม่ได้ส่งผล กรุณาตรวจวันที่ของใบนี้');
 }
 
-// ตรวจค่าผลตามคู่มือก่อนส่ง: Anti-HIV = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ และ/หรือสาเหตุที่ตรวจไม่ได้ (remark)
+// เทียบกับค่าที่เซิร์ฟเวอร์อ่านจาก HOSxP ตอนค้นหา (SendCheck) แล้วตรวจค่าผลตามคู่มือก่อนส่ง: Anti-HIV = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ และ/หรือสาเหตุที่ตรวจไม่ได้ (remark)
 try {
     if ($labType === LabType::BloodChemistry) {
         $testResults = $_POST['test_results'] ?? [];
         if (is_string($testResults)) $testResults = json_decode($testResults, true);
         // ผลที่อ่านไม่ออกห้ามกลายเป็นใบว่าง เพราะถ้ามีสาเหตุจะถูกส่งเป็นตรวจไม่ได้
-        if (!is_array($testResults)) throw new LabValueError('อ่านผลตรวจที่หน้าเว็บส่งมาไม่ได้ กรุณาค้นหาแล้วส่งใหม่');
+        if (!is_array($testResults) || !array_all($testResults, fn($v) => is_scalar($v))) throw new LabValueError('อ่านผลตรวจที่หน้าเว็บส่งมาไม่ได้ กรุณาค้นหาแล้วส่งใหม่');
+        SendCheck::verify(SendCheck::recall($labType, $labRequestId), $requestDate, $testResults);
         $resultFields = LabValue::bloodChemistryResult($testResults, (string)($_POST['remark'] ?? ''));
     } else {
-        $resultFields = ['IS_DETECTED' => '1', 'TEST_RESULT' => LabValue::hiv((string)($_POST['lab_order_result'] ?? '')), 'REMARK_NODETECTED' => ''];
+        $testResults = ['HIV' => trim((string)($_POST['lab_order_result'] ?? ''))];
+        SendCheck::verify(SendCheck::recall($labType, $labRequestId), $requestDate, $testResults);
+        $resultFields = ['IS_DETECTED' => '1', 'TEST_RESULT' => LabValue::hiv($testResults['HIV']), 'REMARK_NODETECTED' => ''];
     }
 } catch (LabValueError $e) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
@@ -87,13 +91,17 @@ if ($labType !== LabType::BloodChemistry) {
     $labResult['LAB_ITEM'] = '';
 }
 
+// จดค่าที่ส่งในประวัติการใช้งาน (Admin ดูได้) ไว้ตรวจย้อนหลังว่าใครส่งอะไร
+$sentText = ($testResults ? implode(', ', array_map(fn($name, $value) => "$name $value", array_keys($testResults), $testResults)) : 'ตรวจไม่ได้')
+    . " วันที่ตรวจ $requestDate" . ($resultFields['REMARK_NODETECTED'] !== '' ? " สาเหตุ {$resultFields['REMARK_NODETECTED']}" : '');
+
 try {
     $response = NapApi::fromConfig()->setLabResult($header, [$labResult]);
 } catch (NapApiError $e) {
-    send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, "$sentText: " . $e->getMessage());
 }
 
 $status = (string)($response['RESULT'] ?? '') === '1' ? 'OK' : 'FAIL';
-usage_log_action($local_conn, $userId, $action, $module, $labRequestId, 1, $status, $response['RESULT_MESSAGE'] ?? null);
+usage_log_action($local_conn, $userId, $action, $module, $labRequestId, 1, $status, "$sentText: " . ($response['RESULT_MESSAGE'] ?? ''));
 
 echo json_encode($response, JSON_UNESCAPED_UNICODE);

@@ -14,6 +14,7 @@ use NapLab\NapApi;
 use NapLab\NapApiError;
 use NapLab\NapDate;
 use NapLab\NapHnMap;
+use NapLab\SendCheck;
 
 $startDate = trim((string)($_POST['start_date'] ?? ''));
 $endDate   = trim((string)($_POST['end_date'] ?? ''));
@@ -45,11 +46,11 @@ if (($data['RESULT'] ?? '') !== '1' || !is_array($requests) || $requests === [])
     exit;
 }
 
-$codes = [];
-foreach (['code_wbc', 'code_hb', 'code_cr', 'code_chol', 'code_fbs', 'code_tg', 'code_sgpt_alt'] as $key) {
-    $codes = [...$codes, ...config_get_list('bc.' . $key)];
+$itemByCode = []; // รหัสแล็บใน HOSxP => ชื่อรายการที่ส่ง (ลำดับเดียวกับ LabValue::BC_ITEMS)
+foreach (['code_wbc', 'code_hb', 'code_cr', 'code_chol', 'code_fbs', 'code_tg', 'code_sgpt_alt'] as $i => $key) {
+    foreach (config_get_list('bc.' . $key) as $code) $itemByCode[$code] = \NapLab\LabValue::BC_ITEMS[$i];
 }
-$codes = array_values(array_unique($codes));
+$codes = array_map(strval(...), array_keys($itemByCode));
 
 // หา HN จากเลข NAP แล้วอ่านผลใน HOSxP ช่วง ±7 วันจากวันส่งตรวจ (ใบละหนึ่งคำสั่ง SELECT)
 // เรียงผลที่สั่งใกล้วันส่งตรวจที่สุดขึ้นก่อน ใบที่ยังไม่รายงาน (report_date ว่าง) ไว้ท้าย เพราะหน้าเว็บใช้วันที่จากแถวแรก และใช้ผลแรกที่มีค่าของแต่ละรายการ
@@ -147,5 +148,9 @@ if (array_any($requests, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ'))
     }
 }
 $data['LAB_REQUEST'] = $requests;
+
+// จำค่าที่ส่งได้ไว้ให้ send_result.php เทียบ ไม่เชื่อค่าผลที่หน้าเว็บส่งกลับมา
+$sendable = array_filter($requests, fn($r) => ($r['LAB_STATUS'] ?? '') !== 'ไม่ตรวจ');
+SendCheck::remember(LabType::BloodChemistry, array_map(fn($r) => SendCheck::bc($r, $itemByCode), array_column($sendable, null, 'LAB_REQUEST_ID')));
 
 echo json_encode($data, JSON_UNESCAPED_UNICODE);

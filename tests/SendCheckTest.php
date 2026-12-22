@@ -1,0 +1,51 @@
+<?php
+declare(strict_types=1);
+
+// ค่าที่ส่งต้องเป็นค่าที่เซิร์ฟเวอร์อ่านจาก HOSxP หรือ NAPPLUS เอง ไม่ใช่ค่าที่แก้ในเบราว์เซอร์
+
+use NapLab\LabType;
+use NapLab\LabValue;
+use NapLab\SendCheck;
+
+$ok = function (?array $allowed, string $date, array $results): string {
+    SendCheck::verify($allowed, $date, $results);
+    return 'ผ่าน';
+};
+
+$hiv = SendCheck::hiv(['REQUEST_DATE' => '25990107', 'lab_order_result' => 'Negative ', 'NAP_RESULT' => 'Positive', 'EDIT_DATE' => '25990108']);
+check('SendCheck HIV ตรงกับ HOSxP', $ok($hiv, '25990107', ['HIV' => 'negative']), 'ผ่าน');
+check('SendCheck HIV ผลเดิมใน NAPPLUS', $ok($hiv, '25990108', ['HIV' => 'Positive']), 'ผ่าน');
+checkError('SendCheck HIV ค่าปลอม', fn() => SendCheck::verify($hiv, '25990107', ['HIV' => 'Inconclusive']), 'ไม่ตรงกับผลใน HOSxP');
+checkError('SendCheck วันที่ปลอม', fn() => SendCheck::verify($hiv, '25990109', ['HIV' => 'Negative']), 'วันที่ตรวจไม่ตรง');
+checkError('SendCheck ใบที่ไม่ได้ค้นหา', fn() => SendCheck::verify(null, '25990107', ['HIV' => 'Negative']), 'ไม่พบใบนี้');
+checkError('SendCheck มีผลแล้วส่งตรวจไม่ได้', fn() => SendCheck::verify($hiv, '25990107', []), 'มีผลใน HOSxP แล้ว');
+$none = SendCheck::hiv(['REQUEST_DATE' => '25990107', 'lab_order_result' => '']);
+check('SendCheck ไม่มีผล ส่งตรวจไม่ได้', $ok($none, '25990107', []), 'ผ่าน');
+checkError('SendCheck HIV ผลพิมพ์ไม่ตรงคำ ส่งตรวจไม่ได้ไม่ได้', fn() => SendCheck::verify(SendCheck::hiv(['REQUEST_DATE' => '25990107', 'lab_order_result' => 'Negative / Positive']), '25990107', []), 'มีผลใน HOSxP แล้ว');
+checkError('SendCheck ไม่มีผลแต่ส่งผล', fn() => SendCheck::verify($none, '25990107', ['HIV' => 'Negative']), 'ไม่ตรงกับผลใน HOSxP');
+
+$bc = SendCheck::bc([
+    'REQUEST_DATE' => '25990107',
+    'HIS_LAB_ORDERS' => [
+        ['lab_items_code' => 11, 'lab_order_result' => '', 'order_date' => '2056-01-08'],
+        ['lab_items_code' => 11, 'lab_order_result' => '1250', 'order_date' => '2056-01-08'],
+        ['lab_items_code' => 11, 'lab_order_result' => '900', 'order_date' => '2056-01-05'],
+        ['lab_items_code' => 12, 'lab_order_result' => 'CBC Clot', 'order_date' => '2056-01-08'],
+    ],
+    'NAP_RESULTS' => [['LAB_ITEM' => 'sGPT(ALT)', 'RESULT_DATE' => '25990109', 'TEST_RESULT' => ['result1' => '20']]],
+], ['11' => 'WBC', '12' => 'Hb']);
+check('SendCheck BC วันที่ที่ส่งได้', $bc['dates'], ['25990107', '25990108', '25990109']);
+check('SendCheck BC ค่า HOSxP และ NAPPLUS', $ok($bc, '25990108', ['WBC' => '1,250', 'SGPT (ALT)' => '20']), 'ผ่าน');
+checkError('SendCheck BC ผลที่หน้าเว็บไม่ได้เลือก', fn() => SendCheck::verify($bc, '25990108', ['WBC' => '900']), 'ไม่ตรงกับผลใน HOSxP');
+checkError('SendCheck BC รายการที่ไม่มีผล', fn() => SendCheck::verify($bc, '25990108', ['FBS' => '95']), 'ไม่ตรงกับผลใน HOSxP');
+$clot = SendCheck::bc(['REQUEST_DATE' => '25990107', 'HIS_LAB_ORDERS' => [['lab_items_code' => 12, 'lab_order_result' => 'CBC Clot', 'order_date' => '2056-01-08']]], ['12' => 'Hb']);
+check('SendCheck BC มีแต่ข้อความ ส่งตรวจไม่ได้', $ok($clot, '25990107', []), 'ผ่าน');
+
+$_SESSION['send_check'] = [];
+SendCheck::remember(LabType::AntiHiv, ['A' => $hiv]);
+SendCheck::remember(LabType::AntiHiv, ['B' => $none]);
+check('SendCheck ค้นหาสองครั้งยังจำใบแรก', SendCheck::recall(LabType::AntiHiv, 'A'), $hiv);
+check('SendCheck แยกประเภทแล็บ', SendCheck::recall(LabType::BloodChemistry, 'A'), null);
+unset($_SESSION['send_check']);
+
+check('ชื่อรายการ BC จาก NAPPLUS', array_map(LabValue::bcItemFromNap(...), ['WBC', 'Cr.', 'Chol.', 'sGPT(ALT)', 'xyz']), ['WBC', 'Cr', 'Chol', 'SGPT (ALT)', null]);

@@ -117,5 +117,9 @@ if (array_any($rows, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
     }
 }
 
+// จำค่าที่ส่งได้ไว้ให้ send_result.php เทียบ ไม่เชื่อค่าผลที่หน้าเว็บส่งกลับมา
+$sendable = array_filter($rows, fn($r) => ($r['LAB_STATUS'] ?? '') !== 'ไม่ตรวจ');
+\NapLab\SendCheck::remember(\NapLab\LabType::AntiHiv, array_map(\NapLab\SendCheck::hiv(...), array_column($sendable, null, 'LAB_REQUEST_ID')));
+
 // JSON_INVALID_UTF8_SUBSTITUTE: UTF-8 ที่เสียจากฐาน รพ. แทนด้วย U+FFFD แทนการทำให้ json_encode ล้ม
 echo json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
