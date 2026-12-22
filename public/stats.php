@@ -27,7 +27,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
 <div class="card mb-3">
   <div class="card-header"><h2 class="card-title">สรุปการส่งผล</h2></div>
   <div class="table-responsive">
-    <table class="table card-table table-vcenter">
+    <table aria-label="สรุปการส่งผล" class="table card-table table-vcenter">
       <thead><tr><th scope="col">กลุ่ม</th><th scope="col">ทั้งหมด</th><th scope="col">ส่งแล้ว</th><th scope="col">ยังไม่ส่ง</th><th scope="col" class="w-25">อัตราส่ง</th></tr></thead>
       <tbody>
         <?php foreach (['all' => 'รวม', 'hiv' => 'Anti-HIV', 'bc' => 'BC'] as $key => $label): ?>
@@ -73,7 +73,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   </div>
   <div class="card-body py-2">รายการตรวจ <span id="labItemCountVal">0</span> รายการ</div>
   <div class="table-responsive">
-    <table id="labItemSummaryTable" class="table card-table table-vcenter text-nowrap">
+    <table aria-label="สรุปตามรายการตรวจ" id="labItemSummaryTable" class="table card-table table-vcenter text-nowrap">
             <thead>
                 <tr class="text-center align-middle">
                     <th scope="col">#</th>
@@ -104,7 +104,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   </div>
   <div class="card-body py-2"><span id="activeFilterBadge">ทั้งหมด</span> · <span id="rowCountBadge">0 รายการ</span></div>
   <div class="table-responsive">
-    <table id="statLabTable" class="table card-table table-vcenter text-nowrap">
+    <table aria-label="รายละเอียดคำสั่งตรวจ" id="statLabTable" class="table card-table table-vcenter text-nowrap">
             <thead>
                 <tr>
                     <th scope="col">#</th>

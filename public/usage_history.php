@@ -41,7 +41,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     <input type="search" id="uhSearchInput" class="form-control" placeholder="ผู้ใช้, IP, หน้าเว็บ หรือกิจกรรม">
   </div>
   <div class="table-responsive">
-    <table id="uhTable" class="table card-table table-vcenter text-nowrap">
+    <table aria-label="บันทึกการใช้งาน" id="uhTable" class="table card-table table-vcenter text-nowrap">
       <thead>
         <tr>
           <th scope="col" class="text-center">ลำดับ</th>

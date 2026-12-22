@@ -28,7 +28,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     <div class="card-actions btn-list"><?php require dirname(__DIR__) . '/app/views/id_toggle.php'; ?><span class="d-none" id="sendAllBar"><button type="button" id="btnSendAll" class="btn btn-primary" disabled>ส่งทั้งหมดเข้า NAPPLUS (<span id="pendingCount">0</span>)</button></span></div>
   </div>
   <div class="table-responsive" id="lab-results-container">
-    <table id="labTable" class="table card-table table-vcenter text-nowrap">
+    <table aria-label="รายการส่งผล" id="labTable" class="table card-table table-vcenter text-nowrap">
       <thead>
         <tr>
           <th scope="col">NAP ID <span class="form-help ms-1" tabindex="0" role="button" aria-label="NAP ID คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขทะเบียนผู้ป่วย NAPPLUS">?</span></th>

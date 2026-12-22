@@ -12,6 +12,7 @@ $isAdmin = user_is_admin($local_conn, $_SESSION['user_id'] ?? '');
   <?php require __DIR__ . '/head.php'; ?>
 </head>
 <body>
+<a href="#content" class="visually-hidden-focusable skip-link">ข้ามไปเนื้อหา</a>
 <div class="page">
   <?php include __DIR__ . '/menu.php'; ?>
   <div class="page-wrapper">
@@ -19,5 +20,5 @@ $isAdmin = user_is_admin($local_conn, $_SESSION['user_id'] ?? '');
     <div class="page-header d-print-none">
       <div class="container-xl"><h1 class="page-title"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h1></div>
     </div>
-    <main class="page-body">
+    <main class="page-body" id="content" tabindex="-1">
       <div class="container-xl">

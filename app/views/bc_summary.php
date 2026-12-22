@@ -1,7 +1,7 @@
 <div class="card mb-3">
   <div class="card-header"><h2 class="card-title">สรุปผลเคมีเลือด</h2></div>
   <div class="table-responsive">
-    <table class="table card-table table-vcenter">
+    <table aria-label="สรุปผลเคมีเลือด" class="table card-table table-vcenter">
       <thead><tr><th scope="col">รายการตรวจ</th><th scope="col">ปกติ</th><th scope="col">ผิดปกติ</th><th scope="col">ไม่มีค่า</th></tr></thead>
       <tbody>
         <?php foreach (['wbc' => 'WBC', 'hb' => 'Hb', 'cr' => 'Cr', 'chol' => 'Cholesterol', 'fbs' => 'FBS', 'tg' => 'TG', 'sgtp' => 'SGPT (ALT)'] as $lab => $label): ?>

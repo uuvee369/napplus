@@ -40,7 +40,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     <div class="card-actions btn-list" id="tableToolbar"><?php require dirname(__DIR__) . '/app/views/id_toggle.php'; ?><button type="button" id="btnExportExcel" class="btn">ส่งออก CSV</button></div>
   </div>
   <div class="table-responsive">
-    <table id="hosxpLabTable" class="table card-table table-vcenter text-nowrap">
+    <table aria-label="ใบสั่งแล็บ" id="hosxpLabTable" class="table card-table table-vcenter text-nowrap">
       <thead>
         <tr>
           <th scope="col">#</th>

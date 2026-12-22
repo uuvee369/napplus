@@ -171,18 +171,18 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                         <h2 class="card-title">ข้อมูลโรงพยาบาล</h2>
                         <div class="row g-3">
                           <div class="col-md-9">
-                            <label class="form-label">ชื่อโรงพยาบาล</label>
+                            <label class="form-label" for="hospitalName">ชื่อโรงพยาบาล</label>
                             <?php // ว่างไว้ = ใช้ชื่อจาก HOSxP ที่แสดงเป็น placeholder ?>
-                            <input type="text" class="form-control" name="site[hospital_name]"
+                            <input type="text" class="form-control" id="hospitalName" name="site[hospital_name]"
                               value="<?= iv('site','hospital_name') ?>"
                               placeholder="<?= htmlspecialchars(his_hospital()['name'], ENT_QUOTES) ?>">
                           </div>
                           <div class="col-md-3">
-                            <label class="form-label">HCODE
+                            <label class="form-label" for="hospitalCode">HCODE
                               <span class="form-help" tabindex="0" role="button" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="รหัสสถานพยาบาลหลัก (5 หลัก)">?</span>
                             </label>
                             <?php // ว่างไว้ = ใช้รหัสจาก HOSxP ที่แสดงเป็น placeholder (เก็บที่ napplus.hcode เหมือนเดิม) ?>
-                            <input type="text" class="form-control" name="napplus[hcode]"
+                            <input type="text" class="form-control" id="hospitalCode" name="napplus[hcode]"
                               value="<?= iv('napplus','hcode') ?>" placeholder="<?= htmlspecialchars(his_hospital()['code'], ENT_QUOTES) ?>">
                           </div>
                         </div>

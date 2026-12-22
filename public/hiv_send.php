@@ -29,7 +29,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     <div class="card-actions btn-list"><?php require dirname(__DIR__) . '/app/views/id_toggle.php'; ?><span class="d-none" id="sendAllBar"><button type="button" id="btnSendAll" class="btn btn-primary" disabled>ส่งทั้งหมดเข้า NAPPLUS (<span id="pendingCount">0</span>)</button></span></div>
   </div>
   <div class="table-responsive">
-    <table id="orderTable" class="table card-table table-vcenter text-nowrap">
+    <table aria-label="รายการส่งผล" id="orderTable" class="table card-table table-vcenter text-nowrap">
       <thead>
         <tr>
           <th scope="col">HN</th>

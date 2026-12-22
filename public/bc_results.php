@@ -23,7 +23,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     <div class="card-actions"><?php require dirname(__DIR__) . '/app/views/id_toggle.php'; ?></div>
   </div>
   <div class="table-responsive">
-    <table id="labTable" class="table card-table table-vcenter text-nowrap">
+    <table aria-label="ผลตรวจใน NAPPLUS" id="labTable" class="table card-table table-vcenter text-nowrap">
       <thead>
         <tr>
           <th scope="col">HN <span class="form-help ms-1" tabindex="0" role="button" aria-label="HNคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="HN ไม่ขึ้น? ไปที่ ตั้งค่าระบบ &gt; จับคู่ NAP ↔ HN">?</span></th>

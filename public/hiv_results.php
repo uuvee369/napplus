@@ -22,7 +22,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     <div class="card-actions"><?php require dirname(__DIR__) . '/app/views/id_toggle.php'; ?></div>
   </div>
   <div class="table-responsive">
-    <table id="labTable" class="table card-table table-vcenter text-nowrap">
+    <table aria-label="ผลตรวจใน NAPPLUS" id="labTable" class="table card-table table-vcenter text-nowrap">
       <thead>
         <tr>
           <th scope="col">HN</th>

@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
     panel.innerHTML = bannerHtml + `
       <div class="card">
         <div class="table-responsive">
-          <table class="table card-table table-vcenter text-nowrap">
+          <table aria-label="ผู้ที่ได้รับสิทธิ์เข้าใช้งานระบบ" class="table card-table table-vcenter text-nowrap">
             <thead><tr><th>Username</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>สิทธิ์</th><th class="w-1"></th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
