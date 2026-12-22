@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('kpiNegative').textContent = Number(neg).toLocaleString('th-TH');
         document.getElementById('kpiPositive').textContent = Number(pos).toLocaleString('th-TH');
         document.getElementById('kpiInconclusive').textContent = Number(inc).toLocaleString('th-TH');
+        document.getElementById('kpiDateIssue').textContent = data.filter(item => item.DATE_FLAG).length.toLocaleString('th-TH');
     }
 
     // การตรวจ (IS_DETECTED): NAP ตอบเป็นคำไทย บางระบบเป็นรหัส 1/2/3 ตามคู่มือ
@@ -35,6 +36,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let filtered = data.filter(item => {
             if (activeResultFilter === 'all') return true;
+            if (activeResultFilter === 'date') return item.DATE_FLAG !== '';
             let cat = getHivResultCategory(item.TEST_RESULT);
             return cat === activeResultFilter;
         });
@@ -43,7 +45,8 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${hnHtml(item.HN === '-' ? '' : item.HN)}</td>
             <td>${patientIdHtml(item.PATIENT_ID)}</td>
             <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
-            <td>${escapeHtml(item.RESULT_DATE)}</td>
+            <td>${escapeHtml(item.REQUEST_DATE)}</td>
+            <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
             <td>${escapeHtml(item.HCODE_LAB)}</td>
             <td>${detectedBadge(item.IS_DETECTED)}</td>
             <td>${renderHivResultBadge(item.TEST_RESULT)}</td>
@@ -87,7 +90,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         return {
                             LAB_REQUEST_ID: item.LAB_REQUEST_ID || '-',
-                            RESULT_DATE: item.RESULT_DATE ? formatThaiDate(item.RESULT_DATE) : '-',
+                            REQUEST_DATE: formatThaiDate(napToIso(item.REQUEST_DATE)),
+                            RESULT_DATE: formatThaiDate(napToIso(item.RESULT_DATE)),
+                            DATE_FLAG: item.DATE_FLAG || '',
                             HCODE_LAB: item.HCODE_LAB || '-',
                             HN: item.HN || '-',
                             PATIENT_ID: item.PATIENT_ID || '',

@@ -46,6 +46,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('kpiTotal').textContent = Number(total).toLocaleString('th-TH');
         document.getElementById('kpiSent').textContent = Number(sent).toLocaleString('th-TH');
         document.getElementById('kpiPending').textContent = Number(pending).toLocaleString('th-TH');
+        document.getElementById('kpiDateIssue').textContent = data.filter(item => item.DATE_FLAG).length.toLocaleString('th-TH');
 
         Object.keys(stats).forEach(lab => {
             document.getElementById(`kpi_${lab}_normal`).textContent = Number(stats[lab].normal).toLocaleString('th-TH');
@@ -59,6 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let filtered = data.filter(item => {
             if (activeBcFilter.type === 'all') return true;
+            if (activeBcFilter.type === 'date') return item.DATE_FLAG !== '';
             let hasAnyResult = (item.WBC && item.WBC !== '-' && item.WBC !== 'null') ||
                                (item.Hb && item.Hb !== '-' && item.Hb !== 'null') ||
                                (item.Cr && item.Cr !== '-' && item.Cr !== 'null') ||
@@ -90,7 +92,8 @@ document.addEventListener('DOMContentLoaded', function () {
         let rows = filtered.map(item => `<tr>
             <td>${hnHtml(item.HN === '-' ? '' : item.HN)}</td>
             <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
-            <td>${escapeHtml(item.RESULT_DATE)}</td>
+            <td>${escapeHtml(item.REQUEST_DATE)}</td>
+            <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
             <td>${escapeHtml([...item.labCodes].join(', ') || '-')}</td>
             <td>${escapeHtml([...item.labNames].join(', ') || '-')}</td>
             <td>${item.notDetected ? `<span class="badge bg-danger-lt">ตรวจไม่ได้ ${item.notDetected} รายการ</span>` : '<span class="badge bg-success-lt">ตรวจได้</span>'}</td>
@@ -143,7 +146,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             groupedData[id] = {
                                 LAB_REQUEST_ID: id,
                                 HN: labItem.HN || '-',
-                                RESULT_DATE: labItem.RESULT_DATE ? formatThaiDate(labItem.RESULT_DATE) : '-',
+                                REQUEST_DATE: formatThaiDate(napToIso(labItem.REQUEST_DATE)),
+                                RESULT_DATE: formatThaiDate(napToIso(labItem.RESULT_DATE)),
+                                DATE_FLAG: labItem.DATE_FLAG || '',
                                 WBC: '-', Hb: '-', Cr: '-', Chol: '-', FBS: '-', TG: '-', SGTP_ALT: '-',
                                 labCodes: new Set(), labNames: new Set(), notDetected: 0, remarks: new Set(), errors: new Set(), count: 0
                             };

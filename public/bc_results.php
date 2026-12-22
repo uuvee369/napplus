@@ -28,7 +28,8 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         <tr>
           <th scope="col">HN <span class="form-help ms-1" tabindex="0" role="button" aria-label="HNคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="HN ไม่ขึ้น? ไปที่ ตั้งค่าระบบ &gt; จับคู่ NAP ↔ HN">?</span></th>
           <th scope="col">เลขที่ใบส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="เลขที่ใบส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขที่ใบส่งตรวจทางห้องปฏิบัติการใน NAPPLUS">?</span></th>
-          <th scope="col">วันที่ตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ตรวจที่บันทึกใน NAPPLUS">?</span></th>
+          <th scope="col">วันที่ส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ในใบส่งตรวจของ NAPPLUS">?</span></th>
+          <th scope="col">วันที่ตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ตรวจที่บันทึกใน NAPPLUS มีป้ายเตือนเมื่อห่างจากวันที่ส่งตรวจเกิน 7 วัน">?</span></th>
           <th scope="col">รหัสสถานที่ตรวจ</th>
           <th scope="col">ชื่อสถานที่ตรวจ</th>
           <th scope="col">การตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="การตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ผลการพิจารณาของแล็บ มี 2 แบบ: ตรวจได้ หรือ ตรวจไม่ได้ ถ้าตรวจไม่ได้บางรายการ จะบอกจำนวนรายการที่ตรวจไม่ได้">?</span></th>
@@ -45,7 +46,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="16" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="17" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
       </tbody>
     </table>
   </div>

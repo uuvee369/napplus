@@ -12,6 +12,7 @@ use NapLab\LabType;
 use NapLab\NapApi;
 use NapLab\NapApiError;
 use NapLab\NapDate;
+use NapLab\NapSent;
 
 function results_error(int $status, string $message): never
 {
@@ -32,15 +33,18 @@ if (!in_array($labType, [LabType::AntiHiv, LabType::Pcr, LabType::BloodChemistry
 }
 
 try {
-    $api  = NapApi::fromConfig(timeout: 60);
-    $data = $api->getLabResult([
+    $api    = NapApi::fromConfig(timeout: 60);
+    $search = fn(string $from, string $to) => $api->getLabResult([
         'HCODE_LAB'        => config_hcode_lab(),
         'LAB_TYPE'         => $labType->value,
         'LAB_REQUEST_ID'   => '',
-        'RESULT_DATE_FROM' => NapDate::toNap($startDate),
-        'RESULT_DATE_TO'   => NapDate::toNap($endDate),
+        'RESULT_DATE_FROM' => $from,
+        'RESULT_DATE_TO'   => $to,
         'LAB_STATUS'       => '1', // 1 = ลงผลแล้ว
     ]);
+    $startNap = NapDate::toNap($startDate);
+    $endNap   = NapDate::toNap($endDate);
+    $data     = $search($startNap, $endNap);
 } catch (NapApiError $e) {
     results_error(200, $e->getMessage());
 }
@@ -50,8 +54,9 @@ try {
 // ใบส่งตรวจค้นย้อนจากวันแรก 1 ปี ใบที่เก่ากว่านั้นหรือหาไม่ได้แสดงเป็นว่าง (ไม่ทำให้หน้าใช้ไม่ได้)
 $isBc = $labType === LabType::BloodChemistry;
 $results = $data['LAB_RESULT'] ?? null;
-if (is_array($results) && $results !== []) {
+if (is_array($results)) {
     $cidByRequest = [];
+    $dateByRequest = [];
     try {
         $requests = $api->getLabRequest([
             'HCODE_REQUEST'     => config_hcode(),
@@ -60,14 +65,26 @@ if (is_array($results) && $results !== []) {
             'PATIENT_ID'        => '',
             'LAB_REQUEST_ID'    => '',
             'REQUEST_DATE_FROM' => NapDate::toNap(date('Y-m-d', strtotime($startDate . ' -1 year'))),
-            'REQUEST_DATE_TO'   => NapDate::toNap($endDate),
+            'REQUEST_DATE_TO'   => $endNap,
             'LAB_STATUS'        => '',
         ]);
         foreach ($requests['LAB_REQUEST'] ?? [] as $request) {
-            $cidByRequest[(string)($request['LAB_REQUEST_ID'] ?? '')] = (string)($request['PATIENT_ID'] ?? '');
+            $id = (string)($request['LAB_REQUEST_ID'] ?? '');
+            $cidByRequest[$id]  = (string)($request['PATIENT_ID'] ?? '');
+            $dateByRequest[$id] = (string)($request['REQUEST_DATE'] ?? '');
+        }
+
+        // ผลที่ปีผิด (เช่น 2784) ไม่อยู่ในช่วงที่ค้น จึงค้นอนาคตและก่อน พ.ศ. 2500 เพิ่ม เอาเฉพาะใบที่ส่งตรวจในช่วงนี้
+        // shortcut: ปีผิดที่ตกใน พ.ศ. 2500 ถึงวันแรกที่ค้นจะไม่เจอ ถ้าพบจริงให้ค้นทีละใบด้วย LAB_REQUEST_ID
+        $future = NapDate::toNap(date('Y-m-d', strtotime(max($endDate, date('Y-m-d')) . ' +1 day')));
+        foreach ([[$future, '29991231'], ['20000101', '24991231']] as [$from, $to]) {
+            foreach ($search($from, $to)['LAB_RESULT'] ?? [] as $row) {
+                $requestDate = $dateByRequest[(string)($row['LAB_REQUEST_ID'] ?? '')] ?? '';
+                if ($requestDate >= $startNap && $requestDate <= $endNap) $results[] = $row;
+            }
         }
     } catch (NapApiError $e) {
-        error_log('results: get_lab_request failed: ' . $e->getMessage());
+        error_log('results: request or wrong-year lookup failed: ' . $e->getMessage());
     }
 
     $hnByCid = [];
@@ -98,6 +115,9 @@ if (is_array($results) && $results !== []) {
         $cid = $cidByRequest[(string)($row['LAB_REQUEST_ID'] ?? '')] ?? '';
         $row['PATIENT_ID'] = $cid;
         $row['HN'] = $hnByCid[$cid] ?? '';
+        $row['REQUEST_DATE'] = $dateByRequest[(string)($row['LAB_REQUEST_ID'] ?? '')] ?? '';
+        // HIV ตรวจและรายงานผลวันเดียวกัน ส่วน BC ใช้ผลที่ห่างวันส่งตรวจได้ไม่เกิน NapSent::DAYS วัน
+        $row['DATE_FLAG'] = NapDate::resultFlag($row['REQUEST_DATE'], (string)($row['RESULT_DATE'] ?? ''), $isBc ? NapSent::DAYS : 0);
     }
     unset($row);
     $data['LAB_RESULT'] = $results;

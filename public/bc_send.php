@@ -18,7 +18,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   </div>
 </div>
 <div class="mb-3">
-  <?php require dirname(__DIR__) . '/app/views/bc_status_filters.php'; ?>
+  <?php $sendPage = true; require dirname(__DIR__) . '/app/views/bc_status_filters.php'; ?>
 </div>
 <?php require dirname(__DIR__) . '/app/views/bc_summary.php'; ?>
 <?php require dirname(__DIR__) . '/app/views/table_search.php'; ?>

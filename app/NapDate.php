@@ -39,4 +39,17 @@ final class NapDate
         $iso = self::toIso($napDate);
         return $iso >= date('Y-m-d', strtotime("$today -3 years")) && $iso <= date('Y-m-d', strtotime("$today +1 day"));
     }
+
+    // ป้ายในหน้าดูผล: 'year' = ปีที่ตรวจผิด, 'date' = ห่างวันที่ส่งตรวจเกิน $maxDays วัน, '' = ปกติ
+    public static function resultFlag(string $requestDate, string $resultDate, int $maxDays, string $today = 'today'): string
+    {
+        $result  = self::toIso($resultDate);
+        $request = self::toIso($requestDate);
+        $today   = date('Y-m-d', strtotime($today));
+        if ($result === '' || ($request === '' && $result <= $today)) {
+            return ''; // ไม่รู้วันที่ส่งตรวจ บอกได้แค่ว่าวันที่ตรวจเป็นอนาคตหรือไม่
+        }
+        $days = new \DateTimeImmutable($request ?: $today)->diff(new \DateTimeImmutable($result))->days;
+        return $days > 300 ? 'year' : ($days > $maxDays ? 'date' : '');
+    }
 }

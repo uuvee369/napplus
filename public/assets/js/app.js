@@ -566,6 +566,13 @@ function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+/** ป้ายวันที่ตรวจผิดปกติในหน้าดูผล (DATE_FLAG จาก api/results.php) */
+function dateFlagBadge(flag) {
+    if (flag === 'year') return ' <span class="badge bg-danger-lt"><i class="ti ti-alert-triangle fs-5" aria-hidden="true"></i>ปีที่ตรวจผิด</span>';
+    if (flag === 'date') return ' <span class="badge bg-warning-lt"><i class="ti ti-alert-triangle fs-5" aria-hidden="true"></i>วันที่ไม่ตรงกัน</span>';
+    return '';
+}
+
 /** badge "ไม่อนุมัติ" พร้อมเหตุผลใน tooltip (คืนค่าว่างถ้าอนุมัติ/ไม่ระบุ) */
 function approvalBadge(item) {
     if (isWaitingApproval(item)) {
