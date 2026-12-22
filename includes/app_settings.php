@@ -6,7 +6,7 @@ const CONFIG_APP_DEFAULTS = [
     'site' => ['hospital_name' => ''], // ว่าง = ใช้ชื่อจาก HOSxP (config_hospital_name)
     'napplus' => ['hcode' => ''],
     // รหัสแล็บของแต่ละ รพ. ไม่เหมือนกัน เริ่มว่าง ให้ผู้ดูแลเลือกจากรายการใน HOSxP ในหน้าตั้งค่า
-    'lab' => ['hiv_codes' => '', 'pcr_codes' => '', 'code_cd4_pct' => '', 'code_cd4_abs' => '', 'code_vl_display' => '', 'code_vl_log10' => ''],
+    'lab' => ['hiv_codes' => '', 'pcr_codes' => ''],
     'bc' => ['code_wbc' => '', 'code_hb' => '', 'code_cr' => '', 'code_chol' => '', 'code_fbs' => '', 'code_tg' => '', 'code_sgpt_alt' => ''],
 ];
 

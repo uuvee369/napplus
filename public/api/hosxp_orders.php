@@ -44,8 +44,8 @@ if (empty($start_date) || empty($end_date)) {
 
 // ค้นได้เฉพาะรหัสที่ตั้งไว้ ไม่รับรหัสจากหน้าเว็บ (ไม่งั้นผู้ใช้ทุกคนดึงผลแล็บรหัสใดก็ได้)
 $lab_codes = match (strtolower($lab_type)) {
-    'pcr', 'cd4', 'vl', 'bc' => config_lab_codes(strtolower($lab_type)),
-    'all' => array_merge(...array_map(config_lab_codes(...), ['hiv', 'pcr', 'cd4', 'vl', 'bc'])),
+    'pcr', 'bc' => config_lab_codes(strtolower($lab_type)),
+    'all' => array_merge(...array_map(config_lab_codes(...), ['hiv', 'pcr', 'bc'])),
     default => config_lab_codes('hiv'), // 'hiv' และค่าอื่น
 };
 
@@ -147,8 +147,7 @@ try {
         $row_types = \NapLab\NapSent::typesOf(explode(',', (string)($cleaned['matched_lab_codes'] ?? '')));
         $is_sent = \NapLab\NapSent::isSent($sent, $row_types, (string)($cleaned['cid'] ?? ''), (string)($cleaned['hn'] ?? ''), (string)($cleaned['order_date'] ?? ''));
 
-        // CD4/VL รพ. เป็นผู้ส่งตรวจ ไม่ได้ส่งผลออก: null = หน้าเว็บแสดง "-"
-        $cleaned['is_api_sent'] = $row_types === [] ? null : ($is_sent ? 1 : 0);
+        $cleaned['is_api_sent'] = $is_sent ? 1 : 0;
         $cleaned['row_number'] = $idx + 1;
         $cleaned_rows[] = $cleaned;
     }

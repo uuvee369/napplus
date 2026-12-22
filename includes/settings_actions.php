@@ -22,12 +22,10 @@ function settings_save(PDO $db, array $post): void
             $settings[$section][$key] = $value;
         }
     }
-    // ช่องผลคู่เดียวกันห้ามใช้รหัสซ้ำกัน ไม่งั้นแยกไม่ได้ว่าผลเป็นของช่องไหน (HIV/PCR: ส่งผลผิดประเภท, CD4/VL: api/compare.php)
-    foreach (['HIV/PCR' => ['hiv_codes', 'pcr_codes'], 'CD4' => ['code_cd4_pct', 'code_cd4_abs'], 'VL' => ['code_vl_display', 'code_vl_log10']] as $name => [$a, $b]) {
-        if ($settings['lab'][$a] !== '' && $settings['lab'][$b] !== ''
-            && array_intersect(explode(',', $settings['lab'][$a]), explode(',', $settings['lab'][$b]))) {
-            throw new RuntimeException("รหัสแล็บ {$name} ซ้ำกันระหว่างสองช่อง");
-        }
+    // ห้ามใช้รหัสซ้ำกัน ไม่งั้นส่งผลผิดประเภท
+    if ($settings['lab']['hiv_codes'] !== '' && $settings['lab']['pcr_codes'] !== ''
+        && array_intersect(explode(',', $settings['lab']['hiv_codes']), explode(',', $settings['lab']['pcr_codes']))) {
+        throw new RuntimeException('รหัสแล็บ HIV/PCR ซ้ำกันระหว่างสองช่อง');
     }
     // ว่างได้: ใช้รหัสจาก HOSxP (config_hcode)
     $hcode = $settings['napplus']['hcode'];

@@ -14,15 +14,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return sex ? escapeHtml(sex) : '-';
     }
 
-    // null = ไม่ใช่งานที่ รพ. ส่งผลออก (CD4/VL) ไม่นับทั้งส่งแล้วและยังไม่ส่ง
     function apiSent(item) {
-        return item.is_api_sent === null || item.is_api_sent === undefined ? null : Number(item.is_api_sent) === 1;
+        return Number(item.is_api_sent) === 1;
     }
 
     function renderApiSentBadge(item) {
-        const sent = apiSent(item);
-        if (sent === null) return '-';
-        if (sent) {
+        if (apiSent(item)) {
             return '<span class="badge bg-success-lt"><i class="ti ti-check fs-5 me-1" aria-hidden="true"></i>ส่งแล้ว</span>';
         }
         return '<span class="badge bg-danger-lt"><i class="ti ti-x fs-5 me-1" aria-hidden="true"></i>ยังไม่ส่ง</span>';
@@ -111,8 +108,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (activeFilter === 'reported') return isReported;
             if (activeFilter === 'pending') return !isReported;
 
-            if (activeFilter === 'api_sent') return apiSent(item) === true;
-            if (activeFilter === 'api_pending') return apiSent(item) === false;
+            if (activeFilter === 'api_sent') return apiSent(item);
+            if (activeFilter === 'api_pending') return !apiSent(item);
 
             return true;
         });
@@ -136,9 +133,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     pending++;
                 }
 
-                const sent = apiSent(item);
-                if (sent === true) apiSentCount++;
-                else if (sent === false) apiPending++;
+                if (apiSent(item)) apiSentCount++;
+                else apiPending++;
             });
         }
 
@@ -233,7 +229,7 @@ document.addEventListener('DOMContentLoaded', function () {
             else if (item.sex) sexText = item.sex;
 
             let statusText = item.report_status ? item.report_status : 'รอรายงานผล';
-            let apiSentText = { true: 'ส่งแล้ว', false: 'ยังไม่ส่ง', null: '-' }[apiSent(item)];
+            let apiSentText = apiSent(item) ? 'ส่งแล้ว' : 'ยังไม่ส่ง';
 
             csvRows.push([
                 index + 1,

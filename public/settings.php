@@ -107,8 +107,6 @@ if ($his) {
 $_labFields = [
     'tab-lab' => [
         'รหัส Lab HIV' => [['lab', 'hiv_codes', 'Anti-HIV'], ['lab', 'pcr_codes', 'PCR for HIV']],
-        'รหัส Lab CD4' => [['lab', 'code_cd4_pct', '%CD4'], ['lab', 'code_cd4_abs', 'Absolute CD4']],
-        'รหัส Lab Viral Load (VL)' => [['lab', 'code_vl_display', 'VL (ค่าพร้อมเครื่องหมาย)'], ['lab', 'code_vl_log10', 'VL log10']],
     ],
     'tab-bc' => [
         'รหัส Lab Blood Chemistry' => [
@@ -146,7 +144,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                     </li>
                     <li class="nav-item" role="presentation">
                       <button type="button" class="nav-link settings-tab-btn" data-tab="lab" data-bs-toggle="tab" data-bs-target="#tab-lab" role="tab" aria-controls="tab-lab" aria-selected="false">
-                        <i class="ti ti-dna fs-4 me-1" aria-hidden="true"></i>Lab HIV / CD4 / VL
+                        <i class="ti ti-dna fs-4 me-1" aria-hidden="true"></i>Lab HIV
                       </button>
                     </li>
                     <li class="nav-item" role="presentation">

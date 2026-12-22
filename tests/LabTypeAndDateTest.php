@@ -15,9 +15,8 @@ check('BC = 204', LabType::BloodChemistry->value, '204');
 
 // API ตอบชื่อแทนรหัส บางค่ามีช่องว่างท้าย (สไลด์ สปสช. หน้า 12, 18)
 check('ชื่อ "ANTIHIV" (หน้าส่งผล HIV ส่งค่านี้)', LabType::fromApiName('ANTIHIV'), LabType::AntiHiv);
-check('ชื่อ "CD4"', LabType::fromApiName('CD4'), LabType::Cd4);
-check('ชื่อ "Viral Load "', LabType::fromApiName('Viral Load '), LabType::ViralLoad);
-check('ชื่อ "VL"', LabType::fromApiName('VL'), LabType::ViralLoad);
+check('ชื่อ "Blood Chemistry " มีช่องว่างท้าย', LabType::fromApiName('Blood Chemistry '), LabType::BloodChemistry);
+check('CD4 ส่งผลไม่ได้', LabType::fromApiName('CD4'), null);
 check('รหัส "204"', LabType::fromApiName('204'), LabType::BloodChemistry);
 check('ชื่อที่ไม่รู้จัก', LabType::fromApiName('XYZ'), null);
 

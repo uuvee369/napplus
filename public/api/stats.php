@@ -43,7 +43,7 @@ if (empty($start_date) || empty($end_date)) {
     exit;
 }
 
-// สถิติการส่งผลนับเฉพาะงานที่ รพ. ส่งผลออก (Anti-HIV, PCR, BC) CD4/VL รพ. เป็นผู้ส่งตรวจ ดูที่หน้าเทียบผล
+// สถิติการส่งผลนับเฉพาะงานที่ รพ. ส่งผลออก (Anti-HIV, PCR, BC)
 [$hiv_codes, $pcr_codes, $bc_codes] = array_map(
     static fn(string $group): array => array_values(array_filter(array_map(intval(...), config_lab_codes($group)))),
     ['hiv', 'pcr', 'bc']

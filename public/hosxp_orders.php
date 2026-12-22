@@ -16,8 +16,6 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         <select id="lab_type" class="form-select fw-medium">
         <option value="hiv" selected>Anti-HIV</option>
         <option value="pcr">PCR</option>
-        <option value="cd4">CD4</option>
-        <option value="vl">Viral Load (VL)</option>
         <option value="bc">เคมีเลือด (BC)</option>
         <option value="all">ทั้งหมด</option>
         </select>

@@ -47,7 +47,6 @@ function usage_get_page_title(string $pageName): string {
         'stats.php'       => 'สถิติการส่ง LAB-API',
         'hiv_send.php'    => 'ส่งผลตรวจ HIV',
         'bc_send.php'     => 'ส่งผลตรวจ Blood Chemistry (BC)',
-        'compare.php'            => 'เทียบผล CD4 / Viral Load',
         'hiv_results.php' => 'ดูผล HIV/PCR',
         'bc_results.php'      => 'ดูผล Blood Chemistry (BC)',
         'settings.php'           => 'ตั้งค่าระบบ (Settings)',

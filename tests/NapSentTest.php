@@ -41,7 +41,6 @@ $napSentSrc = file_get_contents(__DIR__ . '/../app/NapSent.php');
 check('ดึงผลไม่ได้ยังใช้สถานะจากใบ', str_contains($napSentSrc, 'self::sentDates($requests, [])'), true);
 check('หาผลถึงท้ายช่วง +30 วัน', str_contains($napSentSrc, "' +30 days'"), true);
 
-// CD4/VL รพ. ไม่ได้ส่งผลออก หน้ายอดใบสั่งแล็บต้องแสดง "-" ไม่ใช่ "ยังไม่ส่ง" และ API ไม่รับรหัสแล็บจากผู้ใช้
+// API ไม่รับรหัสแล็บจากผู้ใช้
 $ordersSrc = file_get_contents(__DIR__ . '/../public/api/hosxp_orders.php');
-check('แถวที่ไม่ใช่งานส่งออก is_api_sent = null', str_contains($ordersSrc, '$row_types === [] ? null'), true);
 check('hosxp_orders ไม่รับ custom_codes', str_contains($ordersSrc, 'custom_codes'), false);

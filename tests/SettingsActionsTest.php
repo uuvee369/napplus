@@ -47,11 +47,6 @@ checkError('HCODE ไม่ใช่ 5 หลัก', fn() => settings_save($db,
 try { settings_save($db, $with('napplus', 'hcode', '')); $hcodeError = ''; } catch (RuntimeException $e) { $hcodeError = $e->getMessage(); }
 check('HCODE ว่างได้ (ใช้รหัสจาก HOSxP)', str_contains($hcodeError, 'HCODE'), false);
 checkError('รหัสแล็บมีตัวอักษร', fn() => settings_save($db, $with('bc', 'code_wbc', '4,a')), 'ตัวเลข');
-// CD4/VL เลือกได้หลายรหัส (หรือว่าง) แต่ช่องคู่เดียวกันห้ามใช้รหัสซ้ำ
-try { settings_save($db, $with('lab', 'code_cd4_pct', '802,804')); $cd4Error = ''; } catch (RuntimeException $e) { $cd4Error = $e->getMessage(); }
-check('CD4 หลายรหัสบันทึกได้', str_contains($cd4Error, 'CD4'), false);
-checkError('รหัส CD4 ซ้ำสองช่อง', fn() => settings_save($db, array_replace_recursive($valid, ['lab' => ['code_cd4_pct' => '802', 'code_cd4_abs' => '803,802']])), 'CD4 ซ้ำ');
-checkError('รหัส VL ซ้ำสองช่อง', fn() => settings_save($db, array_replace_recursive($valid, ['lab' => ['code_vl_display' => '1535', 'code_vl_log10' => '1535']])), 'VL ซ้ำ');
 checkError('รหัส Anti-HIV กับ PCR ซ้ำกัน', fn() => settings_save($db, array_replace_recursive($valid, ['lab' => ['hiv_codes' => '2151,2000', 'pcr_codes' => '262,2151']])), 'HIV/PCR ซ้ำ');
 
 // ── ผู้บันทึกเป็นบัญชีผู้ดูแลของ NapLab: ไม่ถูกใส่ในรายชื่อสิทธิ์ และชื่อนั้นถูกตัดออกถ้าส่งมา ──

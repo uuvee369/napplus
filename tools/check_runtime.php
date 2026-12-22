@@ -8,7 +8,7 @@ if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 $app = dirname(__DIR__);
 $web = $app . '/public'; // หน้าเว็บและ api/ อยู่ใน public/
 $pages = ['index.php', 'settings.php', 'profile.php', 'hiv_send.php',
-    'bc_send.php', 'bc_results.php', 'hiv_results.php', 'compare.php',
+    'bc_send.php', 'bc_results.php', 'hiv_results.php',
     'hosxp_orders.php', 'stats.php', 'usage_history.php'];
 $endpoints = [
     'api/bc_requests.php', 'api/hosxp_orders.php',
@@ -36,7 +36,6 @@ if (($argv[1] ?? '') === '--probe') {
         'SCRIPT_NAME' => '/naplab/' . $file,
         'REQUEST_URI' => '/naplab/' . $file, 'SERVER_NAME' => 'localhost',
         'HTTP_HOST' => 'localhost', 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $run]);
-    $_GET = $isPage ? ['lab' => 'cd4'] : []; // compare.php ต้องระบุแล็บ หน้าอื่นไม่ใช้ค่านี้
     $_POST = $isPage ? [] : ['_csrf_token' => $run, 'hn' => $run, 'nap_number' => $run, 'patient_id' => $run,
         'request_date' => '24430101', 'date_from' => '1900-01-01', 'date_to' => '1900-01-01',
         'start_date' => '1900-01-01', 'end_date' => '1900-01-01', 'lab_type' => 'hiv'];
