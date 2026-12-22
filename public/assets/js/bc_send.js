@@ -20,10 +20,10 @@ document.addEventListener('DOMContentLoaded', function () {
         chol: 'item_102', cholesterol: 'item_102', fbs: 'item_600', tg: 'item_103', triglyceride: 'item_103',
         sgptalt: 'item_100', sgpt: 'item_100', alt: 'item_100'
     };
-    // คอลัมน์ที่ใบขอ ถ้าใบไม่บอกรายการหรืออ่านชื่อไม่ออกเลย ถือว่าขอทั้ง 7 รายการ
+    // คอลัมน์ที่จะส่ง: รายการที่ใบขอ + Hb เสมอ (ใบ NAP ไม่เคยขอ Hb แต่ NAPPLUS รับ) ถ้าใบไม่บอกรายการหรืออ่านชื่อไม่ออกเลย ถือว่าขอทั้ง 7 รายการ
     function requestedBcKeys(items) {
         const keys = napItemKeys((Array.isArray(items) ? items : []).map(i => i?.LAB_ITEM));
-        return keys.size ? keys : null;
+        return keys.size ? keys.add('item_3') : null;
     }
     // ชื่อรายการจาก NAP (เช่น "Cr.", "sGPT(ALT)") → ชุดคีย์คอลัมน์
     function napItemKeys(names) {
