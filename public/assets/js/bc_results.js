@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${escapeHtml(item.REQUEST_DATE)}</td>
             <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
             <td>${item.count < 7 ? `<span class="text-orange">${item.count}/7</span>` : '7/7'}</td>
-            <td>${item.notDetected ? `<span class="badge bg-danger-lt">ตรวจไม่ได้ ${item.notDetected} รายการ</span>` : '<span class="badge bg-success-lt">ตรวจได้</span>'}</td>
+            <td>${bcDetectedBadge(item.notDetected)}</td>
             <td>${escapeHtml([...item.remarks].join(', ') || '-')}</td>
             <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
         </tr>`).join('');

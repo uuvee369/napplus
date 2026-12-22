@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return true;
         });
 
-        let rows = filtered.map(item => {
+        let rows = filtered.map((item, i) => {
             let actionHtml = '';
             const missing = missingKeys(item);
             if (missing.length) {
@@ -165,12 +165,19 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${bcCell('fbs', item.item_600)}</td>
                 <td>${bcCell('tg', item.item_103)}</td>
                 <td>${bcCell('sgtp', item.item_100)}</td>
-                <td>${actionHtml}${approvalBadge(item)}${dateMismatchBadge(item)}</td>
+                <td>${actionHtml}${dateMismatchBadge(item)}</td>
+                <td>${approvalBadge(item) || (item.REQUEST_APPROVED_STATUS === '2' ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
-                <td>${escapeHtml(item.order_date ? formatThaiDate(item.order_date) : '-')}</td>
-                <td>${escapeHtml(item.report_date ? formatThaiDate(item.report_date) : '-')}</td>
+                <td>${escapeHtml(item.napDate ? formatThaiDate(napToIso(item.napDate)) : '-')}</td>
+                <td>${item.napResults.length ? bcDetectedBadge(item.napResults.filter(r => r.IS_DETECTED && r.IS_DETECTED !== 'ตรวจได้').length) : '-'}</td>
+                <td>${escapeHtml(item.napRemarks || '-')}</td>
                 <td>${patientIdHtml(item.PATIENT_ID)}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
+                <td>${escapeHtml(item.HCODE_REQUEST || '-')}</td>
+                <td>${escapeHtml(item.HCODE_LAB || '-')}</td>
+                <td>${escapeHtml(item.order_date ? formatThaiDate(item.order_date) : '-')}</td>
+                <td>${escapeHtml(item.report_date ? formatThaiDate(item.report_date) : '-')}</td>
+                <td>${i + 1}</td>
             </tr>`;
         });
 
@@ -221,14 +228,20 @@ document.addEventListener('DOMContentLoaded', function () {
                         // api/bc_requests.php ส่งผลใน HOSxP ของแต่ละใบมาใน HIS_LAB_ORDERS แล้ว
                         currentBcData = data.LAB_REQUEST.map(function(result) {
                             const labData = Array.isArray(result.HIS_LAB_ORDERS) ? result.HIS_LAB_ORDERS : [];
+                            const napResults = Array.isArray(result.NAP_RESULTS) ? result.NAP_RESULTS : [];
                             const itemRecord = {
                                 PATIENT_ID: result.PATIENT_ID,
                                 LAB_REQUEST_ID: result.LAB_REQUEST_ID,
                                 REQUEST_DATE: result.REQUEST_DATE,
                                 raw_status: result.LAB_STATUS,
                                 PATIENT_RIGHT: result.PATIENT_RIGHT ?? '',
-                                REQUEST_APPROVED_STATUS: result.REQUEST_APPROVED_STATUS ?? '',
+                                REQUEST_APPROVED_STATUS: String(result.REQUEST_APPROVED_STATUS ?? ''),
                                 REQUEST_APPROVED_REMARK: result.REQUEST_APPROVED_REMARK ?? '',
+                                HCODE_REQUEST: result.HCODE_REQUEST ?? '',
+                                HCODE_LAB: result.HCODE_LAB ?? '',
+                                napResults,
+                                napDate: napResults[0]?.RESULT_DATE ?? '',
+                                napRemarks: [...new Set(napResults.map(r => String(r.REMARK_NODETECTED ?? '').trim()).filter(v => v && v !== '-'))].join(', '),
                                 HN: result.HN || labData[0]?.hn || '',
                                 order_date: labData[0]?.order_date || '',
                                 raw_order_date: labData[0]?.order_date || '',
@@ -240,7 +253,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 item_600: 'N/A',
                                 item_103: 'N/A',
                                 item_100: 'N/A',
-                                napKeys: Array.isArray(result.NAP_RESULT_ITEMS) ? napItemKeys(result.NAP_RESULT_ITEMS) : null,
+                                napKeys: napResults.length ? napItemKeys(napResults.map(r => r.LAB_ITEM)) : null,
                                 nearestDate: result.HIS_NEAREST_DATE || ''
                             };
                             // รายการที่ใบไม่ได้ขอเป็น null: ไม่แสดงค่าและไม่ส่ง

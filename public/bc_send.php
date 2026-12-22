@@ -41,15 +41,22 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col">TG</th>
           <th scope="col">SGPT (ALT)</th>
           <th scope="col">สถานะ <span class="form-help ms-1" tabindex="0" role="button" aria-label="สถานะคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="สถานะใบส่งตรวจใน NAPPLUS: ส่งแล้ว = ตรวจ, ยังไม่ส่ง = รอตรวจ, ยกเลิก = ไม่ตรวจ">?</span></th>
+          <th scope="col">สถานะการอนุมัติ</th>
           <th scope="col">วันที่ส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ในใบส่งตรวจของ NAPPLUS">?</span></th>
+          <th scope="col">วันที่ตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ตรวจที่บันทึกใน NAPPLUS ขึ้นหลังส่งผลแล้ว">?</span></th>
+          <th scope="col">ผลการพิจารณา <span class="form-help ms-1" tabindex="0" role="button" aria-label="ผลการพิจารณาคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ตรวจได้ หรือตรวจไม่ได้ ขึ้นหลังส่งผลแล้ว">?</span></th>
+          <th scope="col">สาเหตุที่ตรวจไม่ได้ <span class="form-help ms-1" tabindex="0" role="button" aria-label="สาเหตุที่ตรวจไม่ได้คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เหตุผลที่แล็บบันทึกไว้เมื่อตรวจไม่ได้ เช่น ตัวอย่างไม่เพียงพอ">?</span></th>
+          <th scope="col">เลขทะเบียนผู้ป่วย <span class="form-help ms-1" tabindex="0" role="button" aria-label="เลขทะเบียนผู้ป่วยคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลข NAP ID ของผู้ป่วย">?</span></th>
+          <th scope="col">สิทธิการรักษาพยาบาล</th>
+          <th scope="col">รหัสหน่วยบริการที่ส่งตรวจ</th>
+          <th scope="col">รหัสหน่วยบริการที่ตรวจ</th>
           <th scope="col">วันที่สั่ง Lab <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่สั่ง Lab คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่สั่ง Lab ใน HOSxP">?</span></th>
           <th scope="col">วันที่รายงาน <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่รายงานคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่รายงานผล Lab ใน HOSxP">?</span></th>
-          <th scope="col">NAP ID <span class="form-help ms-1" tabindex="0" role="button" aria-label="NAP ID คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขทะเบียนผู้ป่วย NAPPLUS">?</span></th>
-          <th scope="col">สิทธิการรักษาพยาบาล</th>
+          <th scope="col">ลำดับที่</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="15" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="22" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
       </tbody>
     </table>
   </div>

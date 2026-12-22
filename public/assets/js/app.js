@@ -594,6 +594,13 @@ function dateFlagBadge(flag) {
     return '';
 }
 
+// ผลการพิจารณาของใบ BC: notDetected = จำนวนรายการที่ตรวจไม่ได้
+function bcDetectedBadge(notDetected) {
+    return notDetected
+        ? `<span class="badge bg-danger-lt">ตรวจไม่ได้ ${notDetected} รายการ</span>`
+        : '<span class="badge bg-success-lt">ตรวจได้</span>';
+}
+
 /** badge "ไม่อนุมัติ" พร้อมเหตุผลใน tooltip (คืนค่าว่างถ้าอนุมัติ/ไม่ระบุ) */
 function approvalBadge(item) {
     if (isWaitingApproval(item)) {

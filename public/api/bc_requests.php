@@ -118,7 +118,7 @@ if ($stmt) {
     }
 }
 
-// ใบที่ส่งแล้ว: รายการที่ NAPPLUS มีผลอยู่ (NAP_RESULT_ITEMS) ให้หน้าเว็บหารายการที่ HOSxP มีผลแต่ยังไม่ได้ส่ง (ส่งเพิ่มได้ สปสช. ยืนยัน)
+// ใบที่ส่งแล้ว: ผลที่ NAPPLUS มีอยู่ทีละรายการ (NAP_RESULTS) ให้หน้าเว็บแสดงวันที่ตรวจ ผลการพิจารณา สาเหตุ และหารายการที่ HOSxP มีผลแต่ยังไม่ได้ส่ง (ส่งเพิ่มได้ สปสช. ยืนยัน)
 // RESULT_DATE ที่ส่งคือวันที่สั่ง Lab ใน HOSxP (ห่างวันส่งตรวจได้ ±7 วัน) ค้นเผื่อต้นช่วง 7 วัน และท้าย 30 วันสำหรับผลที่โปรแกรมอื่นลงวันตรวจจริง
 // ดึงไม่ได้ ใบนั้นไม่มีคีย์นี้ หน้าเว็บจะไม่แสดงปุ่มส่งเพิ่ม
 if (array_any($requests, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
@@ -131,14 +131,14 @@ if (array_any($requests, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ'))
             'RESULT_DATE_TO'   => NapDate::toNap(date('Y-m-d', strtotime($endDate . ' +30 days'))),
             'LAB_STATUS'       => '1',
         ]);
-        $napItems = [];
+        $napResults = [];
         foreach ($results['LAB_RESULT'] ?? [] as $row) {
-            $napItems[(string)($row['LAB_REQUEST_ID'] ?? '')][] = (string)($row['LAB_ITEM'] ?? '');
+            $napResults[(string)($row['LAB_REQUEST_ID'] ?? '')][] = $row;
         }
         foreach ($requests as &$request) {
             $id = (string)($request['LAB_REQUEST_ID'] ?? '');
-            if (($request['LAB_STATUS'] ?? '') === 'ตรวจ' && isset($napItems[$id])) {
-                $request['NAP_RESULT_ITEMS'] = $napItems[$id];
+            if (($request['LAB_STATUS'] ?? '') === 'ตรวจ' && isset($napResults[$id])) {
+                $request['NAP_RESULTS'] = $napResults[$id];
             }
         }
         unset($request);
