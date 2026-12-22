@@ -13,6 +13,7 @@ use NapLab\LabValue;
 use NapLab\LabValueError;
 use NapLab\NapApi;
 use NapLab\NapApiError;
+use NapLab\NapDate;
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -45,6 +46,10 @@ if ($hcodeLab === '') {
 }
 if ($labRequestId === '' || $requestDate === '') {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, 'Missing required fields (LAB_REQUEST_ID/REQUEST_DATE)');
+}
+// NAPPLUS รับวันที่ผิดปีโดยไม่เตือน (เคยมีผลค้างเป็นปี 2784)
+if (!NapDate::canSend($requestDate)) {
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, 'วันที่ตรวจไม่ถูกต้อง ยังไม่ได้ส่งผล กรุณาตรวจวันที่ของใบนี้');
 }
 
 // ตรวจค่าผลตามคู่มือก่อนส่ง: HIV/PCR = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ

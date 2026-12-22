@@ -32,4 +32,11 @@ final class NapDate
         }
         return sprintf('%04d-%02d-%02d', $year, $month, $day);
     }
+
+    // วันที่ตรวจที่ส่งเข้า NAPPLUS ได้: ไม่ใช่อนาคต ไม่เก่าเกิน 3 ปี (เผื่อ 1 วัน เพราะเซิร์ฟเวอร์อาจตั้งเวลา UTC)
+    public static function canSend(string $napDate, string $today = 'today'): bool
+    {
+        $iso = self::toIso($napDate);
+        return $iso >= date('Y-m-d', strtotime("$today -3 years")) && $iso <= date('Y-m-d', strtotime("$today +1 day"));
+    }
 }
