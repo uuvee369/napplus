@@ -43,21 +43,19 @@ if (empty($start_date) || empty($end_date)) {
     exit;
 }
 
-// สถิติการส่งผลนับเฉพาะงานที่ รพ. ส่งผลออก (Anti-HIV, PCR, BC)
-[$hiv_codes, $pcr_codes, $bc_codes] = array_map(
+// สถิติการส่งผลนับเฉพาะงานที่ รพ. ส่งผลออก (Anti-HIV, BC)
+[$hiv_codes, $bc_codes] = array_map(
     static fn(string $group): array => array_values(array_filter(array_map(intval(...), config_lab_codes($group)))),
-    ['hiv', 'pcr', 'bc']
+    ['hiv', 'bc']
 );
 
 $hiv_map = array_fill_keys($hiv_codes, true);
-$pcr_map = array_fill_keys($pcr_codes, true);
 $bc_map  = array_fill_keys($bc_codes, true);
 
 $target_codes = match (strtolower($lab_type)) {
     'hiv'   => $hiv_codes,
-    'pcr'   => $pcr_codes,
     'bc'    => $bc_codes,
-    default => array_merge($hiv_codes, $pcr_codes, $bc_codes) |> array_unique(...) |> array_values(...),
+    default => array_merge($hiv_codes, $bc_codes) |> array_unique(...) |> array_values(...),
 };
 
 if (empty($target_codes)) {
@@ -129,17 +127,16 @@ try {
     $stmt->execute($queryParams);
     $rows = $stmt->fetchAll();
 
-    // ส่งแล้วหรือยัง ถาม NAPPLUS ทีละประเภท (CID เดียวกันอาจส่ง Anti-HIV แล้วแต่ PCR ยังไม่ส่ง) ดู app/NapSent.php
+    // ส่งแล้วหรือยัง ถาม NAPPLUS ทีละประเภท (CID เดียวกันอาจส่ง Anti-HIV แล้วแต่ BC ยังไม่ส่ง) ดู app/NapSent.php
     $nap_types_to_check = match (strtolower($lab_type)) {
         'hiv'   => ['101'],
-        'pcr'   => ['102'],
         'bc'    => ['204'],
-        default => ['101', '102', '204'],
+        default => ['101', '204'],
     };
     $sent = \NapLab\NapSent::fetch($nap_types_to_check, $start_date, $end_date);
 
-    // แถวในตารางสรุปการส่งผล: all = Anti-HIV + PCR + BC
-    $summary = array_fill_keys(['all', 'hiv', 'pcr', 'bc'], ['total' => 0, 'sent' => 0, 'pending' => 0, 'rate' => 0.0]);
+    // แถวในตารางสรุปการส่งผล: all = Anti-HIV + BC
+    $summary = array_fill_keys(['all', 'hiv', 'bc'], ['total' => 0, 'sent' => 0, 'pending' => 0, 'rate' => 0.0]);
 
     $timeline_map = []; // [date => ['sent' => n, 'pending' => n]]
 
@@ -170,17 +167,15 @@ try {
 
         $cat_labels = [];
         $is_hiv = array_any($row_codes, fn($rc) => !empty($hiv_map[$rc]));
-        $is_pcr = array_any($row_codes, fn($rc) => !empty($pcr_map[$rc]));
         $is_bc  = array_any($row_codes, fn($rc) => !empty($bc_map[$rc]));
 
         if ($is_hiv) $cat_labels[] = 'Anti-HIV';
-        if ($is_pcr) $cat_labels[] = 'PCR';
         if ($is_bc)  $cat_labels[] = 'Blood Chemistry';
 
         $primary_cat = !empty($cat_labels) ? implode(' + ', $cat_labels) : 'Other LAB';
         $cleaned['lab_category'] = $primary_cat;
 
-        $row_types = array_keys(array_filter(['101' => $is_hiv, '102' => $is_pcr, '204' => $is_bc]));
+        $row_types = array_keys(array_filter(['101' => $is_hiv, '204' => $is_bc]));
         $is_sent = \NapLab\NapSent::isSent($sent, $row_types, $cid, $hn, $o_date);
 
         $cleaned['is_api_sent'] = $is_sent ? 1 : 0;
@@ -188,7 +183,7 @@ try {
 
         // สรุปยอด: ใบเดียวที่มีหลายกลุ่มนับในทุกแถวของกลุ่มนั้น แต่นับในแถวรวมครั้งเดียว
         // แถวของกลุ่มดูเฉพาะประเภทนั้น (ส่ง HIV แล้วแต่ BC ยังไม่ส่ง = แถว HIV ส่งแล้ว แถว BC ยังไม่ส่ง) แถวรวมต้องส่งครบทุกประเภท
-        foreach (['all' => null, 'hiv' => 101, 'pcr' => 102, 'bc' => 204] as $group => $type) { // $row_types เป็น int (คีย์ตัวเลขของ array)
+        foreach (['all' => null, 'hiv' => 101, 'bc' => 204] as $group => $type) { // $row_types เป็น int (คีย์ตัวเลขของ array)
             if ($type !== null && !in_array($type, $row_types, true)) continue;
             $group_sent = $type === null ? $is_sent : \NapLab\NapSent::isSent($sent, [$type], $cid, $hn, $o_date);
             $summary[$group]['total']++;
@@ -202,7 +197,6 @@ try {
             if (!isset($lab_items_summary[$rc])) {
                 [$cat, $cat_code, $sort_order] = match (true) {
                     !empty($hiv_map[$rc]) => ['Anti-HIV', 'hiv', 1],
-                    !empty($pcr_map[$rc]) => ['PCR', 'pcr', 2],
                     !empty($bc_map[$rc])  => ['Blood Chemistry', 'bc', 3],
                     default               => ['Other LAB', 'other', 99],
                 };
@@ -264,7 +258,7 @@ try {
         $summary[$group]['rate'] = $s['total'] > 0 ? round($s['sent'] / $s['total'] * 100, 1) : 0.0;
     }
 
-    // กราฟรายวัน: ส่งแล้ว / ยังไม่ส่ง เฉพาะงานที่ รพ. ส่งผลออก (Anti-HIV, PCR, BC) ช่วงไม่เกิน 62 วันแสดงทุกวัน ยาวกว่านั้นแสดงเฉพาะวันที่มีข้อมูล
+    // กราฟรายวัน: ส่งแล้ว / ยังไม่ส่ง เฉพาะงานที่ รพ. ส่งผลออก (Anti-HIV, BC) ช่วงไม่เกิน 62 วันแสดงทุกวัน ยาวกว่านั้นแสดงเฉพาะวันที่มีข้อมูล
     $thaiMonthsShort = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
     $cur_ts = strtotime($start_date);
     $end_ts = strtotime($end_date);
@@ -299,9 +293,9 @@ try {
             'month_label' => $month_label,
             'timeline' => $timeline,
             'categories_bar' => [
-                'categories' => ['Anti-HIV', 'PCR', 'Blood Chemistry'],
-                'sent'       => [$summary['hiv']['sent'], $summary['pcr']['sent'], $summary['bc']['sent']],
-                'pending'    => [$summary['hiv']['pending'], $summary['pcr']['pending'], $summary['bc']['pending']]
+                'categories' => ['Anti-HIV', 'Blood Chemistry'],
+                'sent'       => [$summary['hiv']['sent'], $summary['bc']['sent']],
+                'pending'    => [$summary['hiv']['pending'], $summary['bc']['pending']]
             ]
         ],
         'data' => $cleaned_rows

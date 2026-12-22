@@ -26,7 +26,6 @@ use NapLab\NapApiError;
 
 $start_date = (string)($_POST['start_date'] ?? '');
 $end_date   = (string)($_POST['end_date']   ?? '');
-$lab_type   = (string)($_POST['lab_type']   ?? '101');
 
 if (empty($start_date) || empty($end_date)) {
     echo json_encode(['error' => 'Please provide start_date and end_date'], JSON_UNESCAPED_UNICODE);
@@ -40,7 +39,7 @@ try {
     $data = NapApi::fromConfig(timeout: 60)->getLabRequest([
         'HCODE_REQUEST'     => $hcode,
         'HCODE_LAB'         => $hcode_lab,
-        'LAB_TYPE'          => $lab_type,
+        'LAB_TYPE'          => \NapLab\LabType::AntiHiv->value,
         'PATIENT_ID'        => '',
         'LAB_REQUEST_ID'    => '',
         'REQUEST_DATE_FROM' => $start_date_buddhist,
@@ -52,12 +51,10 @@ try {
     exit;
 }
 
-// ผลใน HOSxP ของใบ PCR (102) อ่านจากรหัส Lab PCR เท่านั้น ไม่ปนกับ Anti-HIV (101) เพราะจับคู่ด้วย CID + วันที่สั่ง
-$isPcr    = \NapLab\LabType::fromApiName($lab_type) === \NapLab\LabType::Pcr;
-$hivCodes = config_lab_codes($isPcr ? 'pcr' : 'hiv');
+$hivCodes = config_lab_codes('hiv');
 
 if (empty($hivCodes)) {
-    echo json_encode(['error' => $isPcr ? 'กรุณาตั้งรหัส Lab PCR ในหน้าตั้งค่า NapLab' : 'กรุณาตั้งรหัส Lab Anti-HIV ในหน้าตั้งค่า NapLab'], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['error' => 'กรุณาตั้งรหัส Lab Anti-HIV ในหน้าตั้งค่า NapLab'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -92,7 +89,7 @@ $napResults = [];
 try {
     $res = NapApi::fromConfig(timeout: 40)->getLabResult([
         'HCODE_LAB'        => $hcode_lab,
-        'LAB_TYPE'         => $lab_type,
+        'LAB_TYPE'         => \NapLab\LabType::AntiHiv->value,
         'LAB_REQUEST_ID'   => '',
         'RESULT_DATE_FROM' => \NapLab\NapDate::toNap(date('Y-m-d', strtotime($start_date . ' -7 days'))),
         'RESULT_DATE_TO'   => \NapLab\NapDate::toNap(date('Y-m-d', strtotime($end_date . ' +30 days'))),

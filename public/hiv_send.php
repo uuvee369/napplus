@@ -1,6 +1,6 @@
 <?php
 require_once dirname(__DIR__) . '/includes/auth_guard.php';
-$pageTitle = 'ส่งผล HIV/PCR เข้า NAPPLUS';
+$pageTitle = 'ส่งผล Anti-HIV เข้า NAPPLUS';
 $pageScripts = ['assets/js/hiv_send.js'];
 require dirname(__DIR__) . '/app/views/layout_top.php';
 ?>
@@ -8,13 +8,6 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   <div class="card-body">
     <div class="row g-2 align-items-end">
       <?php require dirname(__DIR__) . '/app/views/date_range.php'; ?>
-      <div class="col-12 col-sm-6 col-xl-2">
-        <label for="lab_type" class="form-label">ประเภทแล็บ</label>
-        <select id="lab_type" class="form-select">
-        <option value="101">Anti-HIV</option>
-        <option value="102">PCR</option>
-        </select>
-      </div>
       <div class="col-auto"><button type="button" id="searchBtn" class="btn btn-primary"><span>ค้นหา</span></button></div>
     </div>
   </div>

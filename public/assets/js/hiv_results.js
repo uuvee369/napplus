@@ -1,4 +1,4 @@
-// ผล HIV/PCR ใน NAPPLUS (api/results.php)
+// ผล Anti-HIV ใน NAPPLUS (api/results.php)
 document.addEventListener('DOMContentLoaded', function () {
     initDateRange();
 
@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // การตรวจ (IS_DETECTED): NAP ตอบเป็นคำไทย บางระบบเป็นรหัส 1/2/3 ตามคู่มือ
     function detectedBadge(value) {
-        const v = { '1': 'ตรวจได้', '2': 'ตรวจไม่ได้', '3': 'Unamplifiable' }[value] || value;
+        const v = { '1': 'ตรวจได้', '2': 'ตรวจไม่ได้' }[value] || value;
         if (!v || v === '-') return '-';
         return `<span class="badge ${v === 'ตรวจได้' ? 'bg-success-lt' : 'bg-danger-lt'}">${escapeHtml(v)}</span>`;
     }
@@ -70,16 +70,15 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('searchBtn').addEventListener('click', function () {
         const startDate = document.getElementById('start_date').value;
         const endDate = document.getElementById('end_date').value;
-        const labType = document.getElementById('lab_type').value;
 
         if(!startDate || !endDate) {
             uiAlert('คำเตือน', 'กรุณาเลือกช่วงวันที่ให้ครบถ้วน', 'warning');
             return;
         }
 
-        showSearchProgress('กำลังค้นหาผลตรวจ HIV / PCR...');
+        showSearchProgress('กำลังค้นหาผลตรวจ Anti-HIV...');
 
-        postJson('api/results.php', { start_date: startDate, end_date: endDate, lab_type: labType }).then(function (data) {
+        postJson('api/results.php', { start_date: startDate, end_date: endDate, lab_type: '101' }).then(function (data) {
                 if (data.RESULT === "1" && Array.isArray(data.LAB_RESULT)) {
                     currentHivResultData = data.LAB_RESULT.map(item => {
                         let resValue = '-';

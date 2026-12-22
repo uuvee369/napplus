@@ -44,8 +44,8 @@ if (empty($start_date) || empty($end_date)) {
 
 // ค้นได้เฉพาะรหัสที่ตั้งไว้ ไม่รับรหัสจากหน้าเว็บ (ไม่งั้นผู้ใช้ทุกคนดึงผลแล็บรหัสใดก็ได้)
 $lab_codes = match (strtolower($lab_type)) {
-    'pcr', 'bc' => config_lab_codes(strtolower($lab_type)),
-    'all' => array_merge(...array_map(config_lab_codes(...), ['hiv', 'pcr', 'bc'])),
+    'bc' => config_lab_codes('bc'),
+    'all' => array_merge(config_lab_codes('hiv'), config_lab_codes('bc')),
     default => config_lab_codes('hiv'), // 'hiv' และค่าอื่น
 };
 

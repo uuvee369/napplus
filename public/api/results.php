@@ -28,7 +28,7 @@ $labType   = LabType::tryFrom(trim((string)($_POST['lab_type'] ?? '')));
 if ($startDate === '' || $endDate === '') {
     results_error(400, 'กรุณาระบุช่วงวันที่');
 }
-if (!in_array($labType, [LabType::AntiHiv, LabType::Pcr, LabType::BloodChemistry], true)) {
+if (!in_array($labType, [LabType::AntiHiv, LabType::BloodChemistry], true)) {
     results_error(400, 'ประเภทแล็บไม่ถูกต้อง');
 }
 
@@ -50,7 +50,7 @@ try {
 }
 
 // ผลไม่มี PATIENT_ID จึงหาจากใบส่งตรวจ (get_lab_request) แล้วหา HN
-// HIV/PCR: PATIENT_ID = CID หา HN จาก patient ใน HOSxP, BC: PATIENT_ID = NAP ID หา HN ด้วย NapHnMap (ใบ BC ค้นด้วย HCODE_REQUEST อย่างเดียว)
+// Anti-HIV: PATIENT_ID = CID หา HN จาก patient ใน HOSxP, BC: PATIENT_ID = NAP ID หา HN ด้วย NapHnMap (ใบ BC ค้นด้วย HCODE_REQUEST อย่างเดียว)
 // ใบส่งตรวจค้นย้อนจากวันแรก 1 ปี ใบที่เก่ากว่านั้นหรือหาไม่ได้แสดงเป็นว่าง (ไม่ทำให้หน้าใช้ไม่ได้)
 $isBc = $labType === LabType::BloodChemistry;
 $results = $data['LAB_RESULT'] ?? null;

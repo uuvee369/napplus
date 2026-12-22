@@ -82,11 +82,10 @@ function config_get_list(string $path, array $default = []): array {
     return $list |> array_unique(...) |> array_values(...);
 }
 
-/** รหัสรายการแล็บใน HOSxP ของกลุ่ม hiv | pcr | bc จากหน้าตั้งค่าเท่านั้น (ยังไม่ได้ตั้ง = []) */
+/** รหัสรายการแล็บใน HOSxP ของกลุ่ม hiv | bc จากหน้าตั้งค่าเท่านั้น (ยังไม่ได้ตั้ง = []) */
 function config_lab_codes(string $group): array {
     $keys = [
         'hiv' => ['lab.hiv_codes'],
-        'pcr' => ['lab.pcr_codes'],
         'bc'  => ['bc.code_wbc', 'bc.code_hb', 'bc.code_cr', 'bc.code_chol', 'bc.code_fbs', 'bc.code_tg', 'bc.code_sgpt_alt'],
     ][$group] ?? [];
     $codes = [];

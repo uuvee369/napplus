@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     let rawDataList = [];
     let rawLabItemsSummary = [];
-    let activeFilter = 'all-total'; // <all|hiv|pcr|bc>-<total|sent|pending> หรือ item-<รหัสแล็บ>
+    let activeFilter = 'all-total'; // <all|hiv|bc>-<total|sent|pending> หรือ item-<รหัสแล็บ>
 
     let chartTimelineInstance = null;
     let chartCategoryBarInstance = null;
@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function updateSummaryCards(s) {
         if (!s) return;
-        for (const key of ['all', 'hiv', 'pcr', 'bc']) {
+        for (const key of ['all', 'hiv', 'bc']) {
             for (const status of ['total', 'sent', 'pending']) countTo(`stat-${key}-${status}`, s[key][status]);
             countTo(`stat-${key}-rate`, s[key].rate, { decimalPlaces: 1, suffix: '%' });
             const bar = document.getElementById(`stat-${key}-bar`);
@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ตัวกรองจากตารางสรุป: <กลุ่ม>-<total|sent|pending> หรือ item-<รหัสแล็บ>
-    const GROUP_LABELS = { all: 'Anti-HIV, PCR และ BC', hiv: 'Anti-HIV', pcr: 'PCR', bc: 'Blood Chemistry' };
+    const GROUP_LABELS = { all: 'Anti-HIV และ BC', hiv: 'Anti-HIV', bc: 'Blood Chemistry' };
     const STATUS_LABELS = { total: 'ทั้งหมด', sent: 'ส่งแล้ว', pending: 'ยังไม่ส่ง' };
     function filterRows(filterKey) {
         if (filterKey.startsWith('item-')) {
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ];
 
         document.getElementById('timelineChartTitle').textContent = cd.month_label ? `การส่งผลรายวัน ประจำเดือน ${cd.month_label}` : 'การส่งผลรายวัน';
-        document.getElementById('timelineChartSubtitle').textContent = thaiLabels.length ? `Anti-HIV, PCR และ Blood Chemistry (${thaiLabels[0]} ถึง ${thaiLabels[thaiLabels.length - 1]})` : '';
+        document.getElementById('timelineChartSubtitle').textContent = thaiLabels.length ? `Anti-HIV และ Blood Chemistry (${thaiLabels[0]} ถึง ${thaiLabels[thaiLabels.length - 1]})` : '';
 
         chartTimelineInstance = drawChart(chartTimelineInstance, '#chartTimeline', {
             series: sentSeries(cd.timeline),
@@ -207,7 +207,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             let catBadge = '';
             if (item.category_code === 'hiv') catBadge = '<span class="badge bg-danger-lt"><i class="ti ti-medical-cross fs-5" aria-hidden="true"></i> Anti-HIV</span>';
-            else if (item.category_code === 'pcr') catBadge = '<span class="badge bg-purple-lt"><i class="ti ti-dna fs-5" aria-hidden="true"></i> PCR</span>';
             else if (item.category_code === 'bc') catBadge = '<span class="badge bg-warning-lt"><i class="ti ti-droplet fs-5" aria-hidden="true"></i> Blood Chem</span>';
             else catBadge = '<span class="badge bg-secondary-lt"><i class="ti ti-file fs-5" aria-hidden="true"></i> อื่นๆ</span>';
 
@@ -357,7 +356,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
             let catBadge = `<span class="badge bg-secondary-lt">${escapeHtml(row.lab_category || '-')}</span>`;
             if ((row.lab_category || '').includes('Anti-HIV')) catBadge = `<span class="badge bg-danger-lt"><i class="ti ti-medical-cross fs-5" aria-hidden="true"></i> Anti-HIV</span>`;
-            else if ((row.lab_category || '').includes('PCR')) catBadge = `<span class="badge bg-purple-lt"><i class="ti ti-dna fs-5" aria-hidden="true"></i> PCR</span>`;
             else if ((row.lab_category || '').includes('Blood Chem')) catBadge = `<span class="badge bg-warning-lt"><i class="ti ti-droplet fs-5" aria-hidden="true"></i> Blood Chem</span>`;
 
             let resTextBadge = '<span class="text-secondary">-</span>';

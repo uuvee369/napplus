@@ -22,11 +22,6 @@ function settings_save(PDO $db, array $post): void
             $settings[$section][$key] = $value;
         }
     }
-    // ห้ามใช้รหัสซ้ำกัน ไม่งั้นส่งผลผิดประเภท
-    if ($settings['lab']['hiv_codes'] !== '' && $settings['lab']['pcr_codes'] !== ''
-        && array_intersect(explode(',', $settings['lab']['hiv_codes']), explode(',', $settings['lab']['pcr_codes']))) {
-        throw new RuntimeException('รหัสแล็บ HIV/PCR ซ้ำกันระหว่างสองช่อง');
-    }
     // ว่างได้: ใช้รหัสจาก HOSxP (config_hcode)
     $hcode = $settings['napplus']['hcode'];
     if ($hcode !== '' && !preg_match('/^\d{5}$/D', $hcode)) throw new RuntimeException('HCODE ต้องเป็นตัวเลข 5 หลัก');

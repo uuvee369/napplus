@@ -106,7 +106,7 @@ if ($his) {
 // ช่องรหัสแล็บ: [section, key, ชื่อที่แสดง] ทุกช่องเลือกได้หลายรหัส
 $_labFields = [
     'tab-lab' => [
-        'รหัส Lab HIV' => [['lab', 'hiv_codes', 'Anti-HIV'], ['lab', 'pcr_codes', 'PCR for HIV']],
+        'รหัส Lab HIV' => [['lab', 'hiv_codes', 'Anti-HIV']],
     ],
     'tab-bc' => [
         'รหัส Lab Blood Chemistry' => [

@@ -7,13 +7,12 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
 // งานค้างของเดือนนี้: ใบสั่งใน HOSxP ที่ยังไม่ได้ส่งผลเข้า NAPPLUS (ตัวเลขโหลดจาก api/stats.php หลังเปิดหน้า)
 $_pending = [
     ['hiv', 'hiv_send.php', 'medical-cross', 'bg-danger', 'Anti-HIV'],
-    ['pcr', 'hiv_send.php', 'dna', 'bg-purple', 'PCR for HIV'],
     ['bc', 'bc_send.php', 'test-pipe', 'bg-warning', 'เคมีเลือด (BC)'],
 ];
 ?>
 <div class="row row-cards" id="pendingCards" data-start="<?= date('Y-m-01') ?>" data-end="<?= date('Y-m-d') ?>">
   <?php foreach ($_pending as [$key, $href, $icon, $color, $label]): ?>
-    <div class="col-sm-6 col-lg-4">
+    <div class="col-sm-6">
       <a class="card card-sm card-link" href="<?= $href ?>">
         <div class="card-body">
           <div class="row align-items-center">

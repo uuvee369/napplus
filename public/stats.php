@@ -17,7 +17,6 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         <select id="selectLabType" class="form-select">
         <option value="all" selected>ทุกประเภท</option>
         <option value="hiv">Anti-HIV</option>
-        <option value="pcr">PCR</option>
         <option value="bc">เคมีเลือด (BC)</option>
         </select>
       </div>
@@ -31,7 +30,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     <table class="table card-table table-vcenter">
       <thead><tr><th scope="col">กลุ่ม</th><th scope="col">ทั้งหมด</th><th scope="col">ส่งแล้ว</th><th scope="col">ยังไม่ส่ง</th><th scope="col" class="w-25">อัตราส่ง</th></tr></thead>
       <tbody>
-        <?php foreach (['all' => 'รวม', 'hiv' => 'Anti-HIV', 'pcr' => 'PCR', 'bc' => 'BC'] as $key => $label): ?>
+        <?php foreach (['all' => 'รวม', 'hiv' => 'Anti-HIV', 'bc' => 'BC'] as $key => $label): ?>
           <tr>
             <th scope="row"><?= $label ?></th>
             <?php foreach (['total' => 'ทั้งหมด', 'sent' => 'ส่งแล้ว', 'pending' => 'ยังไม่ส่ง'] as $status => $statusLabel): ?>

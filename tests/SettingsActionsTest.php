@@ -47,7 +47,6 @@ checkError('HCODE ไม่ใช่ 5 หลัก', fn() => settings_save($db,
 try { settings_save($db, $with('napplus', 'hcode', '')); $hcodeError = ''; } catch (RuntimeException $e) { $hcodeError = $e->getMessage(); }
 check('HCODE ว่างได้ (ใช้รหัสจาก HOSxP)', str_contains($hcodeError, 'HCODE'), false);
 checkError('รหัสแล็บมีตัวอักษร', fn() => settings_save($db, $with('bc', 'code_wbc', '4,a')), 'ตัวเลข');
-checkError('รหัส Anti-HIV กับ PCR ซ้ำกัน', fn() => settings_save($db, array_replace_recursive($valid, ['lab' => ['hiv_codes' => '2151,2000', 'pcr_codes' => '262,2151']])), 'HIV/PCR ซ้ำ');
 
 // ── ผู้บันทึกเป็นบัญชีผู้ดูแลของ NapLab: ไม่ถูกใส่ในรายชื่อสิทธิ์ และชื่อนั้นถูกตัดออกถ้าส่งมา ──
 $db->exec('CREATE TABLE naplab_admins (username TEXT PRIMARY KEY, password_hash TEXT)');

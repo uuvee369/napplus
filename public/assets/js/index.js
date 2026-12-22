@@ -10,11 +10,11 @@
     try {
         const res = await postJson('api/stats.php', { start_date: box.dataset.start, end_date: box.dataset.end, lab_type: 'all' });
         if (!res.success) throw new Error(res.error || '');
-        for (const key of ['hiv', 'pcr', 'bc']) {
+        for (const key of ['hiv', 'bc']) {
             const s = res.summary[key];
             show(key, s.pending.toLocaleString() + ' รายการ', `เดือนนี้ส่งแล้ว ${s.sent.toLocaleString()} จาก ${s.total.toLocaleString()} รายการ`);
         }
     } catch (e) {
-        for (const key of ['hiv', 'pcr', 'bc']) show(key, '-', e.message || 'โหลดตัวเลขไม่ได้ ลองเปิดหน้าใหม่อีกครั้ง');
+        for (const key of ['hiv', 'bc']) show(key, '-', e.message || 'โหลดตัวเลขไม่ได้ ลองเปิดหน้าใหม่อีกครั้ง');
     }
 })();

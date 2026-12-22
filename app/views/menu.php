@@ -2,11 +2,11 @@
 $_currentPage = basename($_SERVER['PHP_SELF'] ?? '');
 $menuGroups = [
     'ส่งผลเข้า NAPPLUS' => [
-        ['hiv_send.php', 'medical-cross', 'ส่งผล HIV/PCR'],
+        ['hiv_send.php', 'medical-cross', 'ส่งผล Anti-HIV'],
         ['bc_send.php', 'test-pipe', 'ส่งผล Blood Chemistry'],
     ],
     'ผลที่ลงแล้วใน NAPPLUS' => [
-        ['hiv_results.php', 'search', 'HIV/PCR'],
+        ['hiv_results.php', 'search', 'Anti-HIV'],
         ['bc_results.php', 'flask', 'Blood Chemistry'],
     ],
     'ภาพรวมและรายงาน' => [

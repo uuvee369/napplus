@@ -1,4 +1,4 @@
-// ส่งผล HIV/PCR: ใบ NAPPLUS + ผล HOSxP (api/hiv_requests.php) ส่งผ่าน api/send_result.php
+// ส่งผล Anti-HIV: ใบ NAPPLUS + ผล HOSxP (api/hiv_requests.php) ส่งผ่าน api/send_result.php
 document.addEventListener('DOMContentLoaded', function () {
 
     initDateRange();
@@ -111,12 +111,11 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('searchBtn').addEventListener('click', function () {
         let startDate = document.getElementById('start_date').value;
         let endDate = document.getElementById('end_date').value;
-        let labType = document.getElementById('lab_type').value;
 
-        if(startDate && endDate && labType) {
+        if(startDate && endDate) {
             showSearchProgress('กำลังค้นหาคำสั่งตรวจ HIV...');
 
-            postJson('api/hiv_requests.php', { start_date: startDate, end_date: endDate, lab_type: labType }).then(function (data) {
+            postJson('api/hiv_requests.php', { start_date: startDate, end_date: endDate }).then(function (data) {
                     if (data && Array.isArray(data)) {
                         currentHivData = data;
                         activeResultFilter = 'all';

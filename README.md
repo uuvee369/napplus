@@ -2,7 +2,7 @@
 
 เว็บสำหรับห้องแล็บของโรงพยาบาล ใช้ส่งผลตรวจจาก HOSxP เข้าระบบ NAPPLUS LAB API ของ สปสช. ชื่อที่แสดงบนหน้าเว็บคือ **NAPPLUS LAB API**
 
-- **โรงพยาบาลเป็นผู้ตรวจ:** HIV/PCR และเคมีเลือด (BC) NapLab อ่านผลจาก HOSxP แล้วส่งเข้า NAPPLUS
+- **โรงพยาบาลเป็นผู้ตรวจ:** Anti-HIV และเคมีเลือด (BC) NapLab อ่านผลจาก HOSxP แล้วส่งเข้า NAPPLUS
 
 NapLab อ่าน HOSxP อย่างเดียว ไม่เขียนข้อมูลใด ๆ ลง HOSxP
 
@@ -10,9 +10,9 @@ NapLab อ่าน HOSxP อย่างเดียว ไม่เขีย�
 
 | กลุ่ม | เมนู | ไฟล์ใน `public/` | ใช้ทำอะไร |
 |---|---|---|---|
-| ส่งผลเข้า NAPPLUS | ส่งผล HIV/PCR | `hiv_send.php` | ดึงใบส่งตรวจจาก NAPPLUS จับคู่กับผลใน HOSxP (เลขบัตรประชาชน + วันที่) แล้วส่งทีละใบหรือส่งทั้งหมด |
+| ส่งผลเข้า NAPPLUS | ส่งผล Anti-HIV | `hiv_send.php` | ดึงใบส่งตรวจจาก NAPPLUS จับคู่กับผลใน HOSxP (เลขบัตรประชาชน + วันที่) แล้วส่งทีละใบหรือส่งทั้งหมด |
 | | ส่งผล Blood Chemistry | `bc_send.php` | เหมือนกันสำหรับ BC (WBC, Hb, Cr, Chol, FBS, TG, SGPT) จับคู่ด้วยเลข NAP → HN |
-| ผลที่ลงแล้วใน NAPPLUS | HIV/PCR, Blood Chemistry | `hiv_results.php`, `bc_results.php` | ผลที่ส่งเข้า NAPPLUS แล้ว |
+| ผลที่ลงแล้วใน NAPPLUS | Anti-HIV, Blood Chemistry | `hiv_results.php`, `bc_results.php` | ผลที่ส่งเข้า NAPPLUS แล้ว |
 | ภาพรวมและรายงาน | ภาพรวม, ยอดใบสั่งแล็บใน HOSxP, สถิติการส่งผล | `index.php`, `hosxp_orders.php`, `stats.php` | สรุปยอดและสถิติ |
 | สำหรับผู้ดูแลระบบ | ตั้งค่าระบบ, ประวัติการใช้งาน | `settings.php`, `usage_history.php` | ข้อมูลโรงพยาบาลและตราสัญลักษณ์ รหัสแล็บ การจับคู่ NAP ↔ HN สิทธิ์ผู้ใช้ และประวัติ (การเชื่อมต่อ HOSxP และบัญชี NAPPLUS อยู่ใน .env) |
 | อื่น ๆ | โปรไฟล์, เข้า/ออกจากระบบ, ตรวจความพร้อม | `profile.php`, `login.php` / `login_verify.php` / `logout.php`, `setup.php` | รูปโปรไฟล์ที่อัปโหลดเอง (WebP) หรือรูปจาก HOSxP, ล็อกอินด้วยบัญชี HOSxP หรือ `admin`, ตรวจรุ่น PHP / .env / MySQL / HOSxP ก่อนใช้งาน |

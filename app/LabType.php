@@ -7,7 +7,6 @@ namespace NapLab;
 enum LabType: string
 {
     case AntiHiv        = '101';
-    case Pcr            = '102';
     case Cd4            = '201'; // 201/202 ใช้แค่หาคู่ NAP ↔ HN (NapplusWeb)
     case ViralLoad      = '202';
     case DrugResistance = '203';
@@ -20,7 +19,6 @@ enum LabType: string
 
         return match ($key) {
             '101', 'ANTIHIV', 'ANTI-HIV'           => self::AntiHiv,
-            '102', 'PCR'                           => self::Pcr,
             '203', 'DRUGRESISTANCE', 'DR'          => self::DrugResistance,
             '204', 'BLOODCHEMISTRY', 'BC'          => self::BloodChemistry,
             default                                => null,

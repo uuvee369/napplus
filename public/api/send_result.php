@@ -1,5 +1,5 @@
 <?php
-// ส่งผลเข้า NAPPLUS ทีละใบ: HIV/PCR ส่ง lab_order_result, BC ส่ง test_results
+// ส่งผลเข้า NAPPLUS ทีละใบ: Anti-HIV ส่ง lab_order_result, BC ส่ง test_results
 require_once dirname(__DIR__, 2) . '/includes/auth_guard_api.php';
 require_once dirname(__DIR__, 2) . '/includes/csrf.php';
 csrf_verify_or_fail();
@@ -26,7 +26,6 @@ $hcodeLab     = config_hcode_lab(); // จาก .env เท่านั้น �
 // ชื่อกิจกรรมในประวัติการใช้งาน ตามที่บันทึกมาเดิม
 [$action, $module] = match ($labType) {
     LabType::AntiHiv        => ['SEND_HIV', 'HIV'],
-    LabType::Pcr            => ['SEND_LAB', 'HIV'],
     LabType::BloodChemistry => ['SEND_BC', 'BC'],
     default                 => ['SEND_LAB', 'LAB'],
 };
@@ -38,7 +37,7 @@ function send_fail(?PDO $conn, string $userId, string $action, string $module, s
     exit();
 }
 
-if (!in_array($labType, [LabType::AntiHiv, LabType::Pcr, LabType::BloodChemistry], true)) {
+if (!in_array($labType, [LabType::AntiHiv, LabType::BloodChemistry], true)) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, 'ประเภทแล็บนี้ส่งผลจากหน้านี้ไม่ได้');
 }
 if ($hcodeLab === '') {
@@ -52,7 +51,7 @@ if (!NapDate::canSend($requestDate)) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, 'วันที่ตรวจไม่ถูกต้อง ยังไม่ได้ส่งผล กรุณาตรวจวันที่ของใบนี้');
 }
 
-// ตรวจค่าผลตามคู่มือก่อนส่ง: HIV/PCR = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ
+// ตรวจค่าผลตามคู่มือก่อนส่ง: Anti-HIV = Negative/Positive/Inconclusive, BC = ตัวเลขตามชื่อรายการ
 try {
     if ($labType === LabType::BloodChemistry) {
         $testResults = $_POST['test_results'] ?? [];

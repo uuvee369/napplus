@@ -8,7 +8,7 @@ namespace NapLab;
 final class NapSent
 {
     // งานที่ รพ. ส่งผลออก: LAB_TYPE => กลุ่มรหัสแล็บ
-    public const GROUPS = ['101' => 'hiv', '102' => 'pcr', '204' => 'bc'];
+    public const GROUPS = ['101' => 'hiv', '204' => 'bc'];
 
     /** LAB_TYPE ที่รหัสแล็บของแถวนั้นอยู่ */
     public static function typesOf(array $labCodes): array
@@ -41,7 +41,7 @@ final class NapSent
         return $dates;
     }
 
-    /** ถาม NAP ทีละประเภท คืน [LAB_TYPE => [กุญแจ => [วันที่ส่งตรวจ ISO]]] Anti-HIV/PCR กุญแจเป็น CID, BC เป็น HN (PATIENT_ID ของ BC เป็นเลข NAP) */
+    /** ถาม NAP ทีละประเภท คืน [LAB_TYPE => [กุญแจ => [วันที่ส่งตรวจ ISO]]] Anti-HIV กุญแจเป็น CID, BC เป็น HN (PATIENT_ID ของ BC เป็นเลข NAP) */
     public static function fetch(array $types, string $startIso, string $endIso): array
     {
         $sent = array_fill_keys($types, []);
@@ -79,7 +79,7 @@ final class NapSent
         return $sent;
     }
 
-    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: ทุกประเภทในใบต้องส่งแล้ว วันส่งตรวจห่างได้ไม่เกิน 7 วัน (HIV/PCR กุญแจ CID, BC กุญแจ HN)
+    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: ทุกประเภทในใบต้องส่งแล้ว วันส่งตรวจห่างได้ไม่เกิน 7 วัน (Anti-HIV กุญแจ CID, BC กุญแจ HN)
      *  shortcut: ไม่กันใบ NAP ใบเดียวนับให้ใบสั่งสองใบแบบ HivMatch ยอดเกินได้เมื่อคนเดียวสั่ง HIV สองครั้งใน 7 วัน (สถิติเท่านั้น ไม่กระทบการส่ง) */
     public static function isSent(array $sent, array $types, string $cid, string $hn, string $orderDate): bool
     {
