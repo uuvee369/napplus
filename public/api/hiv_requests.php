@@ -84,7 +84,7 @@ $stmt = $Hconn->prepare($sql);
 $stmt->execute([$start_date_greg, $end_date_greg, ...array_map(strval(...), $hivCodes)]);
 $hisRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// ผลที่ส่งเข้า NAPPLUS แล้ว (get_lab_result): เอาสาเหตุที่ตรวจไม่ได้และข้อผิดพลาดมาแสดง ดึงไม่ได้ก็แสดงว่าง
+// ผลที่ส่งเข้า NAPPLUS แล้ว (get_lab_result): เอาสาเหตุที่ตรวจไม่ได้มาแสดง ดึงไม่ได้ก็แสดงว่าง
 $napResults = [];
 try {
     $res = NapApi::fromConfig(timeout: 40)->getLabResult([

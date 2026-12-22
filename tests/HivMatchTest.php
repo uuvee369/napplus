@@ -50,5 +50,5 @@ check('hiv ห่างเท่ากันผลต่างกัน ไม�
 $claimed = HivMatch::rows([$on('Negative', '2026-10-15')], [$req('HIV-00000-0010'), $req('HIV-00000-0011', date: '25691018')], []);
 check('hiv ใบสั่งที่จับวันตรงแล้ว ไม่ให้ใบอื่นใช้ซ้ำ', [$claimed[0]['lab_order_result'], $claimed[1]['lab_order_result']], ['Negative', '']);
 
-$nap = HivMatch::rows([], [$req('HIV-00000-0003')], ['HIV-00000-0003' => ['REMARK_NODETECTED' => 'เลือดแข็ง', 'ERROR_MESSAGE' => '']]);
+$nap = HivMatch::rows([], [$req('HIV-00000-0003')], ['HIV-00000-0003' => ['REMARK_NODETECTED' => 'เลือดแข็ง']]);
 check('hiv เอาเหตุผลตรวจไม่ได้จาก NAP', $nap[0]['REMARK_NODETECTED'], 'เลือดแข็ง');

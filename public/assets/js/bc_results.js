@@ -104,7 +104,6 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${item.count < 7 ? `<span class="text-orange">${item.count}/7</span>` : '7/7'}</td>
             <td>${item.notDetected ? `<span class="badge bg-danger-lt">ตรวจไม่ได้ ${item.notDetected} รายการ</span>` : '<span class="badge bg-success-lt">ตรวจได้</span>'}</td>
             <td>${escapeHtml([...item.remarks].join(', ') || '-')}</td>
-            <td>${escapeHtml([...item.errors].join(', ') || '-')}</td>
             <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
         </tr>`).join('');
 
@@ -152,7 +151,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 REQUEST_APPROVED_STATUS: labItem.REQUEST_APPROVED_STATUS ?? '',
                                 REQUEST_APPROVED_REMARK: labItem.REQUEST_APPROVED_REMARK ?? '',
                                 WBC: '-', Hb: '-', Cr: '-', Chol: '-', FBS: '-', TG: '-', SGTP_ALT: '-',
-                                notDetected: 0, remarks: new Set(), errors: new Set(), count: 0
+                                notDetected: 0, remarks: new Set(), count: 0
                             };
                         }
                         // ช่องอื่นของ API มาทีละรายการ รวมเป็นของใบ
@@ -160,7 +159,6 @@ document.addEventListener('DOMContentLoaded', function () {
                         g.count++;
                         if (labItem.IS_DETECTED && labItem.IS_DETECTED !== 'ตรวจได้') g.notDetected++;
                         if (labItem.REMARK_NODETECTED && labItem.REMARK_NODETECTED !== '-') g.remarks.add(labItem.REMARK_NODETECTED);
-                        if (labItem.ERROR_MESSAGE) g.errors.add(labItem.ERROR_MESSAGE);
 
                         let val = '-';
                         if (labItem.TEST_RESULT) {

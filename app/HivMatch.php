@@ -73,7 +73,6 @@ final class HivMatch
             $nap = $napResults[(string)($request['LAB_REQUEST_ID'] ?? '')] ?? [];
             $out[] = array_merge($result, $request, [
                 'REMARK_NODETECTED' => (string)($nap['REMARK_NODETECTED'] ?? ''),
-                'ERROR_MESSAGE'     => (string)($nap['ERROR_MESSAGE'] ?? ''),
             ]);
         }
         return $out;
