@@ -31,13 +31,8 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     <table aria-label="รายการส่งผล" id="labTable" class="table card-table table-vcenter text-nowrap">
       <thead>
         <tr>
-          <th scope="col">NAP ID <span class="form-help ms-1" tabindex="0" role="button" aria-label="NAP ID คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขทะเบียนผู้ป่วย NAPPLUS">?</span></th>
-          <th scope="col">เลขที่ใบส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="เลขที่ใบส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขที่ใบส่งตรวจทางห้องปฏิบัติการใน NAPPLUS">?</span></th>
-          <th scope="col">วันที่ส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ในใบส่งตรวจของ NAPPLUS">?</span></th>
-          <th scope="col">สถานะ <span class="form-help ms-1" tabindex="0" role="button" aria-label="สถานะคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="สถานะใบส่งตรวจใน NAPPLUS: ส่งแล้ว = ตรวจ, ยังไม่ส่ง = รอตรวจ, ยกเลิก = ไม่ตรวจ">?</span></th>
           <th scope="col">HN <span class="form-help ms-1" tabindex="0" role="button" aria-label="HNคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="HN ไม่ขึ้น? ไปที่ ตั้งค่าระบบ &gt; จับคู่ NAP ↔ HN">?</span></th>
-          <th scope="col">วันที่สั่ง Lab <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่สั่ง Lab คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่สั่ง Lab ใน HOSxP">?</span></th>
-          <th scope="col">วันที่รายงาน <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่รายงานคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่รายงานผล Lab ใน HOSxP">?</span></th>
+          <th scope="col">เลขที่ใบส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="เลขที่ใบส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขที่ใบส่งตรวจทางห้องปฏิบัติการใน NAPPLUS">?</span></th>
           <th scope="col">WBC</th>
           <th scope="col">HB</th>
           <th scope="col">CR.</th>
@@ -45,12 +40,16 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col">FBS</th>
           <th scope="col">TG</th>
           <th scope="col">SGPT (ALT)</th>
-          <th scope="col">การดำเนินการ</th>
+          <th scope="col">สถานะ <span class="form-help ms-1" tabindex="0" role="button" aria-label="สถานะคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="สถานะใบส่งตรวจใน NAPPLUS: ส่งแล้ว = ตรวจ, ยังไม่ส่ง = รอตรวจ, ยกเลิก = ไม่ตรวจ">?</span></th>
+          <th scope="col">วันที่ส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ในใบส่งตรวจของ NAPPLUS">?</span></th>
+          <th scope="col">วันที่สั่ง Lab <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่สั่ง Lab คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่สั่ง Lab ใน HOSxP">?</span></th>
+          <th scope="col">วันที่รายงาน <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่รายงานคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่รายงานผล Lab ใน HOSxP">?</span></th>
+          <th scope="col">NAP ID <span class="form-help ms-1" tabindex="0" role="button" aria-label="NAP ID คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขทะเบียนผู้ป่วย NAPPLUS">?</span></th>
           <th scope="col">สิทธิการรักษาพยาบาล</th>
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="16" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="15" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
       </tbody>
     </table>
   </div>

@@ -87,11 +87,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${patientIdHtml(item.PATIENT_ID)}</td>
                 <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
-                <td>${escapeHtml(formatThaiDate(item.report_date))}</td>
                 <td>${fix
                     ? `<span class="badge bg-orange-lt" title="ส่งได้เฉพาะ ${escapeHtml((window.PAGE?.hivResults || []).join(', '))} (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP"><i class="ti ti-alert-triangle" aria-hidden="true"></i>ต้องแก้ผล: ${escapeHtml(item.lab_order_result)}</span>`
                     : renderHivResultBadge(item.lab_order_result_text || item.lab_order_result)}</td>
                 <td>${actionButton}${approvalBadge(item)}</td>
+                <td>${escapeHtml(formatThaiDate(item.report_date))}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
             </tr>`;
         });

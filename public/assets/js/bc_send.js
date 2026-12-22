@@ -156,13 +156,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             return `<tr>
-                <td>${patientIdHtml(item.PATIENT_ID)}</td>
-                <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
-                <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
-                <td>${statusBadge(item.raw_status === 'ตรวจ' ? 'sent' : (isCancelled(item.raw_status) ? 'cancelled' : 'pending')) + approvalBadge(item) + dateMismatchBadge(item)}</td>
                 <td>${hnHtml(item.HN)}</td>
-                <td>${escapeHtml(item.order_date ? formatThaiDate(item.order_date) : '-')}</td>
-                <td>${escapeHtml(item.report_date ? formatThaiDate(item.report_date) : '-')}</td>
+                <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
                 <td>${bcCell('wbc', item.item_5)}</td>
                 <td>${bcCell('hb', item.item_3)}</td>
                 <td>${bcCell('cr', item.item_78)}</td>
@@ -170,7 +165,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${bcCell('fbs', item.item_600)}</td>
                 <td>${bcCell('tg', item.item_103)}</td>
                 <td>${bcCell('sgtp', item.item_100)}</td>
-                <td>${actionHtml}</td>
+                <td>${actionHtml}${approvalBadge(item)}${dateMismatchBadge(item)}</td>
+                <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
+                <td>${escapeHtml(item.order_date ? formatThaiDate(item.order_date) : '-')}</td>
+                <td>${escapeHtml(item.report_date ? formatThaiDate(item.report_date) : '-')}</td>
+                <td>${patientIdHtml(item.PATIENT_ID)}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
             </tr>`;
         });
@@ -422,7 +421,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!ok) return;
         }
         const requestDate = d.requestDate || '';
-        const labRequestId = d.requestId || btn.closest('tr').cells[1].textContent.trim();
+        const labRequestId = d.requestId;
 
         let formattedBuddhistDate = isoToNap(requestDate);
 
