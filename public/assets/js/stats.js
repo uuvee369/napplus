@@ -69,7 +69,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateSummaryCards(s) {
         if (!s) return;
         for (const key of ['all', 'hiv', 'bc']) {
-            for (const status of ['total', 'sent', 'pending']) countTo(`stat-${key}-${status}`, s[key][status]);
+            for (const status of ['total', 'sent', 'pending', 'unknown']) countTo(`stat-${key}-${status}`, s[key][status]);
             countTo(`stat-${key}-rate`, s[key].rate, { decimalPlaces: 1, suffix: '%' });
             const bar = document.getElementById(`stat-${key}-bar`);
             bar.style.width = s[key].rate + '%';
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ตัวกรองจากตารางสรุป: <กลุ่ม>-<total|sent|pending> หรือ item-<รหัสแล็บ>
     const GROUP_LABELS = { all: 'Anti-HIV และ BC', hiv: 'Anti-HIV', bc: 'Blood Chemistry' };
-    const STATUS_LABELS = { total: 'ทั้งหมด', sent: 'ส่งแล้ว', pending: 'ยังไม่ส่ง' };
+    const STATUS_LABELS = { total: 'ทั้งหมด', sent: 'ส่งแล้ว', pending: 'ยังไม่ส่ง', unknown: 'ตรวจสอบไม่ได้' };
     function filterRows(filterKey) {
         if (filterKey.startsWith('item-')) {
             const itemCode = filterKey.slice(5);
@@ -90,12 +90,18 @@ document.addEventListener('DOMContentLoaded', function () {
             };
         }
         const [group, status] = filterKey.split('-');
-        const inGroup = r => group === 'all' || (r.lab_category || '').includes(GROUP_LABELS[group]);
-        const inStatus = r => status === 'total' || r.is_api_sent === (status === 'sent' ? 1 : 0);
+        const inGroup = r => Object.hasOwn(r.states, group);
+        const inStatus = r => status === 'total' || r.states[group] === status;
         return {
             rows: rawDataList.filter(r => inGroup(r) && inStatus(r)),
             label: `${GROUP_LABELS[group] || 'ทั้งหมด'} (${STATUS_LABELS[status] || 'ทั้งหมด'})`
         };
+    }
+
+    function rowStatus(row) {
+        const [group, code] = activeFilter.split('-');
+        const key = group === 'item' ? rawLabItemsSummary.find(i => String(i.code) === code)?.category_code : group;
+        return row.states[key] || 'unknown';
     }
 
     let lastChartData = null;
@@ -126,7 +132,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const thaiLabels = cd.timeline.thai_labels || [];
         const sentSeries = data => [
             { name: 'ส่ง API แล้ว', data: data.sent || [] },
-            { name: 'ยังไม่ส่ง API', data: data.pending || [] }
+            { name: 'ยังไม่ส่ง API', data: data.pending || [] },
+            { name: 'ตรวจสอบไม่ได้', data: data.unknown || [] }
         ];
 
         document.getElementById('timelineChartTitle').textContent = cd.month_label ? `การส่งผลรายวัน ประจำเดือน ${cd.month_label}` : 'การส่งผลรายวัน';
@@ -135,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
         chartTimelineInstance = drawChart(chartTimelineInstance, '#chartTimeline', {
             series: sentSeries(cd.timeline),
             chart: { foreColor: C.headingColor, fontFamily: C.font, type: 'bar', height: 360, stacked: true, toolbar: { show: false } },
-            colors: [C.success, C.danger],
+            colors: [C.success, C.danger, C.warning],
             plotOptions: {
                 bar: {
                     columnWidth: dayNumbers.length > 25 ? '65%' : (dayNumbers.length > 15 ? '50%' : '32%'),
@@ -166,7 +173,7 @@ document.addEventListener('DOMContentLoaded', function () {
         chartCategoryBarInstance = drawChart(chartCategoryBarInstance, '#chartCategoryBar', {
             series: sentSeries(cd.categories_bar),
             chart: { foreColor: C.headingColor, fontFamily: C.font, type: 'bar', height: 220, stacked: true, toolbar: { show: false } },
-            colors: [C.success, C.danger],
+            colors: [C.success, C.danger, C.warning],
             plotOptions: { bar: { horizontal: true, barHeight: '50%', borderRadius: 5, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } },
             dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700, colors: [C.white] }, formatter: countLabel },
             xaxis: { categories: cd.categories_bar.categories || [], labels: { formatter: val => Number(val).toLocaleString() } },
@@ -188,7 +195,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let rowsHtml = '';
         let grandTotal = 0;
         let grandSent = 0;
-        let grandPending = 0;
+        let grandPending = 0, grandUnknown = 0;
         let grandOpd = 0;
         let grandIpd = 0;
 
@@ -202,6 +209,7 @@ document.addEventListener('DOMContentLoaded', function () {
             grandTotal += tot;
             grandSent += snt;
             grandPending += pnd;
+            grandUnknown += item.unknown;
             grandOpd += opd;
             grandIpd += ipd;
 
@@ -237,6 +245,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td class="text-center">
                     <span class="badge bg-danger-lt"><i class="ti ti-circle-x fs-5" aria-hidden="true"></i> ${pnd.toLocaleString()}</span>
                 </td>
+                <td class="text-center">${item.unknown.toLocaleString()}</td>
                 <td class="text-center">
                     <span class="badge bg-info-lt">${opd.toLocaleString()}</span>
                 </td>
@@ -282,6 +291,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <td class="text-center">
                 <span class="badge bg-danger-lt"><i class="ti ti-circle-x fs-5" aria-hidden="true"></i> ${grandPending.toLocaleString()}</span>
             </td>
+            <td class="text-center">${grandUnknown.toLocaleString()}</td>
             <td class="text-center">
                 <span class="badge bg-info-lt">${grandOpd.toLocaleString()}</span>
             </td>
@@ -338,7 +348,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let rowsHtml = '';
         filtered.slice(start, start + PAGE_SIZE).forEach((row, idx) => {
             const i = start + idx;
-            const apiSentBadge = row.is_api_sent === 1
+            const apiSentBadge = rowStatus(row) === 'unknown' ? '<span class="badge bg-warning-lt">ตรวจสอบไม่ได้</span>' : rowStatus(row) === 'sent'
                 ? '<span class="badge bg-success-lt"><i class="ti ti-check fs-5" aria-hidden="true"></i> ส่งแล้ว</span>'
                 : '<span class="badge bg-danger-lt"><i class="ti ti-x fs-5" aria-hidden="true"></i> ยังไม่ส่ง</span>';
 
@@ -414,7 +424,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const csvRows = [[
             'ลำดับ', 'หมวดหมู่ LAB', 'รหัส LAB', 'ชื่อรายการตรวจ LAB', 'หน่วยนับ', 'สั่งตรวจทั้งหมด',
-            'ส่ง API แล้ว', 'ยังไม่ส่ง API', 'ผู้ป่วยนอก (OPD)', 'ผู้ป่วยใน (IPD)', 'อัตราการส่งสำเร็จ (%)'
+            'ส่ง API แล้ว', 'ยังไม่ส่ง API', 'ตรวจสอบไม่ได้', 'ผู้ป่วยนอก (OPD)', 'ผู้ป่วยใน (IPD)', 'อัตราการส่งสำเร็จ (%)'
         ]];
         rawLabItemsSummary.forEach((r, idx) => csvRows.push([
             idx + 1,
@@ -425,6 +435,7 @@ document.addEventListener('DOMContentLoaded', function () {
             r.total || 0,
             r.sent || 0,
             r.pending || 0,
+            r.unknown || 0,
             r.opd || 0,
             r.ipd || 0,
             (r.success_rate || 0) + '%'
@@ -454,7 +465,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ]];
         filtered.forEach((r, idx) => csvRows.push([
             idx + 1,
-            r.is_api_sent === 1 ? 'ส่งแล้ว' : 'ยังไม่ส่ง',
+            STATUS_LABELS[rowStatus(r)],
             r.order_date || '',
             r.order_time || '',
             r.hn || '',

@@ -32,6 +32,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="pending"><span class="form-selectgroup-label">รอรายงานผล <span class="badge bg-secondary-lt ms-2" id="kpiPending">0</span></span></label>
   <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="api_sent"><span class="form-selectgroup-label">ส่ง API แล้ว <span class="badge bg-secondary-lt ms-2" id="kpiApiSent">0</span></span></label>
   <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="api_pending"><span class="form-selectgroup-label">ยังไม่ส่ง API <span class="badge bg-secondary-lt ms-2" id="kpiApiPending">0</span></span></label>
+  <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="api_unknown"><span class="form-selectgroup-label">ตรวจสอบไม่ได้ <span class="badge bg-secondary-lt ms-2" id="kpiApiUnknown">0</span></span></label>
 </div>
 </div>
 <div class="card">
@@ -58,7 +59,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         </tr>
       </thead>
       <tbody>
-        <tr><td colspan="16" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="12" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
       </tbody>
     </table>
   </div>

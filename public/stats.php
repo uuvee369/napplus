@@ -28,12 +28,12 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   <div class="card-header"><h2 class="card-title">สรุปการส่งผล</h2></div>
   <div class="table-responsive">
     <table aria-label="สรุปการส่งผล" class="table card-table table-vcenter">
-      <thead><tr><th scope="col">กลุ่ม</th><th scope="col">ทั้งหมด</th><th scope="col">ส่งแล้ว</th><th scope="col">ยังไม่ส่ง</th><th scope="col" class="w-25">อัตราส่ง</th></tr></thead>
+      <thead><tr><th scope="col">กลุ่ม</th><th scope="col">ทั้งหมด</th><th scope="col">ส่งแล้ว</th><th scope="col">ยังไม่ส่ง</th><th scope="col">ตรวจสอบไม่ได้</th><th scope="col" class="w-25">อัตราส่ง</th></tr></thead>
       <tbody>
         <?php foreach (['all' => 'รวม', 'hiv' => 'Anti-HIV', 'bc' => 'BC'] as $key => $label): ?>
           <tr>
             <th scope="row"><?= $label ?></th>
-            <?php foreach (['total' => 'ทั้งหมด', 'sent' => 'ส่งแล้ว', 'pending' => 'ยังไม่ส่ง'] as $status => $statusLabel): ?>
+            <?php foreach (['total' => 'ทั้งหมด', 'sent' => 'ส่งแล้ว', 'pending' => 'ยังไม่ส่ง', 'unknown' => 'ตรวจสอบไม่ได้'] as $status => $statusLabel): ?>
               <td><div class="form-selectgroup"><label class="form-selectgroup-item"><input type="radio" name="statFilter" class="form-selectgroup-input" data-stat-filter="<?= $key ?>-<?= $status ?>" aria-label="กรอง <?= $label ?> <?= $statusLabel ?>"<?= $key === 'all' && $status === 'total' ? ' checked' : '' ?>><span class="form-selectgroup-label" id="stat-<?= $key ?>-<?= $status ?>">0</span></label></div></td>
             <?php endforeach; ?>
             <td>
@@ -83,6 +83,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                     <th scope="col">สั่งตรวจทั้งหมด</th>
                     <th scope="col">ส่ง API แล้ว</th>
                     <th scope="col">ยังไม่ส่ง API</th>
+                    <th scope="col">ตรวจสอบไม่ได้</th>
                     <th scope="col">ผู้ป่วยนอก (OPD)</th>
                     <th scope="col">ผู้ป่วยใน (IPD)</th>
                     <th scope="col">อัตราส่งสำเร็จ (%)</th>
@@ -90,7 +91,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                 </tr>
             </thead>
             <tbody id="labItemSummaryTbody">
-        <tr><td colspan="11" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="12" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
             </tbody>
             <tfoot id="labItemSummaryTfoot" class="fw-semibold">
             </tfoot>
@@ -123,7 +124,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                 </tr>
             </thead>
             <tbody id="statLabTableBody">
-        <tr><td colspan="17" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
+        <tr><td colspan="13" class="text-secondary">เลือกช่วงวันที่แล้วกดค้นหา</td></tr>
             </tbody>
         </table>
   </div>

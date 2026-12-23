@@ -55,3 +55,10 @@ $grouped = \NapLab\HosxpOrders::group([$testItem, ['lab_items_code'=>'B','lab_it
 check('หนึ่งใบหลายรายการคงผลตรงตามชื่อ', array_column($grouped[0]['items'], 'value', 'name'), ['Example A'=>'12','Example B'=>'42']);
 check('รายงานไม่แสดงผลที่ยังไม่ยืนยัน', \NapLab\HosxpOrders::group([['reported'=>false] + $testItem])[0]['items'][0]['value'], \NapLab\LabValue::NOT_REPORTED);
 check('โหมดสรุปไม่สร้างผลรายคน', isset(\NapLab\HosxpOrders::group([['lab_order_number'=>'DEMO','lab_items_code'=>'A']])[0]['items']), false);
+
+$orders = [['cid'=>'DEMO','hn'=>'DEMO-HN','order_date'=>'2099-01-02','matched_lab_codes'=>'A,B']];
+$sentByType = [101=>['DEMO'=>['2099-01-02']], 204=>[]];
+$groups = [101=>['A'],204=>['B']];
+check('ใบผสมแยกสถานะ', NapSent::statuses($orders, $sentByType, $groups)[0], ['hiv'=>'sent','bc'=>'pending','all'=>'pending']);
+check('NAP ไม่ตอบไม่ใช่รอส่ง', NapSent::statuses($orders, [], $groups)[0]['all'], 'unknown');
+check('ใบเดียวตรงหลายคำสั่งไม่สรุปซ้ำ', array_column(NapSent::statuses([...$orders,...$orders], $sentByType, $groups),'hiv'), ['unknown','unknown']);

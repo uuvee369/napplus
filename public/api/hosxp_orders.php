@@ -66,22 +66,18 @@ try {
     // ส่งแล้วหรือยัง ถาม NAPPLUS ตามประเภทของรหัสที่ค้น (app/NapSent.php)
     $sent = \NapLab\NapSent::fetch(\NapLab\NapSent::typesOf($clean_codes), $start_date, $end_date);
 
-    $cleaned_rows = [];
-    foreach ($rows as $idx => $row) {
-        $cleaned = $row;
-        $row_types = \NapLab\NapSent::typesOf(explode(',', (string)($cleaned['matched_lab_codes'] ?? '')));
-        $is_sent = \NapLab\NapSent::isSent($sent, $row_types, (string)($cleaned['cid'] ?? ''), (string)($cleaned['hn'] ?? ''), (string)($cleaned['order_date'] ?? ''));
-
-        $cleaned['is_api_sent'] = $is_sent ? 1 : 0;
-        $cleaned['row_number'] = $idx + 1;
-        $cleaned_rows[] = $cleaned;
+    $states = \NapLab\NapSent::statuses($rows, $sent, [101 => config_lab_codes('hiv'), 204 => config_lab_codes('bc')]);
+    foreach ($rows as $idx => &$row) {
+        $row['states'] = $states[$idx];
+        $row['row_number'] = $idx + 1;
     }
+    unset($row);
 
     echo json_encode([
         'success' => true,
-        'total'   => count($cleaned_rows),
+        'total'   => count($rows),
         'lab_type'  => $lab_type,
-        'data'    => $cleaned_rows
+        'data'    => $rows
     ], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
 } catch (Throwable $e) {

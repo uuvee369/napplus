@@ -68,8 +68,10 @@ try {
     };
     $sent = \NapLab\NapSent::fetch($nap_types_to_check, $start_date, $end_date);
 
+    $states = \NapLab\NapSent::statuses($rows, $sent, [101 => $hiv_codes, 204 => $bc_codes]);
+
     // แถวในตารางสรุปการส่งผล: all = Anti-HIV + BC
-    $summary = array_fill_keys(['all', 'hiv', 'bc'], ['total' => 0, 'sent' => 0, 'pending' => 0, 'rate' => 0.0]);
+    $summary = array_fill_keys(['all', 'hiv', 'bc'], ['total' => 0, 'sent' => 0, 'pending' => 0, 'unknown' => 0, 'rate' => 0.0]);
 
     $timeline_map = []; // [date => ['sent' => n, 'pending' => n]]
 
@@ -79,8 +81,6 @@ try {
     foreach ($rows as $idx => $row) {
         $cleaned = $row;
 
-        $cid       = (string)($cleaned['cid'] ?? '');
-        $hn        = (string)($cleaned['hn'] ?? '');
         $o_date    = (string)($cleaned['order_date'] ?? '');
         $type_oi   = strtoupper((string)($cleaned['type_opd_ipd'] ?? 'OPD'));
 
@@ -97,19 +97,11 @@ try {
         $primary_cat = !empty($cat_labels) ? implode(' + ', $cat_labels) : 'Other LAB';
         $cleaned['lab_category'] = $primary_cat;
 
-        $row_types = array_keys(array_filter(['101' => $is_hiv, '204' => $is_bc]));
-        $is_sent = \NapLab\NapSent::isSent($sent, $row_types, $cid, $hn, $o_date);
-
-        $cleaned['is_api_sent'] = $is_sent ? 1 : 0;
+        $cleaned['states'] = $states[$idx];
         $cleaned['row_number'] = $idx + 1;
-
-        // สรุปยอด: ใบเดียวที่มีหลายกลุ่มนับในทุกแถวของกลุ่มนั้น แต่นับในแถวรวมครั้งเดียว
-        // แถวของกลุ่มดูเฉพาะประเภทนั้น (ส่ง HIV แล้วแต่ BC ยังไม่ส่ง = แถว HIV ส่งแล้ว แถว BC ยังไม่ส่ง) แถวรวมต้องส่งครบทุกประเภท
-        foreach (['all' => null, 'hiv' => 101, 'bc' => 204] as $group => $type) { // $row_types เป็น int (คีย์ตัวเลขของ array)
-            if ($type !== null && !in_array($type, $row_types, true)) continue;
-            $group_sent = $type === null ? $is_sent : \NapLab\NapSent::isSent($sent, [$type], $cid, $hn, $o_date);
+        foreach ($states[$idx] as $group => $status) {
             $summary[$group]['total']++;
-            $summary[$group][$group_sent ? 'sent' : 'pending']++;
+            $summary[$group][$status]++;
         }
 
         if ($summaryOnly) continue;
@@ -137,6 +129,7 @@ try {
                     'total'         => 0,
                     'sent'          => 0,
                     'pending'       => 0,
+                    'unknown'       => 0,
                     'opd'           => 0,
                     'ipd'           => 0,
                     'success_rate'  => 0.0
@@ -144,11 +137,8 @@ try {
             }
 
             $lab_items_summary[$rc]['total']++;
-            if ($is_sent) {
-                $lab_items_summary[$rc]['sent']++;
-            } else {
-                $lab_items_summary[$rc]['pending']++;
-            }
+            $category = $lab_items_summary[$rc]['category_code'];
+            $lab_items_summary[$rc][$states[$idx][$category] ?? 'unknown']++;
 
             if ($type_oi === 'IPD') {
                 $lab_items_summary[$rc]['ipd']++;
@@ -158,8 +148,8 @@ try {
         }
 
         if ($o_date !== '') {
-            $timeline_map[$o_date] ??= ['sent' => 0, 'pending' => 0];
-            $timeline_map[$o_date][$is_sent ? 'sent' : 'pending']++;
+            $timeline_map[$o_date] ??= ['sent' => 0, 'pending' => 0, 'unknown' => 0];
+            $timeline_map[$o_date][$states[$idx]['all']]++;
         }
 
         $cleaned_rows[] = $cleaned;
@@ -202,7 +192,7 @@ try {
         ksort($timeline_map);
         $days = array_keys($timeline_map);
     }
-    $timeline = ['day_numbers' => [], 'thai_labels' => [], 'sent' => [], 'pending' => []];
+    $timeline = ['day_numbers' => [], 'thai_labels' => [], 'sent' => [], 'pending' => [], 'unknown' => []];
     foreach ($days as $d_str) {
         $ts = strtotime($d_str);
         $d_num = (int)date('j', $ts);
@@ -210,6 +200,7 @@ try {
         $timeline['day_numbers'][] = $diff_days <= 62 ? (string)$d_num : $d_num . '/' . $m_num;
         $timeline['thai_labels'][] = $d_num . ' ' . $thaiMonthsShort[$m_num] . ' ' . ((int)date('Y', $ts) + 543);
         $timeline['sent'][]    = $timeline_map[$d_str]['sent'] ?? 0;
+        $timeline['unknown'][] = $timeline_map[$d_str]['unknown'] ?? 0;
         $timeline['pending'][] = $timeline_map[$d_str]['pending'] ?? 0;
     }
 
@@ -224,6 +215,7 @@ try {
             'categories_bar' => [
                 'categories' => ['Anti-HIV', 'Blood Chemistry'],
                 'sent'       => [$summary['hiv']['sent'], $summary['bc']['sent']],
+                'unknown'    => [$summary['hiv']['unknown'], $summary['bc']['unknown']],
                 'pending'    => [$summary['hiv']['pending'], $summary['bc']['pending']]
             ]
         ],

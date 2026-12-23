@@ -15,10 +15,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function apiSent(item) {
-        return Number(item.is_api_sent) === 1;
+        return item.states.all === 'sent';
     }
 
     function renderApiSentBadge(item) {
+        if (item.states.all === 'unknown') return '<span class="badge bg-warning-lt">ตรวจสอบไม่ได้</span>';
         if (apiSent(item)) {
             return '<span class="badge bg-success-lt"><i class="ti ti-check fs-5 me-1" aria-hidden="true"></i>ส่งแล้ว</span>';
         }
@@ -79,7 +80,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (activeFilter === 'pending') return !isReported;
 
             if (activeFilter === 'api_sent') return apiSent(item);
-            if (activeFilter === 'api_pending') return !apiSent(item);
+            if (activeFilter === 'api_pending') return item.states.all === 'pending';
+            if (activeFilter === 'api_unknown') return item.states.all === 'unknown';
 
             return true;
         });
@@ -104,7 +106,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
 
                 if (apiSent(item)) apiSentCount++;
-                else apiPending++;
+                else if (item.states.all === 'pending') apiPending++;
             });
         }
 
@@ -114,6 +116,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('kpiReported').textContent = Number(reported).toLocaleString('th-TH');
         document.getElementById('kpiPending').textContent = Number(pending).toLocaleString('th-TH');
         document.getElementById('kpiApiSent').textContent = Number(apiSentCount).toLocaleString('th-TH');
+        document.getElementById('kpiApiUnknown').textContent = (total - apiSentCount - apiPending).toLocaleString('th-TH');
         document.getElementById('kpiApiPending').textContent = Number(apiPending).toLocaleString('th-TH');
     }
 
@@ -199,7 +202,7 @@ document.addEventListener('DOMContentLoaded', function () {
             else if (item.sex) sexText = item.sex;
 
             let statusText = item.report_status ? item.report_status : 'รอรายงานผล';
-            let apiSentText = apiSent(item) ? 'ส่งแล้ว' : 'ยังไม่ส่ง';
+            let apiSentText = item.states.all === 'unknown' ? 'ตรวจสอบไม่ได้' : apiSent(item) ? 'ส่งแล้ว' : 'ยังไม่ส่ง';
 
             csvRows.push([
                 index + 1,
