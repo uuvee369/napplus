@@ -88,7 +88,7 @@ final class SendCheck
     }
 
     // ตรวจที่มาของค่าและวันที่ตามชนิดงาน แม้ค่าเก่าและค่าใหม่ต่างก็อยู่ในใบเดียวกัน
-    public static function operation(LabType $type, array $row, string $mode, string $date, array $results, array $codes = []): void
+    public static function operation(LabType $type, array $row, string $mode, string $date, array $results, array $codes = [], string $remark = ''): void
     {
         $hiv = $type === LabType::AntiHiv;
         $sent = ($row['LAB_STATUS'] ?? '') === 'ตรวจ';
@@ -114,6 +114,7 @@ final class SendCheck
             $his = self::bc(array_diff_key($row, ['NAP_RESULTS' => true]), $codes)['values'] ?? [];
             $old = [];
             if ($sent) {
+                if ($mode === 'more' && $remark !== self::bcRemark($row)) throw new LabValueError($error);
                 $dates = array_unique(array_column($row['NAP_RESULTS'] ?? [], 'RESULT_DATE'));
                 if (count($dates) !== 1) throw new LabValueError($error);
                 $target = reset($dates);
@@ -213,6 +214,17 @@ final class SendCheck
         return $view;
     }
 
+    // สาเหตุอาจซ้ำทุกผลของใบ ให้หน้าเว็บกับตัวตรวจสิทธิ์ใช้ข้อความเดียวกัน
+    private static function bcRemark(array $row): string
+    {
+        $remarks = [];
+        foreach ($row['NAP_RESULTS'] ?? [] as $item) {
+            $remark = trim((string)($item['REMARK_NODETECTED'] ?? ''));
+            if ($remark !== '' && $remark !== '-') $remarks[] = $remark;
+        }
+        return implode(', ', array_unique($remarks));
+    }
+
     public static function bcView(array $row, array $names): array
     {
         $orders = $row['HIS_LAB_ORDERS'] ?? [];
@@ -230,9 +242,10 @@ final class SendCheck
             $view['MATCH_ERROR'] = 'รูปแบบตัวเลขไม่ถูกต้อง กรุณาตรวจผลใน HOSxP';
             unset($view['SEND_VERSION']);
         }
+        $view['NAP_REMARK'] = self::bcRemark($row);
         $view['NAP_VALUES'] = empty($row['NAP_RESULTS']) ? null : [];
         foreach ($row['NAP_RESULTS'] ?? [] as $result) {
-            $view['NAP_RESULTS'][] = array_intersect_key($result, array_flip(['RESULT_DATE', 'IS_DETECTED', 'REMARK_NODETECTED']));
+            $view['NAP_RESULTS'][] = array_intersect_key($result, array_flip(['RESULT_DATE', 'IS_DETECTED']));
             $name = LabValue::bcItemFromNap((string)($result['LAB_ITEM'] ?? ''));
             $value = trim((string)($result['TEST_RESULT']['result1'] ?? ''));
             if ($name && $value !== '') $view['NAP_VALUES'][$name] = $value;

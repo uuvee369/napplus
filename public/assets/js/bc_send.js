@@ -255,7 +255,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 HCODE_LAB: result.HCODE_LAB ?? '',
                                 napResults,
                                 napDate: napResults[0]?.RESULT_DATE ?? '',
-                                napRemarks: [...new Set(napResults.map(r => String(r.REMARK_NODETECTED ?? '').trim()).filter(v => v && v !== '-'))].join(', '),
+                                napRemarks: result.NAP_REMARK || '',
                                 HN: result.HN || '',
                                 raw_order_date: result.ORDER_DATE || '',
                                 ...result.BC_VALUES,

@@ -69,7 +69,7 @@ try {
     $mode = (string)($_POST['operation'] ?? '');
     $row = SendCheck::current($labType, $labRequestId, (string)($_POST['version'] ?? ''), \NapLab\RequestSearch::find(...));
     SendCheck::operation($labType, $row, $mode, $requestDate, $testResults,
-        $labType === LabType::BloodChemistry ? \NapLab\RequestSearch::bcCodes() : []);
+        $labType === LabType::BloodChemistry ? \NapLab\RequestSearch::bcCodes() : [], $remark);
 } catch (LabValueError $e) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
 } catch (Throwable) {

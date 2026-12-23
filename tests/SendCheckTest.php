@@ -146,3 +146,10 @@ $hivView = SendCheck::hivView(['HIS_VERSION'=>'demo', 'extra'=>'demo', 'DATES'=>
     'CHOICES'=>[['order_date'=>'2099-04-01','lab_order_result'=>'Negative','extra'=>'test']]]);
 check('หน้าส่ง HIV เห็นเฉพาะวันที่และค่าที่ต้องแสดง', $hivView, ['DATES'=>['demo'],
     'CHOICES'=>[['order_date'=>'2099-04-01','lab_order_result'=>'Negative']]]);
+
+$withRemark = $partial;
+$withRemark['NAP_RESULTS'][0]['REMARK_NODETECTED'] = 'demo';
+checkError('ส่งเพิ่มเปลี่ยนสาเหตุไม่ได้', fn() => SendCheck::operation(LabType::BloodChemistry, $withRemark, 'more', '25990108', ['TG'=>'10'], ['demo'=>'TG'], 'changed'), 'สถานะใบ');
+$priorRemark = SendCheck::bcView($withRemark, ['demo'=>'TG'])['NAP_REMARK'];
+check('ส่งเพิ่มใช้สาเหตุจากเซิร์ฟเวอร์', $priorRemark, 'demo');
+SendCheck::operation(LabType::BloodChemistry, $withRemark, 'more', '25990108', ['TG'=>'10'], ['demo'=>'TG'], $priorRemark);
