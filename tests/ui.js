@@ -37,3 +37,15 @@ const latest = reset();
 assert.equal(cleared, 2);
 assert.equal(first(), false);
 assert.equal(latest(), true);
+
+// ใช้ฟังก์ชันของหน้าจริงก่อนส่วนผูกตาราง โดยไม่เรียกเครือข่าย
+context.window.PAGE = { notReported: 'รอผล' };
+context.document.addEventListener = (name, fn) => { if (name === 'DOMContentLoaded') fn(); };
+context.initDateRange = () => {};
+const bc = fs.readFileSync(__dirname + '/../public/assets/js/bc_send.js', 'utf8');
+run(bc.slice(0, bc.indexOf('    function updateBcKpiSummary')) + 'globalThis.batch = canSendAll; });');
+const pending = { SEND_VERSION: 'demo', raw_status: 'รอตรวจ', remark: '' };
+assert.equal(context.batch(pending), false);
+assert.equal(context.batch({ ...pending, item_5: 'รอผล' }), false);
+assert.equal(context.batch({ ...pending, item_5: '2' }), true);
+assert.equal(context.batch({ ...pending, item_5: '2', matchError: 'หยุด' }), false);

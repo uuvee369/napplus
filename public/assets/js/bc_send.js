@@ -122,7 +122,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ปุ่มส่งทั้งหมดนับใบเดียวกับที่ส่งจริง (ไม่รวมใบไม่อนุมัติ)
     function canSendAll(r) {
-        return !!r.SEND_VERSION && !r.matchError && r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r);
+        return !!r.SEND_VERSION && !r.matchError && r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r)
+            && Object.keys(splitResults(r, ITEM_KEYS, r.remark.trim()).send).length > 0;
     }
 
     function updateBcKpiSummary(data) {
@@ -437,12 +438,12 @@ document.addEventListener('DOMContentLoaded', function () {
             : '';
 
         // แทนเนื้อหาหน้าต่างความคืบหน้าด้วยสรุปผล (มีปุ่ม ตกลง)
-        uiAlert(errors > 0 ? 'เสร็จสิ้น (มีข้อผิดพลาด)' : 'ส่งครบแล้ว!', `
+        uiAlert(errors ? 'มีรายการผิดพลาด' : skipped ? 'มีรายการที่ข้าม' : 'ส่งครบแล้ว', `
                 <div class="d-flex justify-content-center gap-4 mt-2 mb-3 small">
                     <div class="text-center"><div class="fs-4"><i class="ti ti-circle-check fs-1 text-success" aria-hidden="true"></i></div><div class="fw-bold text-success">${done}</div><div class="text-secondary">สำเร็จ</div></div>
                     <div class="text-center"><div class="fs-4"><i class="ti ti-player-skip-forward fs-1 text-warning" aria-hidden="true"></i></div><div class="fw-bold text-warning">${skipped}</div><div class="text-secondary">ข้าม</div></div>
                     <div class="text-center"><div class="fs-4"><i class="ti ti-circle-x fs-1 text-danger" aria-hidden="true"></i></div><div class="fw-bold text-danger">${errors}</div><div class="text-secondary">ผิดพลาด</div></div>
-                </div>${failHtml}`, errors > 0 ? 'warning' : 'success');
+                </div>${failHtml}`, errors || skipped ? 'warning' : 'success');
     });
 
     // ปุ่มของแถวตามเลขที่ใบส่งตรวจ (ข้ามถ้าแถวนั้นไม่ได้แสดงอยู่)
@@ -456,6 +457,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const item = currentBcData.find(x => String(x.LAB_REQUEST_ID) === e.target.dataset.remark);
         if (!item) return;
         item.remark = e.target.value;
+        updateBcKpiSummary(currentBcData);
         e.target.closest('tr').querySelector('[data-actions]').innerHTML = actionsHtml(item);
     });
 
