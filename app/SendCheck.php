@@ -199,6 +199,20 @@ final class SendCheck
         return $values;
     }
 
+    public static function hivView(array $row): array
+    {
+        $view = array_intersect_key($row, array_flip([
+            'SEND_VERSION', 'DATES', 'LAB_TYPE', 'LAB_REQUEST_ID', 'REQUEST_DATE', 'LAB_STATUS',
+            'PATIENT_ID', 'PATIENT_RIGHT', 'REQUEST_APPROVED_STATUS', 'REQUEST_APPROVED_REMARK',
+            'MATCH_ERROR', 'hn', 'order_date', 'lab_order_result', 'lab_order_result_text',
+            'NAP_RESULT', 'NAP_RESULT_DATE', 'NAP_REMARK', 'EDIT_DATE',
+        ]));
+        foreach ($row['CHOICES'] ?? [] as $choice) {
+            $view['CHOICES'][] = array_intersect_key($choice, ['order_date' => true, 'lab_order_result' => true]);
+        }
+        return $view;
+    }
+
     public static function bcView(array $row, array $names): array
     {
         $orders = $row['HIS_LAB_ORDERS'] ?? [];

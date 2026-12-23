@@ -141,3 +141,8 @@ $view = SendCheck::bcView(['HIS_LAB_ORDERS' => [
 check('แสดงค่าที่เลือกตามลำดับเดียวกับตอนส่ง', $view['BC_VALUES']['hb'], '2');
 check('ไม่ผูก Glucose กับ FBS เอง', $view['NAP_VALUES'], []);
 check('ไม่คืนแถว HIS ดิบ', isset($view['HIS_LAB_ORDERS']), false);
+
+$hivView = SendCheck::hivView(['HIS_VERSION'=>'demo', 'extra'=>'demo', 'DATES'=>['demo'],
+    'CHOICES'=>[['order_date'=>'2099-04-01','lab_order_result'=>'Negative','extra'=>'test']]]);
+check('หน้าส่ง HIV เห็นเฉพาะวันที่และค่าที่ต้องแสดง', $hivView, ['DATES'=>['demo'],
+    'CHOICES'=>[['order_date'=>'2099-04-01','lab_order_result'=>'Negative']]]);

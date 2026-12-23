@@ -19,7 +19,7 @@ try {
     $type = LabType::AntiHiv;
     $rows = RequestSearch::find($type, $from, $to);
     SendCheck::capture($type, $rows, $from, $to);
-    echo json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    echo json_encode(array_map(SendCheck::hivView(...), $rows), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 } catch (LabValueError $e) {
     http_response_code(422);
     echo json_encode(['error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
