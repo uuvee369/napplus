@@ -9,6 +9,7 @@
 <?php else: ?>
   <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="sent"><span class="form-selectgroup-label">ส่งแล้ว <span class="badge bg-secondary-lt ms-2" id="kpiSent">0</span></span></label>
   <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="pending"><span class="form-selectgroup-label">ยังไม่ได้ส่ง <span class="badge bg-secondary-lt ms-2" id="kpiPending">0</span></span></label>
+  <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="positivePending"><span class="form-selectgroup-label">Positive รอส่ง <span class="badge bg-danger-lt ms-2" id="kpiPositivePending">0</span></span></label>
   <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="fix"><span class="form-selectgroup-label">ต้องแก้ผล <span class="badge bg-orange-lt ms-2" id="kpiFix">0</span></span></label>
   <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="cancelled"><span class="form-selectgroup-label">ยกเลิก <span class="badge bg-secondary-lt ms-2" id="kpiCancelled">0</span></span></label>
   <label class="form-selectgroup-item"><input type="radio" name="tableFilter" class="form-selectgroup-input" data-filter="approved"><span class="form-selectgroup-label">อนุมัติ <span class="badge bg-secondary-lt ms-2" id="kpiApproved">0</span></span></label>

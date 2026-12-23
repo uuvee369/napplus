@@ -63,9 +63,12 @@ document.addEventListener('DOMContentLoaded', function () {
     function canSendAll(r) {
         return readyToSend(r) && !isPositive(hisResult(r));
     }
+    function isPositivePending(r) {
+        return readyToSend(r) && isPositive(hisResult(r));
+    }
     function positiveLeftHtml() {
-        const n = currentHivData.filter(r => readyToSend(r) && isPositive(hisResult(r))).length;
-        return n ? `<div class="text-danger-emphasis mt-2">ผล Positive ${n} ใบไม่ถูกส่ง ต้องตรวจและกดส่งทีละใบ</div>` : '';
+        const n = currentHivData.filter(isPositivePending).length;
+        return n ? `<div class="text-danger-emphasis mt-2">ผล Positive ${n} ใบไม่ถูกส่ง กดปุ่มกรอง <b>Positive รอส่ง</b> เพื่อตรวจและส่งทีละใบ</div>` : '';
     }
 
     function updateKpiSummary(data) {
@@ -85,6 +88,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('kpiCancelled').textContent = (data || []).filter(item => isCancelled(item.LAB_STATUS)).length.toLocaleString('th-TH');
         document.getElementById('kpiApproved').textContent = (data || []).filter(isApproved).length.toLocaleString('th-TH');
         document.getElementById('kpiRejected').textContent = (data || []).filter(isNotApproved).length.toLocaleString('th-TH');
+        document.getElementById('kpiPositivePending').textContent = (data || []).filter(isPositivePending).length.toLocaleString('th-TH');
         document.getElementById('kpiFix').textContent = Number(fix).toLocaleString('th-TH');
         document.getElementById('fixAlertCount').textContent = Number(fix).toLocaleString('th-TH');
         document.getElementById('fixAlert').classList.toggle('d-none', fix === 0);
@@ -108,6 +112,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (activeResultFilter === 'all') return true;
             if (activeResultFilter === 'sent') return item.LAB_STATUS === 'ตรวจ';
             if (activeResultFilter === 'pending') return item.LAB_STATUS !== 'ตรวจ' && !isCancelled(item.LAB_STATUS) && !needsFix(item);
+            if (activeResultFilter === 'positivePending') return isPositivePending(item);
             if (activeResultFilter === 'cancelled') return isCancelled(item.LAB_STATUS);
             if (activeResultFilter === 'approved') return isApproved(item);
             if (activeResultFilter === 'rejected') return isNotApproved(item);
