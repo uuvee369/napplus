@@ -108,7 +108,7 @@ final class RequestSearch
                 }
                 unset($row);
             } catch (NapApiError $e) {
-                error_log('hiv_requests: get_lab_result failed: ' . $e->getMessage());
+                error_log('hiv_requests: get_lab_result failed: ' . $e::class);
             }
         }
         return $rows;
@@ -135,7 +135,7 @@ final class RequestSearch
                      ORDER BY ABS(lh.order_date - CAST(? AS date)), lh.report_date DESC NULLS LAST, lo.lab_order_number DESC
                 ");
             } catch (Throwable $e) {
-                error_log('bc_requests: HIS unavailable: ' . $e->getMessage());
+                error_log('bc_requests: HIS unavailable: ' . $e::class);
             }
         }
 
@@ -198,7 +198,7 @@ final class RequestSearch
                 }
                 unset($request);
             } catch (Throwable $e) {
-                error_log('bc_requests: nearest HIS lookup failed: ' . $e->getMessage());
+                error_log('bc_requests: nearest HIS lookup failed: ' . $e::class);
             }
         }
 
@@ -227,7 +227,7 @@ final class RequestSearch
                 }
                 unset($request);
             } catch (NapApiError $e) {
-                error_log('bc_requests: get_lab_result failed: ' . $e->getMessage());
+                error_log('bc_requests: get_lab_result failed: ' . $e::class);
             }
         }
         return $requests;

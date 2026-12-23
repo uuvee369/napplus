@@ -73,7 +73,7 @@ final class Database
         try {
             return self::his();
         } catch (\RuntimeException $e) {
-            error_log('HOSxP connection failed: ' . $e->getMessage());
+            error_log('HOSxP connection failed: ' . $e::class);
             return null;
         }
     }

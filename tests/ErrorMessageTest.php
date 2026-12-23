@@ -47,3 +47,9 @@ foreach (glob(__DIR__ . '/../public/*.php') as $file) {
     if ($runtimeAt !== false && ($pdoAt === false || $pdoAt > $runtimeAt)) $pageLeaks[] = basename($file);
 }
 check('หน้าเว็บไม่แสดงข้อความดิบของฐาน', $pageLeaks, []);
+
+foreach ([['RESULT'=>'1'], ['RESULT'=>1,'LAB_RESULT_ERROR'=>['demo']], ['RESULT'=>'0']] as $i => $response) {
+    $result = \NapLab\NapApi::submissionStatus($response + ['RESULT_MESSAGE'=>'TEST_MARKER']);
+    check('สถานะส่งจำลอง ' . $i, $result['RESULT'], $i === 0 ? '1' : '0');
+    check('ไม่สะท้อนคำตอบดิบ ' . $i, str_contains(json_encode($result), 'TEST_MARKER'), false);
+}

@@ -127,7 +127,7 @@ if ($action === 'get_list') {
                 }
             }
         } catch (Throwable $eHis) {
-            error_log('usage_history: HIS officer lookup failed: ' . $eHis->getMessage());
+            error_log('usage_history: HIS officer lookup failed: ' . $eHis::class);
         }
 
         foreach ($rows as &$r) {

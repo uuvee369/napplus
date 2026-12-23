@@ -17,7 +17,7 @@ if ($his) {
         $photo = $stm->fetchColumn();
         if (is_resource($photo)) $photo = stream_get_contents($photo);
     } catch (Throwable $e) {
-        error_log('avatar: ' . $e->getMessage());
+        error_log('avatar: ' . $e::class);
     }
 }
 if (!is_string($photo) || $photo === '') {

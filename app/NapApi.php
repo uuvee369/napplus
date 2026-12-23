@@ -37,7 +37,7 @@ final class NapApi
         return $this->post('get_lab_result', ['HEADER' => $header]);
     }
 
-    // RESULT อาจเป็น "1" แม้มี LAB_RESULT_ERROR จึงตั้ง RESULT = "0" และรวมเหตุผลใน RESULT_MESSAGE
+    // RESULT อาจเป็น "1" แม้มี LAB_RESULT_ERROR จึงตั้ง RESULT = "0" และไม่สะท้อนคำตอบดิบ
     public function setLabResult(array $header, array $labResults): array
     {
         $response = $this->post('set_lab_result', [
@@ -45,18 +45,16 @@ final class NapApi
             'LAB_RESULT' => $labResults,
         ]);
 
-        $errors = $response['LAB_RESULT_ERROR'] ?? [];
-        if (is_array($errors) && $errors !== []) {
-            $messages = [];
-            foreach ($errors as $item) {
-                $messages[] = self::describeError($item);
-            }
-            $response['RESULT'] = '0';
-            $response['RESULT_MESSAGE'] = implode(' | ', array_unique(array_filter($messages)))
-                ?: 'NAP ปฏิเสธรายการ (LAB_RESULT_ERROR)';
-        }
+        return self::submissionStatus($response);
+    }
 
-        return $response;
+    public static function submissionStatus(array $response): array
+    {
+        $ok = in_array($response['RESULT'] ?? null, [1, '1'], true) && empty($response['LAB_RESULT_ERROR']);
+        return [
+            'RESULT' => $ok ? '1' : '0',
+            'RESULT_MESSAGE' => $ok ? 'ส่งผลเรียบร้อยแล้ว' : 'NAPPLUS ไม่ยืนยันการรับผล กรุณาตรวจสอบใบก่อนส่งอีกครั้ง',
+        ];
     }
 
     private function post(string $action, array $body): array
@@ -82,39 +80,18 @@ final class NapApi
         $httpCode = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
 
         if ($raw === false) {
-            throw new NapApiError('เชื่อมต่อ NAP ไม่ได้: ' . curl_error($curl), $httpCode);
+            throw new NapApiError('เชื่อมต่อ NAP ไม่ได้', $httpCode);
         }
 
         // NAP ตอบ JSON กลับมาแม้เป็น error (เช่น HTTP 417 + RESULT "0") จึงอ่าน JSON ก่อนดู HTTP code
         $data = json_decode($raw, true);
         if (!is_array($data)) {
-            throw new NapApiError("NAP ตอบกลับไม่ใช่ JSON (HTTP $httpCode)", $httpCode, substr($raw, 0, 500));
+            throw new NapApiError("NAP ตอบกลับไม่ใช่ JSON (HTTP $httpCode)", $httpCode);
         }
 
+        if ($httpCode < 200 || $httpCode >= 300) {
+            throw new NapApiError("NAP ตอบกลับผิดพลาด (HTTP $httpCode)", $httpCode);
+        }
         return $data;
-    }
-
-    private static function describeError(mixed $item): string
-    {
-        if (is_string($item)) {
-            return trim($item);
-        }
-        if (!is_array($item)) {
-            return '';
-        }
-
-        $text = '';
-        foreach (['ERROR_MESSAGE', 'RESULT_MESSAGE', 'MESSAGE', 'ERROR', 'REMARK'] as $key) {
-            if (trim((string)($item[$key] ?? '')) !== '') {
-                $text = trim((string)$item[$key]);
-                break;
-            }
-        }
-        if ($text === '') {
-            $text = (string)json_encode($item, JSON_UNESCAPED_UNICODE);
-        }
-
-        $id = trim((string)($item['LAB_REQUEST_ID'] ?? ''));
-        return $id !== '' ? "$id: $text" : $text;
     }
 }

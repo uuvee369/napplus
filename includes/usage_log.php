@@ -195,6 +195,6 @@ function usage_logs_purge(PDO $conn): void {
                 "ลบประวัติที่เก่ากว่า {$days} วัน จำนวน {$deleted} รายการ", 'SUCCESS');
         }
     } catch (Throwable $e) {
-        error_log('usage_logs_purge: ' . $e->getMessage()); // ลบไม่ได้ไม่ทำให้ล็อกอินไม่ได้
+        error_log('usage_logs_purge: ' . $e::class); // ลบไม่ได้ไม่ทำให้ล็อกอินไม่ได้
     }
 }

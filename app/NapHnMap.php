@@ -33,7 +33,7 @@ final class NapHnMap
             }
         } catch (Throwable $e) {
             // ฐานของแอปเชื่อมไม่ได้ หรือยังไม่มีตาราง: ใช้ HOSxP อย่างเดียว
-            error_log('NapHnMap local lookup: ' . $e->getMessage());
+            error_log('NapHnMap local lookup: ' . $e::class);
         }
 
         $st = Database::his()->prepare("

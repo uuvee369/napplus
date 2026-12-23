@@ -12,7 +12,7 @@ if ($his = \NapLab\Database::hisOrNull()) {
         $image = $his->query('SELECT app_icon_80x80_png FROM opdconfig WHERE length(app_icon_80x80_png) > 0 LIMIT 1')->fetchColumn();
         if (is_resource($image)) $image = stream_get_contents($image);
     } catch (Throwable $e) {
-        error_log('hospital_emblem: ' . $e->getMessage());
+        error_log('hospital_emblem: ' . $e::class);
     }
 }
 if (!is_string($image) || $image === '') {

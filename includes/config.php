@@ -44,7 +44,7 @@ function his_hospital(): array {
                 $row = $his->query('SELECT hospitalname, hospitalcode FROM opdconfig LIMIT 1')->fetch(PDO::FETCH_NUM) ?: ['', ''];
                 $info = ['name' => trim((string)$row[0]), 'code' => trim((string)$row[1])];
             } catch (Throwable $e) {
-                error_log('his_hospital: ' . $e->getMessage());
+                error_log('his_hospital: ' . $e::class);
             }
         }
         // ต่อไม่ได้ชั่วคราวไม่จำค่าว่าง ไม่งั้นค้นใบด้วย HCODE ว่างไปทั้งเซสชัน
@@ -101,9 +101,9 @@ function config_require(string $path): string {
     return (string)$v;
 }
 
-// ข้อความดิบลง log เสมอ APP_ENV=development แสดงข้อความดิบแทนข้อความไทย
+// บันทึกเฉพาะประเภทข้อผิดพลาด APP_ENV=development แสดงข้อความดิบแทนข้อความไทย
 function app_error_message(string $public, Throwable $e): string {
-    error_log($public . ': ' . $e->getMessage());
+    error_log($public . ': ' . $e::class);
     return config_get('app.env', 'production') === 'development' ? $e->getMessage() : $public;
 }
 

@@ -54,7 +54,10 @@ try {
 // ใบส่งตรวจค้นย้อนจากวันแรก 1 ปี ใบที่เก่ากว่านั้นหรือหาไม่ได้แสดงเป็นว่าง (ไม่ทำให้หน้าใช้ไม่ได้)
 $isBc = $labType === LabType::BloodChemistry;
 $results = $data['LAB_RESULT'] ?? null;
-if (is_array($results)) {
+if (!in_array($data['RESULT'] ?? null, ['1', 1], true) || !is_array($results)) {
+    results_error(200, 'NAPPLUS ไม่คืนรายการผลที่ยืนยันได้');
+}
+if ($results) {
     $cidByRequest = [];
     $dateByRequest = [];
     $approvalByRequest = [];
@@ -84,7 +87,7 @@ if (is_array($results)) {
             }
         }
     } catch (NapApiError $e) {
-        error_log('results: request or wrong-year lookup failed: ' . $e->getMessage());
+        error_log('results: request or wrong-year lookup failed: ' . $e::class);
     }
 
     $hnByCid = [];
@@ -101,7 +104,7 @@ if (is_array($results)) {
             $his = \NapLab\Database::his();
             $hnByCid = \NapLab\HivMatch::uniqueHns($his, $cids);
         } catch (Throwable $e) {
-            error_log('results: HIS lookup failed: ' . $e->getMessage());
+            error_log('results: HIS lookup failed: ' . $e::class);
         }
     }
 
@@ -115,7 +118,18 @@ if (is_array($results)) {
         $row['DATE_FLAG'] = NapDate::resultFlag($row['REQUEST_DATE'], (string)($row['RESULT_DATE'] ?? ''), $isBc ? NapSent::DAYS : 0);
     }
     unset($row);
-    $data['LAB_RESULT'] = $results;
+
 }
 
-echo json_encode($data, JSON_UNESCAPED_UNICODE);
+$fields = array_flip([
+    'LAB_REQUEST_ID', 'REQUEST_DATE', 'RESULT_DATE', 'DATE_FLAG', 'HN', 'PATIENT_RIGHT',
+    'REQUEST_APPROVED_STATUS', 'REQUEST_APPROVED_REMARK', 'IS_DETECTED', 'REMARK_NODETECTED',
+    'LAB_ITEM', 'TEST_RESULT',
+]);
+if (!$isBc) $fields['PATIENT_ID'] = true;
+foreach ($results as &$row) {
+    $row = array_intersect_key($row, $fields);
+    $row['TEST_RESULT'] = array_intersect_key((array)($row['TEST_RESULT'] ?? []), ['result1' => true, 'result2' => true]);
+}
+unset($row);
+echo json_encode(['RESULT' => '1', 'LAB_RESULT' => $results], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

@@ -9,7 +9,6 @@ final class NapApiError extends \RuntimeException
     public function __construct(
         string $message,
         public readonly int $httpCode = 0,
-        public readonly string $rawResponse = '',
     ) {
         parent::__construct($message);
     }
