@@ -65,3 +65,31 @@ check('อ่านสำเร็จแต่ไม่มีผล BC ส่ง
 
 $badNumber = ['HIS_LAB_ORDERS' => [['lab_items_code' => 'DEMO', 'lab_order_result' => '1,2']]];
 check('ค่ากำกวมไม่กลายเป็นตรวจไม่ได้', SendCheck::bc($badNumber, ['DEMO' => 'Hb']), null);
+
+$_SESSION = ['user_id' => 'demo'];
+$fresh = ['LAB_REQUEST_ID' => 'DEMO', 'REQUEST_DATE' => '25990107', 'LAB_STATUS' => 'รอตรวจ', 'hn' => 'DEMO-A', 'lab_order_result' => 'Negative'];
+$fixture = [$fresh];
+$kind = LabType::AntiHiv;
+SendCheck::capture($kind, $fixture, '2056-01-07', '2056-01-07');
+$version = $fixture[0]['SEND_VERSION'];
+check('ทวนใบเดิมได้', SendCheck::current($kind, 'DEMO', $version, fn() => [$fresh]), $fresh);
+foreach (['hn' => 'DEMO-B', 'LAB_STATUS' => 'ไม่ตรวจ', 'lab_order_result' => 'Positive'] as $key => $newValue) {
+    SendCheck::capture($kind, $fixture, '2056-01-07', '2056-01-07');
+    checkError("หยุดเมื่อ $key เปลี่ยน", fn() => SendCheck::current($kind, 'DEMO', $version, fn() => [[$key => $newValue] + $fresh]), 'เปลี่ยนแปลง');
+}
+SendCheck::capture($kind, $fixture, '2056-01-07', '2056-01-07');
+$_SESSION['user_id'] = 'demo-other';
+checkError('เปลี่ยนผู้ใช้', fn() => SendCheck::current($kind, 'DEMO', $version, fn() => [$fresh]), 'เปลี่ยนแปลง');
+SendCheck::capture($kind, $fixture, '2056-01-07', '2056-01-07');
+$_SESSION['send_check'][$kind->value]['DEMO']['expires'] = 1;
+checkError('ใบหมดอายุ', fn() => SendCheck::current($kind, 'DEMO', $fixture[0]['SEND_VERSION'], fn() => [$fresh]), 'หมดอายุ');
+checkError('ส่งเพิ่มบนใบใหม่ไม่ได้', fn() => SendCheck::operation($kind, $fresh, 'more', '25990107', ['HIV'=>'Negative']), 'สถานะใบ');
+$previous = ['LAB_STATUS'=>'ตรวจ','NAP_RESULT'=>'Positive','EDIT_DATE'=>'25990107'] + $fresh;
+checkError('แก้สาเหตุต้องใช้ผลเดิม', fn() => SendCheck::operation($kind, $previous, 'remark', '25990107', ['HIV'=>'Negative']), 'สถานะใบ');
+SendCheck::operation($kind, $previous, 'remark', '25990107', ['HIV'=>'Positive']);
+SendCheck::operation($kind, $previous, 'edit', '25990107', ['HIV'=>'Negative']);
+$partial = ['LAB_STATUS'=>'ตรวจ','REQUEST_DATE'=>'25990107', 'HIS_LAB_ORDERS'=>[['lab_items_code'=>'demo','lab_order_result'=>'10']],
+    'NAP_RESULTS'=>[['LAB_ITEM'=>'Hb','RESULT_DATE'=>'25990108','TEST_RESULT'=>['result1'=>'8']]]];
+SendCheck::operation(LabType::BloodChemistry, $partial, 'more', '25990108', ['TG'=>'10'], ['demo'=>'TG']);
+checkError('ส่งเพิ่มไม่ทับค่าเดิม', fn() => SendCheck::operation(LabType::BloodChemistry, $partial, 'more', '25990108', ['Hb'=>'10'], ['demo'=>'Hb']), 'สถานะใบ');
+$_SESSION = [];

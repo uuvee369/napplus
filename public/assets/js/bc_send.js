@@ -86,8 +86,9 @@ document.addEventListener('DOMContentLoaded', function () {
         item.raw_status = 'ตรวจ';
     }
 
-    function sendResult(item, results, remark) {
+    function sendResult(item, results, remark, operation = 'send') {
         return postJson('api/send_result.php', {
+            version: item.SEND_VERSION, operation,
             LAB_TYPE: '204',
             LAB_REQUEST_ID: item.LAB_REQUEST_ID,
             REQUEST_DATE: resultDate(item),
@@ -275,6 +276,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             const labData = Array.isArray(result.HIS_LAB_ORDERS) ? result.HIS_LAB_ORDERS : [];
                             const napResults = Array.isArray(result.NAP_RESULTS) ? result.NAP_RESULTS : [];
                             const itemRecord = {
+                                SEND_VERSION: result.SEND_VERSION,
                                 PATIENT_ID: result.PATIENT_ID,
                                 LAB_REQUEST_ID: result.LAB_REQUEST_ID,
                                 REQUEST_DATE: result.REQUEST_DATE,
@@ -494,7 +496,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         btn.disabled = true;
         try {
-            const response = await sendResult(item, send, changed && !remark ? ' ' : remark);
+            const response = await sendResult(item, send, changed && !remark ? ' ' : remark,
+                edited.length ? 'edit' : changed ? 'remark' : sent ? 'more' : 'send');
             if (response.RESULT === "1") {
                 markSent(item, send, remark);
                 btn.closest('[data-actions]').innerHTML = actionsHtml(item);

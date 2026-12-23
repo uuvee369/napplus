@@ -7,7 +7,105 @@ namespace NapLab;
 // เพราะค่าที่หน้าเว็บส่งมาแก้ได้จากเบราว์เซอร์ เก็บแค่เลขที่ใบ วันที่ และผล ไม่เก็บชื่อ HN หรือเลขบัตร
 final class SendCheck
 {
-    /** @param array $allowed [เลขที่ใบ => ผลของ hiv() หรือ bc()] */
+    private const LIFETIME = 900;
+
+    private static function version(array $row): string
+    {
+        $_SESSION['check_key'] ??= random_bytes(32);
+        unset($row['SEND_VERSION']);
+        return hash_hmac('sha256', serialize([$_SESSION['user_id'], config_hcode_lab(), $row]), $_SESSION['check_key']);
+    }
+
+    public static function capture(LabType $type, array &$rows, string $from, string $to): void
+    {
+        $allowed = [];
+        $now = time();
+        foreach ($_SESSION['send_check'][$type->value] ?? [] as $id => $old) {
+            if (($old['expires'] ?? 0) <= $now || ($old['from'] === $from && $old['to'] === $to)) {
+                unset($_SESSION['send_check'][$type->value][$id]);
+            }
+        }
+        foreach ($rows as &$row) {
+            unset($row['SEND_VERSION']);
+            $id = (string)($row['LAB_REQUEST_ID'] ?? '');
+            $allowed[$id] = null;
+            if ($id === '' || isset($row['MATCH_ERROR']) || !in_array($row['LAB_STATUS'] ?? '', ['ตรวจ', 'รอตรวจ'], true)) continue;
+            $version = self::version($row);
+            $row['SEND_VERSION'] = $version;
+            $allowed[$id] = ['from' => $from, 'to' => $to, 'version' => $version, 'expires' => $now + self::LIFETIME];
+        }
+        self::remember($type, $allowed);
+    }
+
+    public static function current(LabType $type, string $id, string $version, callable $read): array
+    {
+        $stored = self::recall($type, $id);
+        $error = 'ข้อมูลหมดอายุหรือเปลี่ยนแปลง กรุณาค้นหาและตรวจสอบใหม่';
+        if (($stored['expires'] ?? 0) <= time() || !hash_equals($stored['version'], $version)) {
+            throw new LabValueError($error);
+        }
+        $rows = $read($type, $stored['from'], $stored['to'], $id);
+        $row = array_find($rows, fn($r) => ($r['LAB_REQUEST_ID'] ?? '') === $id);
+        if (!$row || !hash_equals($version, self::version($row)) || time() >= $stored['expires']) {
+            unset($_SESSION['send_check'][$type->value][$id]);
+            throw new LabValueError($error);
+        }
+        return $row;
+    }
+
+    // ตรวจที่มาของค่าและวันที่ตามชนิดงาน แม้ค่าเก่าและค่าใหม่ต่างก็อยู่ในใบเดียวกัน
+    public static function operation(LabType $type, array $row, string $mode, string $date, array $results, array $codes = []): void
+    {
+        $hiv = $type === LabType::AntiHiv;
+        $sent = ($row['LAB_STATUS'] ?? '') === 'ตรวจ';
+        $error = 'สถานะใบหรือรายการที่ส่งไม่ตรงกับงาน กรุณาค้นหาใหม่';
+        if (isset($row['MATCH_ERROR']) || !in_array($mode, $sent ? ['more', 'edit', 'remark'] : ['send'], true)) {
+            throw new LabValueError($error);
+        }
+        $allowed = $hiv ? self::hiv($row) : self::bc($row, $codes);
+        self::verify($allowed, $date, $results);
+        $target = $row['REQUEST_DATE'];
+        if ($hiv) {
+            if ($mode === 'more') throw new LabValueError($error);
+            if ($sent) $target = $row['EDIT_DATE'] ?? '';
+            $prior = $row['NAP_RESULT'] ?? '';
+            $his = self::hiv(array_diff_key($row, ['NAP_RESULT' => true]));
+            if ($mode === 'remark') {
+                if ($results !== ($prior === '' ? [] : ['HIV' => $prior])) throw new LabValueError($error);
+            } else {
+                self::verify($his, $date, $results);
+                if ($sent && (!$results || strcasecmp($prior, $results['HIV']) === 0)) throw new LabValueError($error);
+            }
+        } else {
+            $his = self::bc(array_diff_key($row, ['NAP_RESULTS' => true]), $codes)['values'] ?? [];
+            $old = [];
+            if ($sent) {
+                $dates = array_unique(array_column($row['NAP_RESULTS'] ?? [], 'RESULT_DATE'));
+                if (count($dates) !== 1) throw new LabValueError($error);
+                $target = reset($dates);
+                foreach ($row['NAP_RESULTS'] as $item) {
+                    $name = LabValue::bcItemFromNap((string)($item['LAB_ITEM'] ?? ''));
+                    $v = trim((string)($item['TEST_RESULT']['result1'] ?? ''));
+                    if ($v === '') continue;
+                    if (!$name || isset($old[$name])) throw new LabValueError($error);
+                    $old[$name] = $v;
+                }
+            } elseif (!empty($row['HIS_LAB_ORDERS'][0]['order_date'])) {
+                $target = NapDate::toNap($row['HIS_LAB_ORDERS'][0]['order_date']);
+            }
+            if ($mode === 'remark' && array_diff_assoc($old, $results)) throw new LabValueError($error);
+            if (in_array($mode, ['more', 'edit'], true) && !$results) throw new LabValueError($error);
+            foreach ($results as $key => $value) {
+                if ($mode === 'remark' && isset($old[$key])) continue;
+                if (($mode === 'edit') !== isset($old[$key]) || (string)$value !== ($his[$key][0] ?? null)) {
+                    throw new LabValueError($error);
+                }
+            }
+        }
+        if ($target !== $date) throw new LabValueError($error);
+    }
+
+    /** @param array $allowed [เลขที่ใบ => รุ่นข้อมูล หรือ null เมื่อส่งไม่ได้] */
     public static function remember(LabType $type, array $allowed): void
     {
         // รวมกับของเดิม: เปิดสองแท็บค้นคนละช่วงแล้วยังส่งได้ทั้งสองแท็บ

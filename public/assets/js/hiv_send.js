@@ -80,8 +80,9 @@ document.addEventListener('DOMContentLoaded', function () {
         return buttons || actionBtn('done', attrs);
     }
     // remark ว่างแต่ NAPPLUS มีสาเหตุอยู่ = ส่งเว้นวรรคเพื่อลบ
-    function sendResult(item, value, date, remark) {
+    function sendResult(item, value, date, remark, operation = 'send') {
         return postJson('api/send_result.php', {
+            version: item.SEND_VERSION, operation,
             LAB_TYPE: item.LAB_TYPE,
             LAB_REQUEST_ID: item.LAB_REQUEST_ID,
             REQUEST_DATE: date,
@@ -379,7 +380,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         btn.disabled = true;
         try {
-            const response = await sendResult(item, value, date, remark);
+            const response = await sendResult(item, value, date, remark, edit ? 'edit' : changed ? 'remark' : 'send');
             if (response.RESULT === '1') {
                 if (edit && !item.NAP_RESULT) item.remark = btn.closest('tr').querySelector('[data-remark]').value = '';
                 markSent(item, value, date, remark);

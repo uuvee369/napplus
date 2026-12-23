@@ -66,9 +66,14 @@ try {
         $testResults = $value === '' ? [] : ['HIV' => $value];
         $resultFields = LabValue::hivResult($value, $remark);
     }
-    SendCheck::verify(SendCheck::recall($labType, $labRequestId), $requestDate, $testResults);
+    $mode = (string)($_POST['operation'] ?? '');
+    $row = SendCheck::current($labType, $labRequestId, (string)($_POST['version'] ?? ''), \NapLab\RequestSearch::find(...));
+    SendCheck::operation($labType, $row, $mode, $requestDate, $testResults,
+        $labType === LabType::BloodChemistry ? \NapLab\RequestSearch::bcCodes() : []);
 } catch (LabValueError $e) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
+} catch (Throwable) {
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, 'ตรวจข้อมูลล่าสุดไม่ได้ กรุณาค้นหาใหม่');
 }
 
 // RESULT_DATE = REQUEST_DATE ที่หน้าส่งมา: HIV ส่งวันส่งตรวจของใบ NAP, BC ส่งวันสั่งแล็บใน HOSxP (ห่างกันได้ไม่เกิน NapSent::DAYS วัน)
@@ -97,6 +102,8 @@ $sentText = ($testResults ? implode(', ', array_map(fn($name, $value) => "$name 
     . " วันที่ตรวจ $requestDate" . ($resultFields['REMARK_NODETECTED'] !== '' ? " สาเหตุ {$resultFields['REMARK_NODETECTED']}" : '');
 
 try {
+    // แม้หมดเวลารอ ปลายทางอาจบันทึกไปแล้ว ต้องค้นหาก่อนส่งซ้ำ
+    unset($_SESSION['send_check'][$labType->value][$labRequestId]);
     $response = NapApi::fromConfig()->setLabResult($header, [$labResult]);
 } catch (NapApiError $e) {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, "$sentText: " . $e->getMessage());
