@@ -23,3 +23,12 @@ check('ครั้งที่ถูกบล็อกไม่เพิ่ม�
 // ยิงรหัสพร้อมกันหลายคำขอ ทุกคำขอเห็นตัวนับ 0 ก่อนที่ครั้งไหนจะบันทึก จึงต้องล็อกก่อนนับ
 $lockAt = strpos($src, "GET_LOCK('naplab_login'");
 check('ล็อกก่อนนับรหัสผิด กันยิงพร้อมกัน', $lockAt !== false && $lockAt < strpos($src, 'FROM usage_login_log'), true);
+
+$logDb = new PDO('sqlite::memory:');
+$logDb->exec('CREATE TABLE usage_action_log (id INTEGER PRIMARY KEY, user_id, action, module, ref_key, qty, status, message, ip)');
+$logDb->exec('CREATE TABLE system_usage_log (user_id, user_name, activity_type, page_name, page_title, request_uri, action_detail, ip_address, user_agent, device_type, browser_name, status)');
+foreach (['OK', 'FAIL'] as $status) {
+    usage_log_action($logDb, 'demo', 'SEND_BC', 'BC', 'DEMO', 1, $status, 'TEST_MARKER');
+}
+check('เก็บรายละเอียดเฉพาะประวัติส่ง', $logDb->query('SELECT message FROM usage_action_log')->fetchAll(PDO::FETCH_COLUMN), ['TEST_MARKER','TEST_MARKER']);
+check('ประวัติทั่วไปไม่มีข้อมูลผล', $logDb->query('SELECT action_detail FROM system_usage_log')->fetchAll(PDO::FETCH_COLUMN), ['SEND_BC #1 (1)','SEND_BC #2 (1)']);

@@ -192,7 +192,7 @@
       }, 600);
     });
 
-    document.getElementById('uhTableBody').addEventListener('click', function (e) {
+    document.getElementById('uhTableBody').addEventListener('click', async function (e) {
       const button = e.target.closest('.btn-detail');
       if (!button) return;
       const logId = button.dataset.id;
@@ -214,7 +214,17 @@
       document.getElementById('mIp').textContent = item.ip_address || '127.0.0.1';
       document.getElementById('mDevBrowser').textContent = `${item.device_type || 'Desktop'} / ${item.browser_name || 'Browser'}`;
       document.getElementById('mUa').textContent = item.user_agent || '-';
-      document.getElementById('mDetail').textContent = item.action_detail || '-';
+      const detail = document.getElementById('mDetail');
+      detail.dataset.logId = logId;
+      detail.textContent = item.action_detail || '-';
+      if (item.audit_id) {
+        try {
+          const res = await getJson('api/usage_logs.php', { action: 'detail', id: item.audit_id });
+          if (detail.dataset.logId === logId) detail.textContent = res.detail || '-';
+        } catch {
+          if (detail.dataset.logId === logId) detail.textContent = 'อ่านรายละเอียดไม่ได้';
+        }
+      }
 
     });
 

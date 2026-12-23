@@ -33,7 +33,7 @@ $hcodeLab     = config_hcode_lab(); // จาก .env เท่านั้น �
 
 function send_fail(?PDO $conn, string $userId, string $action, string $module, string $refKey, string $message): never
 {
-    usage_log_action($conn, $userId, $action, $module, $refKey, 1, 'FAIL', $message);
+    usage_log_action($conn, $userId, $action, $module, $refKey, 1, 'FAIL', 'ส่งไม่สำเร็จ');
     echo json_encode(['RESULT' => '0', 'RESULT_MESSAGE' => $message], JSON_UNESCAPED_UNICODE);
     exit();
 }
@@ -99,17 +99,17 @@ if ($labType !== LabType::BloodChemistry) {
 
 // จดค่าที่ส่งในประวัติการใช้งาน (Admin ดูได้) ไว้ตรวจย้อนหลังว่าใครส่งอะไร
 $sentText = ($testResults ? implode(', ', array_map(fn($name, $value) => "$name $value", array_keys($testResults), $testResults)) : 'ตรวจไม่ได้')
-    . " วันที่ตรวจ $requestDate" . ($resultFields['REMARK_NODETECTED'] !== '' ? " สาเหตุ {$resultFields['REMARK_NODETECTED']}" : '');
+    . " วันที่ตรวจ $requestDate" . (trim($resultFields['REMARK_NODETECTED']) !== '' ? ' มีสาเหตุ' : '');
 
 try {
     // แม้หมดเวลารอ ปลายทางอาจบันทึกไปแล้ว ต้องค้นหาก่อนส่งซ้ำ
     unset($_SESSION['send_check'][$labType->value][$labRequestId]);
     $response = NapApi::fromConfig()->setLabResult($header, [$labResult]);
 } catch (NapApiError $e) {
-    send_fail($local_conn, $userId, $action, $module, $labRequestId, "$sentText: " . $e->getMessage());
+    send_fail($local_conn, $userId, $action, $module, $labRequestId, 'ยังยืนยันผลการส่งไม่ได้ กรุณาค้นหาใหม่ก่อนส่งซ้ำ');
 }
 
 $status = (string)($response['RESULT'] ?? '') === '1' ? 'OK' : 'FAIL';
-usage_log_action($local_conn, $userId, $action, $module, $labRequestId, 1, $status, "$sentText: " . ($response['RESULT_MESSAGE'] ?? ''));
+usage_log_action($local_conn, $userId, $action, $module, $labRequestId, 1, $status, "$mode $sentText");
 
 echo json_encode($response, JSON_UNESCAPED_UNICODE);

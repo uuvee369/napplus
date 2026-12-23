@@ -23,6 +23,16 @@ if (!user_is_admin($local_conn, $_SESSION['user_id'] ?? '')) {
 
 $action = trim((string)($_GET['action'] ?? $_POST['action'] ?? 'get_list'));
 
+// เปิดรายละเอียดเฉพาะเมื่อผู้ดูแลเลือกดูหนึ่งรายการ
+if ($action === 'detail') {
+    $stmt = $local_conn->prepare("SELECT ref_key, message FROM usage_action_log
+        WHERE id = ? AND action IN ('SEND_HIV', 'SEND_BC')");
+    $stmt->execute([(int)($_GET['id'] ?? 0)]);
+    $detail = $stmt->fetch(PDO::FETCH_ASSOC);
+    echo json_encode(['detail' => $detail ? $detail['ref_key'] . ' ' . $detail['message'] : 'ไม่พบรายละเอียด'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 // get_list: อ่านอย่างเดียว
 if ($action === 'get_list') {
     try {
@@ -121,6 +131,9 @@ if ($action === 'get_list') {
         }
 
         foreach ($rows as &$r) {
+            if ($r['activity_type'] === 'API_ACTION' && preg_match('/^SEND_(?:HIV|BC) #([0-9]+) /', (string)$r['action_detail'], $ref)) {
+                $r['audit_id'] = $ref[1];
+            }
             $uk = (string)$r['user_id'] |> trim(...) |> strtolower(...);
             $pos = '';
             if (isset($userMetaMap[$uk])) {

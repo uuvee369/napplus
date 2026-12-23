@@ -73,7 +73,7 @@ function system_log_activity(
     $ua       = usage_user_agent();
     $browser  = usage_detect_browser($ua);
     $device   = usage_detect_device($ua);
-    $uri      = $_SERVER['REQUEST_URI'] ?? null;
+    $uri      = explode('?', (string)($_SERVER['REQUEST_URI'] ?? ''), 2)[0];
 
     if ($pageName && !$pageTitle) {
         $pageTitle = usage_get_page_title($pageName);
@@ -99,7 +99,9 @@ function system_log_activity(
             ':browser_name'  => usage_safe($browser, 50),
             ':status'        => usage_safe($status, 20),
         ]);
-    } catch (Throwable $e) {}
+    } catch (Throwable) {
+        error_log('NapLab: บันทึกประวัติไม่สำเร็จ ' . __FUNCTION__);
+    }
 }
 
 function system_log_login(?PDO $conn, ?string $userId, ?string $userName, bool $success, ?string $reason = null, bool $isBlocked = false): void {
@@ -136,7 +138,9 @@ function usage_log_login(?PDO $conn, ?string $user_id, ?string $username, bool $
             ':ip'       => usage_safe($ip, 45),
             ':ua'       => usage_safe($ua, 255),
         ]);
-    } catch (Throwable $e) {}
+    } catch (Throwable) {
+        error_log('NapLab: บันทึกประวัติไม่สำเร็จ ' . __FUNCTION__);
+    }
 }
 
 function usage_log_action(?PDO $conn, ?string $user_id, string $action, ?string $module = null, ?string $ref_key = null, ?int $qty = null, string $status = 'OK', ?string $message = null): void {
@@ -166,10 +170,12 @@ function usage_log_action(?PDO $conn, ?string $user_id, string $action, ?string 
             'API_ACTION',
             basename($_SERVER['PHP_SELF'] ?? ''),
             $module ?: 'API Action',
-            "ดำเนินการ: {$action} ({$message})",
+            $action . ' #' . $conn->lastInsertId() . ' (' . (int)$qty . ')',
             $status === 'OK' ? 'SUCCESS' : 'FAILED'
         );
-    } catch (Throwable $e) {}
+    } catch (Throwable) {
+        error_log('NapLab: บันทึกประวัติไม่สำเร็จ ' . __FUNCTION__);
+    }
 }
 
 // ลบประวัติที่เก่ากว่า LOG_RETENTION_DAYS (ค่าเริ่มต้น 365 ต่ำสุด 90 ตาม พ.ร.บ. คอมพิวเตอร์) ไม่มีปุ่มลบในหน้าเว็บ
