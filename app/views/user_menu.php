@@ -18,6 +18,9 @@ require_once __DIR__ . '/../../includes/avatar.php';
       <a class="dropdown-item" href="usage_history.php">ประวัติการใช้งาน</a>
     <?php endif; ?>
     <div class="dropdown-divider"></div>
-    <a class="dropdown-item" href="logout.php">ออกจากระบบ</a>
+    <form method="post" action="logout.php">
+      <?= csrf_field() ?>
+      <button type="submit" class="dropdown-item">ออกจากระบบ</button>
+    </form>
   </div>
 </div>

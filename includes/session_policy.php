@@ -21,7 +21,12 @@ function app_session_start(): void {
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
     }
     if (request_is_https()) ini_set('session.cookie_secure', '1');
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.cookie_httponly', '1');
+    ini_set('session.cookie_samesite', 'Lax');
     session_start();
+    if (!headers_sent()) header('Cache-Control: private, no-store');
 }
 
 function session_limit_minutes(string $kind): int {

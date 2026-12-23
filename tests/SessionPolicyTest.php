@@ -29,3 +29,8 @@ check('กดใช้งานต่อแล้วต่ออายุ', $_SE
 $_SESSION = [];
 $api = file_get_contents(__DIR__ . '/../public/api/session_status.php');
 check('ต่ออายุได้เฉพาะ POST ที่ผ่าน CSRF', str_contains($api, "\$renew = \$_SERVER['REQUEST_METHOD'] === 'POST';\nif (\$renew) csrf_verify_or_fail();\n\$remaining = check_session_time(\$renew);"), true);
+
+$logout = file_get_contents(__DIR__ . '/../public/logout.php');
+check('ออกจากระบบด้วย POST', str_contains($logout, "['REQUEST_METHOD'] !== 'POST'"), true);
+check('ตรวจก่อนจบเซสชัน', strpos($logout, 'if (!csrf_validate())') < strpos($logout, 'session_destroy()'), true);
+check('ล้างคุกกี้ด้วย', str_contains($logout, 'setcookie(session_name()'), true);

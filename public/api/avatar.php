@@ -25,6 +25,5 @@ if (!is_string($photo) || $photo === '') {
     exit;
 }
 header('Content-Type: ' . (new finfo(FILEINFO_MIME_TYPE))->buffer($photo));
-header('Cache-Control: private, max-age=86400');
 header('X-Content-Type-Options: nosniff');
 echo $photo;

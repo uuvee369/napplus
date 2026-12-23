@@ -378,6 +378,11 @@ document.addEventListener('DOMContentLoaded', applyIdsHidden);
 window.addEventListener('pagehide', () => {
     idsHidden = true;
     applyIdsHidden();
+    if (document.getElementById('layout-navbar')) document.body.hidden = true;
+});
+
+window.addEventListener('pageshow', event => {
+    if (event.persisted && document.body.hidden) window.location.reload();
 });
 
 // พิมพ์ในช่องค้นหา: กรองตารางที่แบ่งหน้าล่าสุดใหม่ (ไม่ดึงข้อมูลซ้ำ)
