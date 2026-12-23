@@ -66,12 +66,25 @@ function his_error_message(Throwable $e): string
     return app_error_message($public, $e);
 }
 
+// อ่านชื่อจาก DDL ที่ installer ใช้ เพื่อไม่ต้องดูแลรายชื่อคอลัมน์ซ้ำ
+function preflight_columns(string $ddl): array
+{
+    preg_match_all('/^\s*`?([a-z_][a-z_0-9]*)`?\s+(?:bigint|int|tinyint|varchar|char|datetime|timestamp|text|date)\b/im', $ddl, $matches);
+    return $matches[1];
+}
+
 function preflight_checks(): array
 {
     // 0. รุ่น PHP (ทุกไฟล์รวมไฟล์นี้ใช้ของ 8.6 รุ่นที่เก่ากว่ามากจะ error ก่อนถึงข้อนี้)
     $checks = [PHP_VERSION_ID >= PREFLIGHT_PHP_MIN
         ? ['label' => 'รุ่น PHP', 'ok' => true, 'message' => 'PHP ' . PHP_VERSION]
         : ['label' => 'รุ่น PHP', 'ok' => false, 'message' => 'PHP ' . PHP_VERSION . ' เก่าเกินไป NapLab ต้องใช้ PHP 8.6 ขึ้นไป']];
+
+    foreach (['pdo_mysql', 'curl', 'mbstring', 'dom', 'fileinfo', 'gd'] as $extension) {
+        $ok = extension_loaded($extension) && ($extension !== 'gd' || function_exists('imagewebp'));
+        $checks[] = ['label' => 'PHP ' . $extension, 'ok' => $ok,
+            'message' => $ok ? 'พร้อม' : ($extension === 'gd' ? 'ต้องเปิด GD ที่รองรับ WebP' : 'เปิดส่วนขยายใน php.ini')];
+    }
 
     // 1. ไฟล์ .env
     $path = config_env_path();
@@ -106,12 +119,20 @@ function preflight_checks(): array
     if (!$db) {
         $checks[] = ['label' => 'ตารางของ NapLab', 'ok' => null, 'message' => 'รอเชื่อมต่อ MySQL ได้ก่อน'];
     } else {
-        $need = array_keys(require __DIR__ . '/database_schema.php');
-        $have = $db->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN);
-        $lack = array_values(array_diff($need, $have));
-        $checks[] = $lack === []
-            ? ['label' => 'ตารางของ NapLab', 'ok' => true, 'message' => 'ครบ ' . count($need) . ' ตาราง']
-            : ['label' => 'ตารางของ NapLab', 'ok' => false, 'message' => 'ยังไม่ได้นำเข้าตาราง ' . implode(', ', $lack)];
+        try {
+            $schema = require __DIR__ . '/database_schema.php';
+            $rows = $db->query('SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()');
+            $have = $rows->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+            $lack = [];
+            foreach ($schema as $table => $ddl) {
+                $missingFields = array_diff(preflight_columns($ddl), $have[$table] ?? []);
+                if ($missingFields) $lack[] = $table . ' (' . implode(', ', $missingFields) . ')';
+            }
+            $checks[] = ['label' => 'ตารางของ NapLab', 'ok' => !$lack,
+                'message' => $lack ? 'ขาด ' . implode(', ', $lack) : 'ครบ ' . count($schema) . ' ตาราง'];
+        } catch (Throwable) {
+            $checks[] = ['label' => 'ตารางของ NapLab', 'ok' => false, 'message' => 'ตรวจโครงสร้างตารางไม่ได้'];
+        }
     }
 
     // 4. HOSxP อ่านอย่างเดียว (HIS_DB_* ใน .env)

@@ -6,6 +6,17 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit; }
 
 $app = dirname(__DIR__);
+if (($argv[1] ?? '') === '--preflight') {
+    require_once $app . '/includes/preflight.php';
+    $failed = 0;
+    foreach (preflight_checks() as $check) {
+        $state = match ($check['ok']) { true => 'PASS', false => 'FAIL', null => 'SKIP' };
+        echo $state, ' ', $check['label'], ' ', $check['ok'] ? '' : $check['message'], PHP_EOL;
+        if ($check['ok'] === false) $failed++;
+    }
+    exit($failed ? 1 : 0);
+}
+
 $web = $app . '/public'; // หน้าเว็บและ api/ อยู่ใน public/
 $pages = ['index.php', 'settings.php', 'profile.php', 'hiv_send.php',
     'bc_send.php', 'bc_results.php', 'hiv_results.php',

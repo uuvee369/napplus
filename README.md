@@ -37,7 +37,7 @@ NapLab อ่าน HOSxP อย่างเดียว ไม่เขีย�
 1. คัดลอก `.env.example` เป็น `.env` กรอกค่า MySQL ของ NapLab, HOSxP (`HIS_DB_*`, บัญชี SELECT เท่านั้น) และบัญชี NAPPLUS
 2. นำเข้าฐาน MySQL ของ NapLab (ตารางตาม `includes/database_schema.php`, ฐาน utf8mb4_unicode_ci)
 3. สร้างบัญชีผู้ดูแลของ NapLab: `php tools/create_admin.php` รหัสผ่านอยู่ในไฟล์ `initial-admin.txt` ข้าง `.env` จดแล้วลบไฟล์
-4. ตั้ง Apache หรือ nginx ให้เปิดเฉพาะโฟลเดอร์ `public/` แล้วเปิดเว็บ ถ้ายังไม่พร้อม หน้า `setup.php` แจ้งทีละข้อว่าติดอะไร
+4. ตั้ง Apache หรือ nginx ให้เปิดเฉพาะโฟลเดอร์ `public/` แล้วเปิดเว็บ ถ้ายังไม่พร้อม หน้า `setup.php` แจ้งให้ติดต่อผู้ดูแล ตรวจรายละเอียดด้วย `php tools/check_runtime.php --preflight` บนเครื่องติดตั้ง
 5. ล็อกอินด้วย `admin` แล้วเลือกรหัสแล็บจากรายการใน HOSxP (รหัสของแต่ละ รพ. ไม่เหมือนกัน) และตั้งสิทธิ์ผู้ใช้
 
 ขั้นตอนเต็ม สิทธิ์ไฟล์ และการย้ายจากระบบเดิม: [docs/configuration.md](docs/configuration.md)

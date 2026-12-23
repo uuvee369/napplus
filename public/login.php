@@ -6,7 +6,6 @@ require_once dirname(__DIR__) . '/includes/config.php';
 require_once dirname(__DIR__) . '/includes/preflight.php';
 $_checks = preflight_checks();
 $_hisWarning = preflight_his_warning($_checks); // ต่อ HOSxP ไม่ได้ยังล็อกอินด้วยบัญชีผู้ดูแลของ NapLab ได้
-$_hisNotSet = $_hisWarning === PREFLIGHT_HIS_NOT_SET;
 if (!preflight_ready($_checks)) {
     header('Location: setup.php');
     exit;
@@ -104,9 +103,8 @@ unset($_SESSION['error'], $_SESSION['error_type'], $_SESSION['remaining_attempts
 
             <?php if ($_hisWarning !== ''): ?>
               <div class="alert alert-warning mb-3" role="alert">
-                <h6 class="alert-heading mb-1"><i class="ti ti-database-off fs-4 me-1" aria-hidden="true"></i><?= $_hisNotSet ? PREFLIGHT_HIS_NOT_SET : 'เชื่อมต่อ HOSxP ไม่ได้' ?></h6>
-                <?php if ($_hisNotSet): ?><div>กรอก HIS_DB_* ในไฟล์ .env</div><?php endif; ?>
-                <div<?= $_hisNotSet ? ' class="mt-1"' : '' ?>>แจ้งผู้ดูแลระบบ</div>
+                <h6 class="alert-heading mb-1"><i class="ti ti-database-off fs-4 me-1" aria-hidden="true"></i>ระบบแล็บยังไม่พร้อมใช้งาน</h6>
+                <div>กรุณาแจ้งผู้ดูแลระบบ</div>
               </div>
             <?php endif; ?>
             <form action="login_verify.php" method="POST" id="loginForm">

@@ -32,3 +32,14 @@ check('ข้อความไม่มีรายละเอียดดิ�
 check('PHP ไม่มี pdo_pgsql บอกให้เปิดใน php.ini', str_contains(preflight_his_reason(new PDOException('could not find driver')), 'pdo_pgsql'), true);
 check('PHP ไม่มี pdo_mysql บอกให้เปิดใน php.ini', str_contains(preflight_mysql_reason(new PDOException('could not find driver')), 'pdo_mysql'), true);
 check('ข้อแรกของการตรวจคือรุ่น PHP', [preflight_checks()[0]['label'], preflight_checks()[0]['ok']], ['รุ่น PHP', PHP_VERSION_ID >= 80600]);
+
+$dump = file_get_contents(__DIR__ . '/../napplus.sql');
+foreach (require __DIR__ . '/../includes/database_schema.php' as $table => $ddl) {
+    preg_match('/CREATE TABLE `' . $table . '` \((.*?)\) ENGINE=/si', $dump, $match);
+    $expected = preflight_columns($ddl);
+    $actual = preflight_columns($match[1] ?? '');
+    sort($expected);
+    sort($actual);
+    check("ตาราง $table มีคอลัมน์ตาม schema", $actual, $expected);
+    check("ต้องมีคอลัมน์ใน $table", count($actual) > 0, true);
+}
