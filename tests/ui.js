@@ -54,3 +54,9 @@ assert.equal(context.isoToNap('2099-02-30'), '');
 assert.equal(context.napToIso('26420230'), null);
 assert.equal(context.isoToNap('26390229'), '26390229');
 assert.equal(context.formatThaiDate('26420230'), '-');
+
+for (const [value, category] of [['ผิดปกติ', 'positive'], ['ไม่พบเชื้อ', 'negative'], ['Negative / Positive', 'unknown'], ['test 1', 'unknown'], ['0.90', 'inconclusive'], ['Non-reactive', 'negative']]) {
+    assert.equal(context.getHivResultCategory(value), category);
+}
+assert.match(context.renderHivResultBadge('ผิดปกติ'), /bg-danger-lt/);
+assert.match(context.renderHivResultBadge('Positive / Negative'), /ตรวจสอบผล/);

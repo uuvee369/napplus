@@ -663,107 +663,27 @@ function approvalBadge(item) {
 
 // สีผล HIV: Negative/ตัวเลข < 0.90 เขียว, Inconclusive/0.90–0.99 เหลือง, Positive/>= 1.0 แดง
 function renderHivResultBadge(val) {
-    if (val === null || val === undefined || String(val).trim() === '' || val === '-' || String(val).trim().toUpperCase() === 'N/A') {
-        return '<span class="badge bg-secondary-lt">-</span>';
-    }
-    const rawStr = String(val).trim();
-    const lower = rawStr.toLowerCase();
-
-    if (lower.includes('inconclusive') || lower.includes('borderline') || 
-        lower.includes('equivocal') || lower.includes('ก้ำกึ่ง') || 
-        lower.includes('รอตรวจซ้ำ') || lower.includes('re-test') || lower.includes('retest')) {
-        return `<span class="badge bg-warning-lt"><i class="ti ti-circle" aria-hidden="true"></i>${escapeHtml(rawStr)}</span>`;
-    }
-
-    // ต้องตรวจ non-reactive ก่อน reactive
-    if (lower.includes('non-reactive') || lower.includes('nonreactive') || 
-        lower.includes('non reactive') || lower.includes('negative') || 
-        lower.includes('nagative') || lower.includes('not detected') || 
-        lower.includes('not-detected') || lower === 'neg' || lower === 'normal' || 
-        lower.includes('ปกติ') || lower.includes('ผลลบ') || lower.includes('ไม่พบ')) {
-        return `<span class="badge bg-success-lt"><i class="ti ti-circle" aria-hidden="true"></i>${escapeHtml(rawStr)}</span>`;
-    }
-
-    if (lower.includes('positive') || lower.includes('reactive') || 
-        (lower.includes('detected') && !lower.includes('not')) || 
-        lower === 'pos' || lower.includes('ผิดปกติ') || lower.includes('ผลบวก') || lower.includes('พบเชื้อ')) {
-        return `<span class="badge bg-danger-lt"><i class="ti ti-circle" aria-hidden="true"></i>${escapeHtml(rawStr)}</span>`;
-    }
-
-    let cleanNumStr = rawStr.replace(/,/g, '').trim();
-    let isLessThan = cleanNumStr.startsWith('<');
-    let isGreaterThan = cleanNumStr.startsWith('>') || cleanNumStr.startsWith('>=');
-    let numMatch = cleanNumStr.match(/([0-9]+(?:\.[0-9]+)?)/);
-
-    if (numMatch) {
-        let num = parseFloat(numMatch[1]);
-        if (!isNaN(num)) {
-            if (isLessThan && num <= 1.0) {
-                return `<span class="badge bg-success-lt"><i class="ti ti-circle" aria-hidden="true"></i>${escapeHtml(rawStr)}</span>`;
-            }
-            if (isGreaterThan && num >= 1.0) {
-                return `<span class="badge bg-danger-lt"><i class="ti ti-circle" aria-hidden="true"></i>${escapeHtml(rawStr)}</span>`;
-            }
-            if (num >= 0.90 && num < 1.00) {
-                return `<span class="badge bg-warning-lt"><i class="ti ti-circle" aria-hidden="true"></i>${escapeHtml(rawStr)}</span>`;
-            }
-            if (num < 1.00) {
-                return `<span class="badge bg-success-lt"><i class="ti ti-circle" aria-hidden="true"></i>${escapeHtml(rawStr)}</span>`;
-            }
-            if (num >= 1.00) {
-                return `<span class="badge bg-danger-lt"><i class="ti ti-circle" aria-hidden="true"></i>${escapeHtml(rawStr)}</span>`;
-            }
-        }
-    }
-
-    return `<span class="badge bg-secondary-lt">${escapeHtml(rawStr)}</span>`;
+    const category = getHivResultCategory(val);
+    if (category === 'none') return '<span class="badge bg-secondary-lt">-</span>';
+    const color = { negative: 'success', positive: 'danger', inconclusive: 'warning', unknown: 'secondary' }[category];
+    const note = category === 'unknown' ? ' (ตรวจสอบผล)' : '';
+    return `<span class="badge bg-${color}-lt">${escapeHtml(String(val).trim())}${note}</span>`;
 }
 
-// 'negative' | 'positive' | 'inconclusive' | 'none'
+// เทียบทั้งคำเพื่อไม่ให้ “ผิดปกติ” ตรงกับ “ปกติ” หรือใช้ตัวเลขที่ปนอยู่ในข้อความ
 function getHivResultCategory(val) {
-    if (val === null || val === undefined || String(val).trim() === '' || val === '-' || String(val).trim().toUpperCase() === 'N/A') {
-        return 'none';
-    }
-    const rawStr = String(val).trim();
-    const lower = rawStr.toLowerCase();
+    const s = String(val ?? '').trim().toLowerCase();
+    if (['', '-', 'n/a'].includes(s)) return 'none';
+    if (['inconclusive', 'borderline', 'equivocal', 'ก้ำกึ่ง', 'รอตรวจซ้ำ', 're-test', 'retest'].includes(s)) return 'inconclusive';
+    if (['non-reactive', 'nonreactive', 'non reactive', 'negative', 'not detected', 'not-detected', 'neg', 'normal', 'ปกติ', 'ผลลบ', 'ไม่พบ', 'ไม่พบเชื้อ'].includes(s)) return 'negative';
+    if (['positive', 'reactive', 'detected', 'pos', 'ผิดปกติ', 'ผลบวก', 'พบเชื้อ'].includes(s)) return 'positive';
 
-    if (lower.includes('inconclusive') || lower.includes('borderline') || 
-        lower.includes('equivocal') || lower.includes('ก้ำกึ่ง') || 
-        lower.includes('รอตรวจซ้ำ') || lower.includes('re-test') || lower.includes('retest')) {
-        return 'inconclusive';
-    }
-
-    if (lower.includes('non-reactive') || lower.includes('nonreactive') || 
-        lower.includes('non reactive') || lower.includes('negative') || 
-        lower.includes('nagative') || lower.includes('not detected') || 
-        lower.includes('not-detected') || lower === 'neg' || lower === 'normal' || 
-        lower.includes('ปกติ') || lower.includes('ผลลบ') || lower.includes('ไม่พบ')) {
-        return 'negative';
-    }
-
-    if (lower.includes('positive') || lower.includes('reactive') || 
-        (lower.includes('detected') && !lower.includes('not')) || 
-        lower === 'pos' || lower.includes('ผิดปกติ') || lower.includes('ผลบวก') || lower.includes('พบเชื้อ')) {
-        return 'positive';
-    }
-
-    let cleanNumStr = rawStr.replace(/,/g, '').trim();
-    let isLessThan = cleanNumStr.startsWith('<');
-    let isGreaterThan = cleanNumStr.startsWith('>') || cleanNumStr.startsWith('>=');
-    let numMatch = cleanNumStr.match(/([0-9]+(?:\.[0-9]+)?)/);
-
-    if (numMatch) {
-        let num = parseFloat(numMatch[1]);
-        if (!isNaN(num)) {
-            if (isLessThan && num <= 1.0) return 'negative';
-            if (isGreaterThan && num >= 1.0) return 'positive';
-            if (num >= 0.90 && num < 1.00) return 'inconclusive';
-            if (num < 1.00) return 'negative';
-            if (num >= 1.00) return 'positive';
-        }
-    }
-
-    return 'none';
+    const match = s.match(/^(<=?|>=?)?\s*(\d+(?:\.\d+)?)$/);
+    if (!match) return 'unknown';
+    const value = Number(match[2]);
+    if (match[1]?.startsWith('<')) return value < 0.9 || (value === 0.9 && match[1] === '<') ? 'negative' : 'unknown';
+    if (match[1]?.startsWith('>')) return value >= 1 ? 'positive' : 'unknown';
+    return value < 0.9 ? 'negative' : value < 1 ? 'inconclusive' : 'positive';
 }
 
 // เกณฑ์ปกติ BC: WBC 4,000–11,000/µL, Hb 12–16, Cr 0.6–1.2, Chol < 200, FBS 70–99, TG < 150, ALT 0–40
