@@ -8,7 +8,10 @@ final class LabValue
 {
     public const HIV_RESULTS = ['Negative', 'Positive', 'Inconclusive'];
 
-    public const BC_ITEMS = ['WBC', 'Hb', 'Cr', 'Chol', 'FBS', 'TG', 'SGPT (ALT)'];
+    public const BC_ITEMS = [
+        'wbc' => 'WBC', 'hb' => 'Hb', 'cr' => 'Cr', 'chol' => 'Chol',
+        'fbs' => 'FBS', 'tg' => 'TG', 'sgpt_alt' => 'SGPT (ALT)',
+    ];
 
     // ใช้แทนค่าผลที่แล็บพิมพ์แล้วแต่ยังไม่รายงาน เป็นข้อความจึงส่งไม่ได้ และห้ามส่งเป็นตรวจไม่ได้ (SendCheck)
     public const NOT_REPORTED = 'แล็บยังไม่รายงานผล';
@@ -21,7 +24,7 @@ final class LabValue
         return $row;
     }
 
-    // ชื่อรายการ BC ที่ NAPPLUS ตอบกลับ (Chol., sGPT(ALT)) เป็นชื่อใน BC_ITEMS ต้องตรงกับ NAP_ITEM_KEYS ใน bc_send.js
+    // ชื่อรายการ BC ที่ NAPPLUS ตอบกลับ (Chol., sGPT(ALT)) เป็นชื่อใน BC_ITEMS
     public static function bcItemFromNap(string $name): ?string
     {
         return match (preg_replace('/[^a-z0-9]/', '', strtolower($name))) {

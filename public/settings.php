@@ -114,11 +114,10 @@ $_labFields = [
         'รหัส Lab HIV' => [['lab', 'hiv_codes', 'Anti-HIV']],
     ],
     'tab-bc' => [
-        'รหัส Lab Blood Chemistry' => [
-            ['bc', 'code_wbc', 'WBC'], ['bc', 'code_hb', 'Hb'], ['bc', 'code_cr', 'Creatinine'],
-            ['bc', 'code_chol', 'Cholesterol'], ['bc', 'code_fbs', 'FBS'], ['bc', 'code_tg', 'Triglyceride'],
-            ['bc', 'code_sgpt_alt', 'SGPT / ALT'],
-        ],
+        'รหัส Lab Blood Chemistry' => array_map(
+            fn($key, $label) => ['bc', 'code_' . $key, $label],
+            array_keys(\NapLab\LabValue::BC_ITEMS), array_values(\NapLab\LabValue::BC_ITEMS)
+        ),
     ],
 ];
 

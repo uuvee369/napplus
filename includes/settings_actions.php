@@ -22,6 +22,11 @@ function settings_save(PDO $db, array $post): void
             $settings[$section][$key] = $value;
         }
     }
+    try {
+        \NapLab\RequestSearch::bcCodes($settings);
+    } catch (\NapLab\LabValueError $e) {
+        throw new RuntimeException($e->getMessage());
+    }
     // ว่างได้: ใช้รหัสจาก HOSxP (config_hcode)
     $hcode = $settings['napplus']['hcode'];
     if ($hcode !== '' && !preg_match('/^\d{5}$/D', $hcode)) throw new RuntimeException('HCODE ต้องเป็นตัวเลข 5 หลัก');

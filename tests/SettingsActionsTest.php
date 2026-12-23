@@ -61,3 +61,12 @@ permissions_save($db, null, [['user_id' => 'his-admin', 'role' => 'admin'], ['us
 check('บัญชีผู้ดูแลของ NapLab ไม่อยู่ในรายชื่อสิทธิ์', $rows(), ['his-admin' => 'admin']);
 checkError('บัญชี NapLab บันทึกโดยไม่มี Admin จาก HOSxP ไม่ได้',
     fn() => permissions_save($db, null, [['user_id' => 'staff9', 'role' => 'staff']], 'naplab-admin', $me), 'อย่างน้อยหนึ่งคน');
+
+$overlap = CONFIG_APP_DEFAULTS;
+$overlap['bc']['code_hb'] = '900001';
+$overlap['bc']['code_cr'] = '0900001';
+checkError('รหัสซ้ำข้ามรายการ BC', fn() => settings_save($db, $overlap), 'ซ้ำ');
+$overlap['bc']['code_cr'] = '';
+$overlap['lab']['hiv_codes'] = '900001';
+checkError('รหัสซ้ำข้ามกลุ่ม', fn() => settings_save($db, $overlap), 'ซ้ำ');
+checkError('ปิดการส่งเมื่อข้อมูลเก่ามีรหัสซ้ำ', fn() => \NapLab\RequestSearch::bcCodes($overlap), 'ซ้ำ');

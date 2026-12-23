@@ -35,17 +35,28 @@ final class RequestSearch
         return $bc ? self::bc($rows, $startDate, $endDate) : self::hiv($rows, $startDate, $endDate);
     }
 
-    public static function bcCodes(): array
+    // ตรวจค่าที่เคยบันทึกไว้ด้วย เผื่ออัปเกรดจากรุ่นที่ยังไม่ตรวจรหัสซ้ำ
+    public static function bcCodes(?array $settings = null): array
     {
-        $itemByCode = []; // รหัสแล็บใน HOSxP => ชื่อรายการที่ส่ง (ลำดับเดียวกับ LabValue::BC_ITEMS)
-        foreach (['code_wbc', 'code_hb', 'code_cr', 'code_chol', 'code_fbs', 'code_tg', 'code_sgpt_alt'] as $i => $key) {
-            foreach (config_get_list('bc.' . $key) as $code) $itemByCode[$code] = LabValue::BC_ITEMS[$i];
+        $settings ??= config_app_settings();
+        $codes = static fn($value) => preg_split('/[,\s]+/', trim((string)$value), -1, PREG_SPLIT_NO_EMPTY);
+        $seen = [];
+        foreach ($codes($settings['lab']['hiv_codes']) as $code) $seen[(int)$code] = 'Anti-HIV';
+        $items = [];
+        foreach (LabValue::BC_ITEMS as $key => $name) {
+            foreach ($codes($settings['bc']['code_' . $key]) as $code) {
+                $other = $seen[(int)$code] ?? $name;
+                if ($other !== $name) throw new LabValueError("รหัสแล็บซ้ำระหว่าง $other กับ $name กรุณาตรวจการตั้งค่า");
+                $seen[(int)$code] = $name;
+                $items[(int)$code] = $name;
+            }
         }
-        return $itemByCode;
+        return $items;
     }
 
     private static function hiv(array $requests, string $startDate, string $endDate): array
     {
+        self::bcCodes();
         $hivCodes = config_lab_codes('hiv');
         if (!$hivCodes) throw new LabValueError('กรุณาตั้งรหัสแล็บ Anti-HIV');
         $his = Database::his();

@@ -86,7 +86,7 @@ function config_get_list(string $path, array $default = []): array {
 function config_lab_codes(string $group): array {
     $keys = [
         'hiv' => ['lab.hiv_codes'],
-        'bc'  => ['bc.code_wbc', 'bc.code_hb', 'bc.code_cr', 'bc.code_chol', 'bc.code_fbs', 'bc.code_tg', 'bc.code_sgpt_alt'],
+        'bc'  => array_map(fn($key) => 'bc.code_' . $key, array_keys(\NapLab\LabValue::BC_ITEMS)),
     ][$group] ?? [];
     $codes = [];
     foreach ($keys as $key) $codes = array_merge($codes, config_get_list($key));
