@@ -20,7 +20,40 @@ document.addEventListener('DOMContentLoaded', function () {
     // ส่งแล้ว แต่ผลใน HOSxP ต่างจากที่ NAPPLUS มี (แล็บแก้ผลหลังส่ง หรือเคยส่งเป็นตรวจไม่ได้) ดึงผลใน NAPPLUS ไม่ได้ = ไม่มี NAP_RESULT
     function isEdited(item) {
         const v = hisResult(item).toLowerCase();
-        return item.LAB_STATUS === 'ตรวจ' && item.NAP_RESULT != null && allowedResults.includes(v) && v !== item.NAP_RESULT.toLowerCase();
+        return item.LAB_STATUS === 'ตรวจ' && item.NAP_RESULT != null && (!!item.CHOICES || allowedResults.includes(v)) && v !== item.NAP_RESULT.toLowerCase();
+    }
+    // CHOICES = ไม่มีผลตรงวันและผลแต่ละวันต่างกัน (HivMatch) ใบที่ส่งแล้วและผลใน NAPPLUS ตรงกับวันใดวันหนึ่ง ถือว่าเลือกวันนั้นไปแล้ว
+    function settleChoice(item) {
+        const sent = item.NAP_RESULT && item.CHOICES?.find(c => c.lab_order_result.toLowerCase() === item.NAP_RESULT.toLowerCase());
+        return sent ? { ...item, ...sent, CHOICES: null } : item;
+    }
+    // ใบสั่งแล็บหนึ่งวันใช้กับใบ NAP ได้ใบเดียว (กติกาเดียวกับ HivMatch)
+    function usedByOther(item, orderDate) {
+        return currentHivData.some(x => x !== item && x.PATIENT_ID === item.PATIENT_ID && x.order_date === orderDate && !isCancelled(x.LAB_STATUS));
+    }
+    /** ให้เลือกผลของวันใดวันหนึ่ง คืนวันที่เลือก หรือ null เมื่อยกเลิก */
+    async function chooseResult(item) {
+        const options = item.CHOICES.map((c, i) => {
+            const why = usedByOther(item, c.order_date) ? 'ใช้กับใบอื่นแล้ว' : !c.lab_order_result ? 'ยังไม่มีผล' : allowedResults.includes(c.lab_order_result.toLowerCase()) ? '' : 'ส่งไม่ได้';
+            return `<label class="form-selectgroup-item">
+                <input type="radio" name="hivChoice" value="${i}" class="form-selectgroup-input"${why ? ' disabled' : ''}>
+                <div class="form-selectgroup-label d-flex align-items-center p-3">
+                    <div class="me-3"><span class="form-selectgroup-check"></span></div>
+                    <div class="me-auto">สั่งแล็บ ${escapeHtml(formatThaiDate(c.order_date))}</div>
+                    <div class="text-end">${c.lab_order_result ? renderHivResultBadge(c.lab_order_result) : ''}${why ? ` <span class="text-secondary">${why}</span>` : ''}</div>
+                </div>
+            </label>`;
+        }).join('');
+        const answer = uiConfirm('ใบนี้มีผลหลายวัน เลือกผลก่อนส่ง', `<div class="mb-3">HN: <b>${escapeHtml(item.hn)}</b><br>เลขที่ใบส่งตรวจ: ${escapeHtml(item.LAB_REQUEST_ID)}<br>วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</div>
+            <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column" role="radiogroup" aria-label="ผลใน HOSxP">${options}</div>
+            <div class="text-secondary mt-3">ไม่แน่ใจให้ถามแล็บก่อน</div>`, { confirmText: 'ถัดไป', icon: 'warning' });
+        const group = uiDialogBody().querySelector('[role="radiogroup"]');
+        const next = document.querySelector('#appDialog [data-app-confirm]');
+        next.disabled = true;
+        group.addEventListener('change', () => { next.disabled = false; });
+        const ok = await answer;
+        next.disabled = false; // ปุ่มนี้ใช้ร่วมกับหน้าต่างอื่น
+        return ok ? item.CHOICES[group.querySelector(':checked').value] : null;
     }
     // ใบที่ส่งแล้วและข้อความในช่องสาเหตุต่างจากที่ NAPPLUS มี
     function remarkChanged(item) {
@@ -35,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (needsFix(item)) return '<span class="text-orange">แก้ผลใน HOSxP ก่อนส่ง</span>';
         if (item.LAB_STATUS !== 'ตรวจ') {
             // ไม่มีผลใน HOSxP วันเดียวกับใบ (เช่น สั่งแล็บคนละวัน) ส่งได้เมื่อกรอกสาเหตุ (ส่งเป็นตรวจไม่ได้)
-            return hisResult(item) || item.remark.trim() ? actionBtn('send', attrs) : '<span class="text-secondary">ไม่พบผลใน HOSxP</span>';
+            return hisResult(item) || item.CHOICES || item.remark.trim() ? actionBtn('send', attrs) : '<span class="text-secondary">ไม่พบผลใน HOSxP</span>';
         }
         // แก้ไขเป็นปุ่มแยก เพื่อให้บันทึกสาเหตุได้โดยไม่ต้องแก้ผลที่แล็บยังไม่ยืนยัน
         const buttons = (remarkChanged(item) ? actionBtn('remark', attrs) : '') + (isEdited(item) ? actionBtn('edit', { ...attrs, edit: '1' }) : '');
@@ -66,9 +99,17 @@ document.addEventListener('DOMContentLoaded', function () {
     function isPositivePending(r) {
         return readyToSend(r) && isPositive(hisResult(r));
     }
-    function positiveLeftHtml() {
+    // ใบที่ส่งทั้งหมดข้าม เพราะต้องมีคนดูทีละใบ
+    function leftHtml() {
         const n = currentHivData.filter(isPositivePending).length;
-        return n ? `<div class="text-danger-emphasis mt-2">ผล Positive ${n} ใบไม่ถูกส่ง กดปุ่มกรอง <b>Positive รอส่ง</b> เพื่อตรวจและส่งทีละใบ</div>` : '';
+        const m = currentHivData.filter(r => r.CHOICES && r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r)).length;
+        return (n ? `<div class="text-danger-emphasis mt-2">ผล Positive ${n} ใบไม่ถูกส่ง กดปุ่มกรอง <b>Positive รอส่ง</b> เพื่อตรวจและส่งทีละใบ</div>` : '')
+            + (m ? `<div class="text-danger-emphasis mt-2">ใบที่มีผลหลายวัน ${m} ใบไม่ถูกส่ง พิมพ์ <b>เลือกผล</b> ในช่องค้นหาเพื่อเลือกและส่งทีละใบ</div>` : '');
+    }
+    function hisResultHtml(item) {
+        if (item.CHOICES) return `<span class="badge bg-orange-lt"><i class="ti ti-alert-triangle" aria-hidden="true"></i>เลือกผล (${item.CHOICES.length} วัน)</span>`;
+        if (needsFix(item)) return `<span class="badge bg-orange-lt" title="ส่งได้เฉพาะ ${escapeHtml((window.PAGE?.hivResults || []).join(', '))} (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP"><i class="ti ti-alert-triangle" aria-hidden="true"></i>ต้องแก้ผล: ${escapeHtml(item.lab_order_result)}</span>`;
+        return renderHivResultBadge(item.lab_order_result_text || item.lab_order_result);
     }
 
     function updateKpiSummary(data) {
@@ -121,17 +162,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let rows = '';
         filtered.forEach(function(item) {
-            const fix = needsFix(item);
-
             rows += `<tr>
                 <td>${hnHtml(item.hn)}</td>
                 <td>${patientIdHtml(item.PATIENT_ID)}</td>
                 <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
                 <td data-nap-date>${napDateText(item)}</td>
-                <td>${fix
-                    ? `<span class="badge bg-orange-lt" title="ส่งได้เฉพาะ ${escapeHtml((window.PAGE?.hivResults || []).join(', '))} (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP"><i class="ti ti-alert-triangle" aria-hidden="true"></i>ต้องแก้ผล: ${escapeHtml(item.lab_order_result)}</span>`
-                    : renderHivResultBadge(item.lab_order_result_text || item.lab_order_result)}</td>
+                <td data-his-result>${hisResultHtml(item)}</td>
                 <td><span class="btn-list d-inline-flex flex-nowrap" data-actions>${actionsHtml(item)}</span></td>
                 <td>${isCancelled(item.LAB_STATUS) ? '-' : remarkInput(item.LAB_REQUEST_ID, item.remark)}</td>
                 <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
@@ -159,7 +196,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             postJson('api/hiv_requests.php', { start_date: startDate, end_date: endDate }).then(function (data) {
                     if (data && Array.isArray(data)) {
-                        currentHivData = data.map(item => ({ ...item, remark: item.NAP_REMARK || '' }));
+                        currentHivData = data.map(item => settleChoice({ ...item, remark: item.NAP_REMARK || '' }));
                         activeResultFilter = 'all';
                         document.querySelector('input[data-filter="all"]').checked = true;
 
@@ -197,7 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const isConfirmed = await uiConfirm('ยืนยันส่งทั้งหมดเข้า NAPPLUS',
-            `ต้องการส่งผลตรวจ HIV ทั้งหมด <b>${total}</b> รายการใช่หรือไม่?<br><small class="text-secondary">ระบบจะส่งข้อมูลไปยัง NAP Plus API ทีละรายการโดยอัตโนมัติ</small>${positiveLeftHtml()}`,
+            `ต้องการส่งผลตรวจ HIV ทั้งหมด <b>${total}</b> รายการใช่หรือไม่?<br><small class="text-secondary">ระบบจะส่งข้อมูลไปยัง NAP Plus API ทีละรายการโดยอัตโนมัติ</small>${leftHtml()}`,
             { confirmText: 'ส่งทั้งหมดเข้า NAPPLUS', cancelText: 'ยกเลิก' });
         if (!isConfirmed) return;
 
@@ -272,11 +309,11 @@ document.addEventListener('DOMContentLoaded', function () {
             : '';
 
         // แทนเนื้อหาหน้าต่างความคืบหน้าด้วยสรุปผล (มีปุ่ม ตกลง)
-        uiAlert(errors > 0 ? 'เสร็จสิ้น (มีข้อผิดพลาด)' : positiveLeftHtml() ? 'ส่งแล้ว ยกเว้นผล Positive' : 'ส่งครบแล้ว!', `
+        uiAlert(errors > 0 ? 'เสร็จสิ้น (มีข้อผิดพลาด)' : leftHtml() ? 'ส่งแล้ว เหลือใบที่ต้องส่งทีละใบ' : 'ส่งครบแล้ว!', `
                 <div class="d-flex justify-content-center gap-4 mt-2 mb-3 small">
                     <div class="text-center"><div class="fs-4"><i class="ti ti-circle-check fs-1 text-success" aria-hidden="true"></i></div><div class="fw-bold text-success">${done}</div><div class="text-secondary">สำเร็จ</div></div>
                     <div class="text-center"><div class="fs-4"><i class="ti ti-circle-x fs-1 text-danger" aria-hidden="true"></i></div><div class="fw-bold text-danger">${errors}</div><div class="text-secondary">ผิดพลาด</div></div>
-                </div>${positiveLeftHtml()}${failHtml}`, errors > 0 ? 'warning' : 'success');
+                </div>${leftHtml()}${failHtml}`, errors > 0 ? 'warning' : 'success');
     });
 
     // ปุ่มของแถวตามเลขที่ใบส่งตรวจ (ข้ามถ้าแถวนั้นไม่ได้แสดงอยู่)
@@ -304,7 +341,9 @@ document.addEventListener('DOMContentLoaded', function () {
             uiAlert('บันทึกไม่ได้', 'ดึงผลเดิมของใบนี้จาก NAPPLUS ไม่ได้ กรุณาค้นหาใหม่', 'warning');
             return;
         }
-        const value = changed ? item.NAP_RESULT : hisResult(item);
+        const choice = item.CHOICES && !changed ? await chooseResult(item) : null;
+        if (item.CHOICES && !changed && !choice) return;
+        const value = changed ? item.NAP_RESULT : choice ? choice.lab_order_result : hisResult(item);
         const date = edit || changed ? item.EDIT_DATE : item.REQUEST_DATE;
         // ใบที่เคยส่งเป็นตรวจไม่ได้แล้วมีผล สาเหตุเดิมใช้ไม่ได้แล้ว
         const remark = !edit ? item.remark.trim() : item.NAP_RESULT ? item.NAP_REMARK || '' : '';
@@ -320,7 +359,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 : !value ? 'ส่งเป็น <b>ตรวจไม่ได้</b> ไม่มีผลตรวจ'
                 : changed ? `ผลเดิมใน NAPPLUS (ไม่เปลี่ยน): ${escapeHtml(value)}` : `ผลที่ส่ง: <b>${escapeHtml(value)}</b>`];
         const positive = !changed && isPositive(value);
-        if (positive) lines.splice(1, 0, `HN: <b>${escapeHtml(item.hn)}</b>`, `วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}`, `วันที่สั่งแล็บใน HOSxP: ${escapeHtml(formatThaiDate(item.order_date))}`);
+        if (positive || choice) lines.splice(1, 0, `HN: <b>${escapeHtml(item.hn)}</b>`, `วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}`, `วันที่สั่งแล็บใน HOSxP: ${escapeHtml(formatThaiDate((choice || item).order_date))}`);
         if (changed) lines.push(`สาเหตุเดิม: ${escapeHtml(item.NAP_REMARK || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
         else if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
         if (edit) lines.push('<span class="text-danger-emphasis">ให้แล็บยืนยันผลก่อนแก้</span>');
@@ -337,6 +376,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (response.RESULT === '1') {
                 if (edit && !item.NAP_RESULT) item.remark = btn.closest('tr').querySelector('[data-remark]').value = '';
                 markSent(item, value, date, remark);
+                if (choice) Object.assign(item, choice, { CHOICES: null });
+                btn.closest('tr').querySelector('[data-his-result]').innerHTML = hisResultHtml(item);
                 btn.closest('tr').querySelector('[data-nap-date]').innerHTML = napDateText(item);
                 btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 updateKpiSummary(currentHivData);

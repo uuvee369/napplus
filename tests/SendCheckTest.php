@@ -19,6 +19,10 @@ checkError('SendCheck HIV ค่าปลอม', fn() => SendCheck::verify($hiv
 checkError('SendCheck วันที่ปลอม', fn() => SendCheck::verify($hiv, '25990109', ['HIV' => 'Negative']), 'วันที่ตรวจไม่ตรง');
 checkError('SendCheck ใบที่ไม่ได้ค้นหา', fn() => SendCheck::verify(null, '25990107', ['HIV' => 'Negative']), 'ไม่พบใบนี้');
 checkError('SendCheck มีผลแล้วส่งตรวจไม่ได้', fn() => SendCheck::verify($hiv, '25990107', []), 'มีผลใน HOSxP แล้ว');
+$many = SendCheck::hiv(['REQUEST_DATE' => '25990107', 'lab_order_result' => '', 'CHOICES' => [['lab_order_result' => 'Negative'], ['lab_order_result' => 'Positive']]]);
+check('SendCheck HIV ผลที่เลือกจากหลายวัน', $ok($many, '25990107', ['HIV' => 'Positive']), 'ผ่าน');
+checkError('SendCheck HIV ผลที่ไม่มีให้เลือก', fn() => SendCheck::verify($many, '25990107', ['HIV' => 'Inconclusive']), 'ไม่ตรงกับผลใน HOSxP');
+checkError('SendCheck HIV มีผลให้เลือก ส่งตรวจไม่ได้ไม่ได้', fn() => SendCheck::verify($many, '25990107', []), 'มีผลใน HOSxP แล้ว');
 $none = SendCheck::hiv(['REQUEST_DATE' => '25990107', 'lab_order_result' => '']);
 check('SendCheck ไม่มีผล ส่งตรวจไม่ได้', $ok($none, '25990107', []), 'ผ่าน');
 checkError('SendCheck HIV ผลพิมพ์ไม่ตรงคำ ส่งตรวจไม่ได้ไม่ได้', fn() => SendCheck::verify(SendCheck::hiv(['REQUEST_DATE' => '25990107', 'lab_order_result' => 'Negative / Positive']), '25990107', []), 'มีผลใน HOSxP แล้ว');

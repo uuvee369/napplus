@@ -22,7 +22,7 @@ final class SendCheck
     /** แถวจาก api/hiv_requests.php */
     public static function hiv(array $row): array
     {
-        $values = [trim((string)($row['lab_order_result'] ?? '')), $row['NAP_RESULT'] ?? ''];
+        $values = [trim((string)($row['lab_order_result'] ?? '')), $row['NAP_RESULT'] ?? '', ...array_column($row['CHOICES'] ?? [], 'lab_order_result')];
         return [
             'dates'  => array_values(array_filter([$row['REQUEST_DATE'] ?? '', $row['EDIT_DATE'] ?? ''])),
             'values' => ['HIV' => array_values(array_filter($values, static fn($v) => !in_array(strtoupper($v), ['', '-', 'N/A'], true)))],

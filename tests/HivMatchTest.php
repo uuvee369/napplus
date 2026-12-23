@@ -43,11 +43,20 @@ check('hiv วันห่างเกิน 14 วันไม่จับ', $f
 $exactFirst = HivMatch::rows([$on('Positive', '2026-10-14'), $on('Negative', '2026-10-15')], [$req('HIV-00000-0007')]);
 check('hiv วันตรงมาก่อนวันใกล้', $exactFirst[0]['lab_order_result'], 'Negative');
 
-$nearest = HivMatch::rows([$on('Positive', '2026-10-10'), $on('Negative', '2026-10-13')], [$req('HIV-00000-0008')]);
-check('hiv เลือกวันที่ใกล้ที่สุด', $nearest[0]['lab_order_result'], 'Negative');
+$nearest = HivMatch::rows([$on('Negative', '2026-10-10'), $on('negative', '2026-10-13')], [$req('HIV-00000-0008')]);
+check('hiv ผลเหมือนกันหลายวัน ใช้วันที่ใกล้ที่สุด', [$nearest[0]['order_date'], isset($nearest[0]['CHOICES'])], ['2026-10-13', false]);
+
+// ผลต่างกันหลายวัน ไม่เดา ให้เจ้าหน้าที่เลือก (ใกล้สุดก่อน)
+$choose = HivMatch::rows([$on('Positive', '2026-10-10'), $on('Negative', '2026-10-13')], [$req('HIV-00000-0008')])[0];
+check('hiv ผลต่างกันหลายวัน ให้เลือก', [$choose['lab_order_result'], $choose['order_date'], array_column($choose['CHOICES'], 'lab_order_result', 'order_date')],
+    ['', '', ['2026-10-13' => 'Negative', '2026-10-10' => 'Positive']]);
+$blank = HivMatch::rows([$on('Negative', '2026-10-10'), $on('', '2026-10-14')], [$req('HIV-00000-0008')])[0];
+check('hiv วันใกล้กว่ายังไม่มีผล ไม่หยิบวันอื่นให้เอง', array_column($blank['CHOICES'], 'lab_order_result'), ['', 'Negative']);
+$noneOk = HivMatch::rows([$on('รอผล', '2026-10-10'), $on('ตรวจซ้ำ', '2026-10-14')], [$req('HIV-00000-0008')])[0];
+check('hiv ไม่มีวันไหนส่งได้ ต้องแก้ผล', [$noneOk['lab_order_result'], isset($noneOk['CHOICES'])], ['ตรวจซ้ำ / รอผล', false]);
 
 $tie = HivMatch::rows([$on('Positive', '2026-10-13'), $on('Negative', '2026-10-17')], [$req('HIV-00000-0009')]);
-check('hiv ห่างเท่ากันผลต่างกัน ไม่เลือกให้', $tie[0]['lab_order_result'], 'Positive / Negative');
+check('hiv ห่างเท่ากันผลต่างกัน ให้เลือก', array_column($tie[0]['CHOICES'], 'lab_order_result'), ['Positive', 'Negative']);
 
 // ใบสั่งเดียวห้ามใช้กับสองใบ NAP: ส่งผลครั้งเดียวซ้ำให้สองใบคือผลผิดใบหนึ่ง
 $claimed = HivMatch::rows([$on('Negative', '2026-10-15')], [$req('HIV-00000-0010'), $req('HIV-00000-0011', date: '25691018')]);
