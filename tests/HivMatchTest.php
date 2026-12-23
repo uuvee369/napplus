@@ -62,3 +62,16 @@ check('hiv ห่างเท่ากันผลต่างกัน ให�
 $claimed = HivMatch::rows([$on('Negative', '2026-10-15')], [$req('HIV-00000-0010'), $req('HIV-00000-0011', date: '25691018')]);
 check('hiv ใบสั่งที่จับวันตรงแล้ว ไม่ให้ใบอื่นใช้ซ้ำ', [$claimed[0]['lab_order_result'], $claimed[1]['lab_order_result']], ['Negative', '']);
 
+$otherHn = ['hn' => 'DEMO-B'] + $his('Negative');
+foreach ([[$his('1.0'), $otherHn], [$otherHn, $his('1.0')]] as $duplicate) {
+    $blocked = HivMatch::rows($duplicate, [$req('TEST')])[0];
+    check('หลาย HN ต้องไม่จับคู่', [isset($blocked['MATCH_ERROR']), $blocked['hn'], $blocked['lab_order_result']], [true, '', '']);
+}
+check('CID ว่างห้ามจับคู่', isset(HivMatch::rows([$his('Negative', '')], [$req('TEST', '')])[0]['MATCH_ERROR']), true);
+$valid = HivMatch::rows([$his('Negative')], [['LAB_STATUS' => 'ไม่ตรวจ'] + $req('VOID'), $req('ACTIVE')]);
+check('ใบยกเลิกไม่แย่งวัน', array_column($valid, 'lab_order_result'), ['', 'Negative']);
+$patients = new PDO('sqlite::memory:');
+$patients->exec("CREATE TABLE patient (cid TEXT, hn TEXT)");
+$patients->exec("INSERT INTO patient VALUES ('DEMO','A'), ('DEMO','B'), ('UNIQUE','C')");
+check('ตรวจทะเบียนรวม HN ที่ไม่มีผลด้วย', HivMatch::uniqueHns($patients, ['DEMO','UNIQUE']), ['UNIQUE'=>'C']);
+check('ไม่พบทะเบียนห้ามส่ง', isset(HivMatch::rows([], [$req('TEST')], [])[0]['MATCH_ERROR']), true);

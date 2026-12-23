@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', function () {
         return ['-', 'n/a'].includes(v.toLowerCase()) ? '' : v;
     }
     function needsFix(item) {
+        if (item.MATCH_ERROR) return true;
         const v = hisResult(item);
         return item.LAB_STATUS !== 'ตรวจ' && !isCancelled(item.LAB_STATUS) && v !== '' && !allowedResults.includes(v.toLowerCase());
     }
@@ -68,6 +69,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function actionsHtml(item) {
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
         if (isCancelled(item.LAB_STATUS)) return statusBadge('cancelled');
+        if (item.MATCH_ERROR) return '-';
         if (needsFix(item)) return `<span class="text-orange">${notReported(item) ? 'รอแล็บรายงานผล' : 'แก้ผลใน HOSxP ก่อนส่ง'}</span>`;
         if (item.LAB_STATUS !== 'ตรวจ') {
             // ไม่มีผลใน HOSxP วันเดียวกับใบ (เช่น สั่งแล็บคนละวัน) ส่งได้เมื่อกรอกสาเหตุ (ส่งเป็นตรวจไม่ได้)
@@ -110,6 +112,7 @@ document.addEventListener('DOMContentLoaded', function () {
             + (m ? `<div class="text-danger-emphasis mt-2">ใบที่มีผลหลายวัน ${m} ใบไม่ถูกส่ง พิมพ์ <b>เลือกผล</b> ในช่องค้นหาเพื่อเลือกและส่งทีละใบ</div>` : '');
     }
     function hisResultHtml(item) {
+        if (item.MATCH_ERROR) return escapeHtml(item.MATCH_ERROR);
         if (item.CHOICES) return `<span class="badge bg-orange-lt"><i class="ti ti-alert-triangle" aria-hidden="true"></i>เลือกผล (${item.CHOICES.length} วัน)</span>`;
         if (notReported(item)) return `<span class="badge bg-orange-lt"><i class="ti ti-clock" aria-hidden="true"></i>${escapeHtml(item.lab_order_result)}</span>`;
         if (needsFix(item)) return `<span class="badge bg-orange-lt" title="ส่งได้เฉพาะ ${escapeHtml((window.PAGE?.hivResults || []).join(', '))} (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP"><i class="ti ti-alert-triangle" aria-hidden="true"></i>ต้องแก้ผล: ${escapeHtml(item.lab_order_result)}</span>`;
@@ -174,7 +177,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td data-nap-date>${napDateText(item)}</td>
                 <td data-his-result>${hisResultHtml(item)}</td>
                 <td><span class="btn-list d-inline-flex flex-nowrap" data-actions>${actionsHtml(item)}</span></td>
-                <td>${isCancelled(item.LAB_STATUS) ? '-' : remarkInput(item.LAB_REQUEST_ID, item.remark)}</td>
+                <td>${item.MATCH_ERROR || isCancelled(item.LAB_STATUS) ? '-' : remarkInput(item.LAB_REQUEST_ID, item.remark)}</td>
                 <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
             </tr>`;

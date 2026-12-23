@@ -8,11 +8,36 @@ namespace NapLab;
 // ไม่มีวันตรงและผลแต่ละวันต่างกัน: ไม่เดาผล HIV คืนทุกวันใน CHOICES ให้เจ้าหน้าที่เลือกในหน้าส่งผล (ผู้ใช้สั่ง 23 ธ.ค. 2569)
 final class HivMatch
 {
-    public static function rows(array $hisRows, array $requests): array
+    // ตรวจทั้งทะเบียน เพราะอีก HN อาจไม่มีผลในช่วงค้นหา
+    public static function uniqueHns(\PDO $his, array $cids): array
     {
+        $hns = [];
+        foreach (array_chunk(array_unique(array_filter($cids)), 1000) as $chunk) {
+            $in = implode(',', array_fill(0, count($chunk), '?'));
+            $stmt = $his->prepare("SELECT cid, MIN(hn) FROM patient WHERE cid IN ($in)
+                GROUP BY cid HAVING COUNT(DISTINCT hn) = 1");
+            $stmt->execute($chunk);
+            foreach ($stmt->fetchAll(\PDO::FETCH_NUM) as [$cid, $hn]) {
+                if (trim((string)$hn) !== '') $hns[trim((string)$cid)] = trim((string)$hn);
+            }
+        }
+        return $hns;
+    }
+
+    public static function rows(array $hisRows, array $requests, ?array $registry = null): array
+    {
+        $hns = $registry ?? [];
+        foreach ($hisRows as $row) {
+            $cid = trim((string)$row['cid']);
+            $hn = trim((string)$row['hn']);
+            if ($registry === null) $hns[$cid] ??= $hn;
+            if (($hns[$cid] ?? '') !== $hn) $hns[$cid] = '';
+        }
         $his = []; // [cid => [order_date => ผล]]
         foreach ($hisRows as $row) {
-            $day = &$his[(string)$row['cid']][(string)$row['order_date']];
+            $cid = trim((string)$row['cid']);
+            if ($cid === '' || empty($hns[$cid])) continue;
+            $day = &$his[$cid][(string)$row['order_date']];
             $day ??= ['hn' => (string)$row['hn'], 'order_date' => (string)$row['order_date'],
                 'report_date' => (string)($row['report_date'] ?? ''), 'texts' => [], 'number' => ''];
             $value = trim((string)($row['lab_order_result'] ?? ''));
@@ -30,7 +55,8 @@ final class HivMatch
         $claimed = [];
         $choices = [];
         foreach ($requests as $i => $request) {
-            $cid = (string)($request['PATIENT_ID'] ?? '');
+            if (($request['LAB_STATUS'] ?? '') === 'ไม่ตรวจ') continue;
+            $cid = trim((string)($request['PATIENT_ID'] ?? ''));
             $date = NapDate::toIso((string)($request['REQUEST_DATE'] ?? ''));
             if (isset($his[$cid][$date]) && !isset($claimed[$cid][$date])) {
                 $picked[$i] = $his[$cid][$date];
@@ -39,7 +65,8 @@ final class HivMatch
         }
         foreach ($requests as $i => $request) {
             if (isset($picked[$i])) continue;
-            $cid = (string)($request['PATIENT_ID'] ?? '');
+            if (($request['LAB_STATUS'] ?? '') === 'ไม่ตรวจ') continue;
+            $cid = trim((string)($request['PATIENT_ID'] ?? ''));
             $want = \DateTimeImmutable::createFromFormat('!Y-m-d', NapDate::toIso((string)($request['REQUEST_DATE'] ?? '')));
             if ($want === false) continue;
             $gaps = [];
@@ -67,7 +94,13 @@ final class HivMatch
         $empty = ['hn' => '', 'order_date' => '', 'report_date' => '', 'lab_order_result' => '', 'lab_order_result_text' => ''];
         $out = [];
         foreach ($requests as $i => $request) {
+            $cid = trim((string)($request['PATIENT_ID'] ?? ''));
             $result = $empty;
+            if ($cid === '' || ($registry !== null && empty($hns[$cid])) || ($hns[$cid] ?? null) === '') {
+                $result['MATCH_ERROR'] = 'ยืนยัน HN ไม่ได้ กรุณาตรวจเลขบัตรและทะเบียนผู้ป่วย';
+            } else {
+                $result['hn'] = $hns[$cid] ?? '';
+            }
             if (isset($picked[$i])) {
                 $day = $picked[$i];
                 $result = ['hn' => $day['hn'], 'order_date' => $day['order_date'], 'report_date' => $day['report_date'],
@@ -75,7 +108,7 @@ final class HivMatch
             } elseif (isset($choices[$i])) {
                 $result = ['hn' => $choices[$i][0]['hn'], 'CHOICES' => $choices[$i]] + $empty;
             }
-            $out[] = array_merge($result, $request);
+            $out[] = $result + $request;
         }
         return $out;
     }

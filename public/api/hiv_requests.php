@@ -85,7 +85,8 @@ $stmt = $Hconn->prepare($sql);
 $stmt->execute([$start_date_greg, $end_date_greg, ...array_map(strval(...), $hivCodes)]);
 $hisRows = array_map(\NapLab\LabValue::reportedOnly(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
 
-$rows = \NapLab\HivMatch::rows($hisRows, $data['LAB_REQUEST']);
+$registry = \NapLab\HivMatch::uniqueHns($Hconn, array_column($data['LAB_REQUEST'], 'PATIENT_ID'));
+$rows = \NapLab\HivMatch::rows($hisRows, $data['LAB_REQUEST'], $registry);
 
 // ใบที่ส่งแล้ว: ผลและวันที่ตรวจที่ NAPPLUS มี ให้หน้าเว็บเทียบว่าแล็บแก้ผลใน HOSxP หลังส่งหรือไม่ ดึงไม่ได้ = ไม่มีคีย์ ไม่ขึ้นปุ่มแก้ไข
 if (array_any($rows, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
@@ -120,8 +121,12 @@ if (array_any($rows, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
 }
 
 // จำค่าที่ส่งได้ไว้ให้ send_result.php เทียบ ไม่เชื่อค่าผลที่หน้าเว็บส่งกลับมา
-$sendable = array_filter($rows, fn($r) => ($r['LAB_STATUS'] ?? '') !== 'ไม่ตรวจ');
-\NapLab\SendCheck::remember(\NapLab\LabType::AntiHiv, array_map(\NapLab\SendCheck::hiv(...), array_column($sendable, null, 'LAB_REQUEST_ID')));
+$allowed = [];
+foreach ($rows as $row) {
+    $allowed[$row['LAB_REQUEST_ID']] = isset($row['MATCH_ERROR']) || ($row['LAB_STATUS'] ?? '') === 'ไม่ตรวจ'
+        ? null : \NapLab\SendCheck::hiv($row);
+}
+\NapLab\SendCheck::remember(\NapLab\LabType::AntiHiv, $allowed);
 
 // JSON_INVALID_UTF8_SUBSTITUTE: UTF-8 ที่เสียจากฐาน รพ. แทนด้วย U+FFFD แทนการทำให้ json_encode ล้ม
 echo json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

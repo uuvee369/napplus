@@ -99,13 +99,7 @@ if (is_array($results)) {
     } elseif ($cids !== []) {
         try {
             $his = \NapLab\Database::his();
-            foreach (array_chunk($cids, 1000) as $chunk) {
-                $stmt = $his->prepare('SELECT cid, hn FROM patient WHERE cid IN (' . implode(',', array_fill(0, count($chunk), '?')) . ')');
-                $stmt->execute($chunk);
-                foreach ($stmt->fetchAll(PDO::FETCH_NUM) as [$cid, $hn]) {
-                    $hnByCid[(string)$cid] ??= (string)$hn;
-                }
-            }
+            $hnByCid = \NapLab\HivMatch::uniqueHns($his, $cids);
         } catch (Throwable $e) {
             error_log('results: HIS lookup failed: ' . $e->getMessage());
         }
