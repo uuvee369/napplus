@@ -8,7 +8,7 @@
         col.querySelector('[data-detail]').textContent = detail;
     };
     try {
-        const res = await postJson('api/stats.php', { start_date: box.dataset.start, end_date: box.dataset.end, lab_type: 'all' });
+        const res = await postJson('api/stats.php', { start_date: box.dataset.start, end_date: box.dataset.end, lab_type: 'all', summary_only: '1' });
         if (!res.success) throw new Error(res.error || '');
         for (const key of ['hiv', 'bc']) {
             const s = res.summary[key];

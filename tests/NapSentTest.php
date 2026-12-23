@@ -44,3 +44,8 @@ check('หาผลถึงท้ายช่วง +30 วัน', str_contain
 // API ไม่รับรหัสแล็บจากผู้ใช้
 $ordersSrc = file_get_contents(__DIR__ . '/../public/api/hosxp_orders.php');
 check('hosxp_orders ไม่รับ custom_codes', str_contains($ordersSrc, 'custom_codes'), false);
+
+$dashboard = file_get_contents(__DIR__ . '/../public/assets/js/index.js');
+$statsSource = file_get_contents(__DIR__ . '/../public/api/stats.php');
+check('การ์ดขอเฉพาะยอด', str_contains($dashboard, "summary_only: '1'"), true);
+check('ตอบยอดโดยไม่แนบรายการผู้ป่วย', str_contains($statsSource, "echo json_encode(['success' => true, 'summary' => \$summary]);"), true);

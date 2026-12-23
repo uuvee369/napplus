@@ -33,7 +33,7 @@ function clean_utf8_stat($val) {
 $start_date = trim((string)($_POST['start_date'] ?? $_GET['start_date'] ?? ''));
 $end_date   = trim((string)($_POST['end_date'] ?? $_GET['end_date'] ?? ''));
 $lab_type   = trim((string)($_POST['lab_type'] ?? $_GET['lab_type'] ?? 'all'));
-$mode       = trim((string)($_POST['mode'] ?? $_GET['mode'] ?? 'month'));
+$summaryOnly = ($_POST['summary_only'] ?? '') === '1';
 
 if (empty($start_date) || empty($end_date)) {
     echo json_encode([
@@ -120,6 +120,14 @@ ORDER BY
   h.order_date DESC,
   h.order_time DESC";
 
+if ($summaryOnly) {
+    $sql = "SELECT h.hn, pt.cid, h.order_date, STRING_AGG(DISTINCT lo.lab_items_code::text, ',') AS matched_lab_codes
+        FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
+        LEFT JOIN patient pt ON pt.hn = h.hn
+        WHERE h.order_date BETWEEN ? AND ? AND lo.lab_items_code IN ($in_placeholders)
+        GROUP BY h.lab_order_number, h.hn, pt.cid, h.order_date";
+}
+
 $queryParams = array_merge([$start_date, $end_date], $target_codes);
 
 try {
@@ -141,7 +149,7 @@ try {
     $timeline_map = []; // [date => ['sent' => n, 'pending' => n]]
 
     $lab_items_dict = [];
-    try {
+    if (!$summaryOnly) try {
         $dict_placeholders = implode(',', array_fill(0, count($target_codes), '?'));
         $stmtDict = $pdo->prepare("SELECT lab_items_code, lab_items_name FROM lab_items WHERE lab_items_code IN ($dict_placeholders)");
         $stmtDict->execute($target_codes);
@@ -189,6 +197,8 @@ try {
             $summary[$group]['total']++;
             $summary[$group][$group_sent ? 'sent' : 'pending']++;
         }
+
+        if ($summaryOnly) continue;
 
         // ยอดแยกตามรหัสแล็บ
         foreach ($row_codes as $rc) {
@@ -239,6 +249,11 @@ try {
         }
 
         $cleaned_rows[] = $cleaned;
+    }
+
+    if ($summaryOnly) {
+        echo json_encode(['success' => true, 'summary' => $summary]);
+        exit;
     }
 
     foreach ($lab_items_summary as $k => $v) {
