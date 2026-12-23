@@ -125,87 +125,102 @@ final class RequestSearch
         return $rows;
     }
 
+    // สร้างเงื่อนไขวันต่อ HN แล้วแยกผลตามลำดับใบ แม้ผู้ป่วยคนเดิมมีหลายวันส่งตรวจ
+    public static function bcOrders(PDO $his, array $batch, array $codes, bool $hint = false): array
+    {
+        if (!$batch || !$codes) return [];
+        $days = $hint ? 60 : NapSent::DAYS;
+        $where = $args = $windows = [];
+        foreach ($batch as $index => [$hn, $anchor]) {
+            $from = date('Y-m-d', strtotime("$anchor -$days days"));
+            $to = date('Y-m-d', strtotime("$anchor +$days days"));
+            $windows[$hn][$index] = [$from, $to];
+            $where[] = $hint ? '(lh.hn = ? AND lh.order_date BETWEEN ? AND ?)'
+                : '(lh.hn = ? AND (lh.order_date BETWEEN ? AND ? OR lh.report_date BETWEEN ? AND ?))';
+            array_push($args, $hn, $from, $to);
+            if (!$hint) array_push($args, $from, $to);
+        }
+        $in = implode(',', array_fill(0, count($codes), '?'));
+        $columns = $hint ? 'lh.hn, lh.order_date' : "lh.hn, lh.order_date, lh.report_date, lo.lab_order_number,
+            lo.lab_items_code, lo.lab_order_result, (lh.confirm_report = 'Y' AND lo.confirm = 'Y') AS reported";
+        $extra = $hint ? "AND TRIM(COALESCE(lo.lab_order_result, '')) <> ''" : '';
+        $filter = implode(' OR ', $where);
+        $stmt = $his->prepare("SELECT $columns FROM lab_head lh
+            JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number
+            WHERE lo.lab_items_code IN ($in) AND ($filter) $extra
+            ORDER BY lh.report_date DESC NULLS LAST, lo.lab_order_number DESC, lo.lab_items_code");
+        $stmt->execute([...$codes, ...$args]);
+        $found = [];
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $date = $row['order_date'];
+            $reported = $row['report_date'] ?? '';
+            foreach ($windows[$row['hn']] ?? [] as $index => [$from, $to]) {
+                if (($date >= $from && $date <= $to) || ($reported >= $from && $reported <= $to)) {
+                    $found[$index][] = $hint ? $row : LabValue::reportedOnly($row);
+                }
+            }
+        }
+        // เมื่อระยะห่างเท่ากันให้คงลำดับวันรายงานและเลขใบจาก SQL
+        foreach ($found as $index => &$orders) {
+            $day = strtotime($batch[$index][1]);
+            $distance = static fn($row) => $row['order_date'] ? abs(strtotime($row['order_date']) - $day) : PHP_INT_MAX;
+            usort($orders, static fn($a, $b) => $distance($a) <=> $distance($b));
+        }
+        return $found;
+    }
+
     private static function bc(array $requests, string $startDate, string $endDate): array
     {
         $codes = array_map(strval(...), array_keys(self::bcCodes()));
 
-        // หา HN จากเลข NAP แล้วอ่านผลใน HOSxP ช่วง ±NapSent::DAYS วันจากวันส่งตรวจ (ใบละหนึ่งคำสั่ง SELECT)
-        // เรียงผลที่สั่งใกล้วันส่งตรวจที่สุดขึ้นก่อน ใบที่ยังไม่รายงาน (report_date ว่าง) ไว้ท้าย เพราะหน้าเว็บใช้วันที่จากแถวแรก และใช้ผลแรกที่มีค่าของแต่ละรายการ
-        $stmt = null;
-        if ($codes !== []) {
+        $byNap = [];
+        $his = null;
+        if ($codes) {
             try {
                 $byNap = NapHnMap::hns(array_column($requests, 'PATIENT_ID'));
-                $stmt = Database::his()->prepare("
-                    SELECT lh.hn, lh.order_date, lh.report_date, lo.lab_order_number, lo.lab_items_code, lo.lab_items_name_ref,
-                           lo.lab_order_result,
-                           (lh.confirm_report = 'Y' AND lo.confirm = 'Y') AS reported
-                      FROM lab_head lh
-                      INNER JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number
-                     WHERE lh.hn = ?
-                       AND ((lh.order_date BETWEEN ? AND ?) OR (lh.report_date BETWEEN ? AND ?))
-                       AND lo.lab_items_code IN (" . implode(',', array_fill(0, count($codes), '?')) . ")
-                     ORDER BY ABS(lh.order_date - CAST(? AS date)), lh.report_date DESC NULLS LAST, lo.lab_order_number DESC
-                ");
-            } catch (Throwable $e) {
-                error_log('bc_requests: HIS unavailable: ' . $e::class);
+                $his = Database::his();
+            } catch (Throwable) {
+                error_log('bc_requests: อ่านทะเบียนไม่ได้');
             }
         }
-
-        foreach ($requests as &$request) {
+        $targets = [];
+        foreach ($requests as $index => &$request) {
             $request['HIS_LAB_ORDERS'] = [];
-            $request['HN'] = '';
-            $request['MATCH_ERROR'] = $codes === [] ? 'ยังไม่ได้ตั้งรหัสแล็บ BC' : 'อ่านข้อมูล HOSxP ไม่สำเร็จ กรุณาค้นหาใหม่';
-            if (!$stmt) continue;
-            $hn = $byNap[$request['PATIENT_ID'] ?? ''] ?? null;
-            if ($hn === null) {
-                $request['MATCH_ERROR'] = 'ยังจับคู่ HN ไม่ได้';
-                continue;
-            }
-            $request['HN'] = $hn;
+            $request['HN'] = $byNap[$request['PATIENT_ID'] ?? ''] ?? '';
             $anchor = NapDate::toIso((string)($request['REQUEST_DATE'] ?? ''));
-            if (!$anchor) {
-                $request['MATCH_ERROR'] = 'วันที่ส่งตรวจไม่ถูกต้อง';
-                continue;
-            }
-            $from   = date('Y-m-d', strtotime($anchor . ' -' . NapSent::DAYS . ' days'));
-            $to     = date('Y-m-d', strtotime($anchor . ' +' . NapSent::DAYS . ' days'));
-            try {
-                $stmt->execute([$hn, $from, $to, $from, $to, ...$codes, $anchor]);
-                $request['HIS_LAB_ORDERS'] = array_map(LabValue::reportedOnly(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
-                unset($request['MATCH_ERROR']);
-            } catch (Throwable $e) {
-                error_log('bc_requests: HIS lookup failed');
-            }
+            $problem = match (true) {
+                !$codes => 'ยังไม่ได้ตั้งรหัสแล็บ BC',
+                !$his => 'อ่านข้อมูล HOSxP ไม่สำเร็จ กรุณาค้นหาใหม่',
+                $request['HN'] === '' => 'ยังจับคู่ HN ไม่ได้',
+                !$anchor => 'วันที่ส่งตรวจไม่ถูกต้อง',
+                default => null,
+            };
+            if ($problem) $request['MATCH_ERROR'] = $problem;
+            else $targets[$index] = [$request['HN'], $anchor];
         }
         unset($request);
 
-        // ใบที่ยังไม่ส่งแต่ไม่พบผลในช่วง ±NapSent::DAYS วัน: หาผลที่ใกล้ที่สุดในช่วง ±60 วัน (HIS_NEAREST_DATE) ให้หน้าเว็บเตือนว่าวันที่ในใบอาจผิด
-        // ใช้แค่เตือน ไม่นำผลนี้ไปส่ง เพราะอาจเป็นผลของคนละครั้ง
-        if ($stmt) {
+        foreach (array_chunk($targets, 50, true) as $batch) {
             try {
-                $near = Database::his()->prepare("
-                    SELECT lh.order_date
-                      FROM lab_head lh
-                      INNER JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number
-                     WHERE lh.hn = ? AND lh.order_date BETWEEN ? AND ?
-                       AND lo.lab_items_code IN (" . implode(',', array_fill(0, count($codes), '?')) . ")
-                       AND TRIM(COALESCE(lo.lab_order_result, '')) <> ''
-                     ORDER BY ABS(lh.order_date - CAST(? AS date))
-                     LIMIT 1
-                ");
-                foreach ($requests as &$request) {
-                    $status = (string)($request['LAB_STATUS'] ?? '');
-                    if (isset($request['MATCH_ERROR']) || $request['HIS_LAB_ORDERS'] !== [] || $status === 'ตรวจ' || $status === 'ไม่ตรวจ') continue;
-                    $hn = $request['HN'];
-                    $anchor = NapDate::toIso((string)($request['REQUEST_DATE'] ?? ''));
-                    if ($hn === null || !$anchor) continue;
-                    $near->execute([$hn, date('Y-m-d', strtotime($anchor . ' -60 days')), date('Y-m-d', strtotime($anchor . ' +60 days')), ...$codes, $anchor]);
-                    $date = $near->fetchColumn();
-                    if ($date) $request['HIS_NEAREST_DATE'] = $date;
+                $found = self::bcOrders($his, $batch, $codes);
+            } catch (Throwable) {
+                foreach ($batch as $index => $_) $requests[$index]['MATCH_ERROR'] = 'อ่านข้อมูล HOSxP ไม่สำเร็จ กรุณาค้นหาใหม่';
+                error_log('bc_requests: อ่านผลไม่ได้');
+                continue;
+            }
+            $missing = [];
+            foreach ($batch as $index => $target) {
+                $requests[$index]['HIS_LAB_ORDERS'] = $found[$index] ?? [];
+                if (empty($found[$index]) && ($requests[$index]['LAB_STATUS'] ?? '') === 'รอตรวจ') $missing[$index] = $target;
+            }
+            if (!$missing) continue;
+            // วันที่นอกช่วงใช้เตือนเท่านั้น ห้ามส่งผลจากการค้นครั้งนี้
+            try {
+                foreach (self::bcOrders($his, $missing, $codes, true) as $index => $orders) {
+                    $requests[$index]['HIS_NEAREST_DATE'] = $orders[0]['order_date'];
                 }
-                unset($request);
-            } catch (Throwable $e) {
-                error_log('bc_requests: nearest HIS lookup failed: ' . $e::class);
+            } catch (Throwable) {
+                error_log('bc_requests: ตรวจวันที่ใกล้เคียงไม่ได้');
             }
         }
 
