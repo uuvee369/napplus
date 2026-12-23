@@ -15,6 +15,7 @@ $menuGroups = [
         ['stats.php', 'chart-line', 'สถิติการส่งผล'],
     ],
 ];
+if (!$canSend) unset($menuGroups['ส่งผลเข้า NAPPLUS']);
 if ($isAdmin) {
     $menuGroups['สำหรับผู้ดูแลระบบ'] = [
         ['settings.php', 'settings', 'ตั้งค่าระบบ'],

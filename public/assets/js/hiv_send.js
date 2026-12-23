@@ -76,6 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return hisResult(item) || item.CHOICES || item.remark.trim() ? actionBtn('send', attrs) : '<span class="text-secondary">ไม่พบผลใน HOSxP</span>';
         }
         // แก้ไขเป็นปุ่มแยก เพื่อให้บันทึกสาเหตุได้โดยไม่ต้องแก้ผลที่แล็บยังไม่ยืนยัน
+        if (!window.PAGE.canEdit) return actionBtn('done', attrs);
         const buttons = (remarkChanged(item) ? actionBtn('remark', attrs) : '') + (isEdited(item) ? actionBtn('edit', { ...attrs, edit: '1' }) : '');
         return buttons || actionBtn('done', attrs);
     }
@@ -178,7 +179,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td data-nap-date>${napDateText(item)}</td>
                 <td data-his-result>${hisResultHtml(item)}</td>
                 <td><span class="btn-list d-inline-flex flex-nowrap" data-actions>${actionsHtml(item)}</span></td>
-                <td>${item.MATCH_ERROR || isCancelled(item.LAB_STATUS) ? '-' : remarkInput(item.LAB_REQUEST_ID, item.remark)}</td>
+                <td>${item.MATCH_ERROR || (!window.PAGE.canEdit && item.LAB_STATUS === 'ตรวจ') || isCancelled(item.LAB_STATUS) ? '-' : remarkInput(item.LAB_REQUEST_ID, item.remark)}</td>
                 <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
             </tr>`;

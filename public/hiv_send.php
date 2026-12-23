@@ -50,5 +50,5 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     </table>
   </div>
 </div>
-<script>window.PAGE = <?= json_encode(['hivResults' => \NapLab\LabValue::HIV_RESULTS, 'notReported' => \NapLab\LabValue::NOT_REPORTED], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
+<script>window.PAGE = <?= json_encode(['canEdit' => $canEdit, 'hivResults' => \NapLab\LabValue::HIV_RESULTS, 'notReported' => \NapLab\LabValue::NOT_REPORTED], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
 <?php require dirname(__DIR__) . '/app/views/layout_bottom.php'; ?>

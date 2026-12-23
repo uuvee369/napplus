@@ -13,7 +13,7 @@ $_pending = [
 <div class="row row-cards" id="pendingCards" data-start="<?= date('Y-m-01') ?>" data-end="<?= date('Y-m-d') ?>">
   <?php foreach ($_pending as [$key, $href, $icon, $color, $label]): ?>
     <div class="col-sm-6">
-      <a class="card card-sm card-link" href="<?= $href ?>">
+      <a class="card card-sm card-link" href="<?= $canSend ? $href : 'stats.php' ?>">
         <div class="card-body">
           <div class="row align-items-center">
             <div class="col-auto"><span class="<?= $color ?> text-white avatar"><i class="ti ti-<?= $icon ?> fs-2" aria-hidden="true"></i></span></div>

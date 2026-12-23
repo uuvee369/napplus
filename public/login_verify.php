@@ -130,13 +130,14 @@ if (empty($username)) {
 			exit;
 		}
 
+		$_SESSION = [];
 		session_regenerate_id(true);
 		$_SESSION['user_id'] = $loginName;
 		$_SESSION['providername'] = $displayName;
 		$_SESSION['position'] = $position;
 		$_SESSION['login_time'] = time();
 		$_SESSION['last_activity'] = time();
-		$_SESSION['user_role'] = $access['admin'] ? 'admin' : 'staff';
+		$_SESSION['user_role'] = user_role($local_conn, $loginName);
 		$_SESSION['is_admin'] = $access['admin'];
 		$_SESSION['sex'] = $sex;
 		$_SESSION['his_photo'] = $hasPhoto;

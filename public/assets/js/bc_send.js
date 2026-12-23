@@ -102,13 +102,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (isCancelled(item.raw_status)) return statusBadge('cancelled');
         if (item.matchError) return escapeHtml(item.matchError);
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
-        const edit = editedKeys(item).length ? actionBtn('edit', { ...attrs, edit: '1' }) : '';
+        const edit = window.PAGE.canEdit && editedKeys(item).length ? actionBtn('edit', { ...attrs, edit: '1' }) : '';
         const state = buttonState(item);
         return (edit && state === 'done' ? '' : actionBtn(state, attrs)) + edit;
     }
 
     function remarkCell(item) {
         if (item.matchError) return '-';
+        if (!window.PAGE.canEdit && item.raw_status === 'ตรวจ') return escapeHtml(item.napRemarks || '-');
         if (isCancelled(item.raw_status)) return escapeHtml(item.napRemarks || '-');
         return remarkInput(item.LAB_REQUEST_ID, item.remark);
     }

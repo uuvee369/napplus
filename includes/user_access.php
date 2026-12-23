@@ -4,42 +4,49 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/admin_account.php';
 
-// สิทธิ์ (ถามฐานครั้งเดียวต่อ request): บัญชีใน naplab_admins = Admin เสมอ, ผู้ใช้ HOSxP เข้าได้เมื่อ settings_access ว่างหรือมีชื่อ
-// admin = role admin, ฐานแอปไม่พร้อม = ปิดการเข้าถึง
-function user_access(?PDO $localConn, ?string $userId): array
+const ACCESS_ROLES = [
+    'staff' => 'ดูผล',
+    'sender' => 'ส่งผลและส่งเพิ่ม',
+    'editor' => 'ส่งและแก้ไขผล',
+    'export' => 'ดูผลและส่งออกเต็ม',
+    'send_export' => 'ส่งผลและส่งออกเต็ม',
+    'edit_export' => 'ส่ง แก้ไข และส่งออกเต็ม',
+    'admin' => 'Admin จัดการระบบ',
+    'admin_full' => 'Admin พร้อมสิทธิ์งานแล็บทั้งหมด',
+];
+
+function user_role(?PDO $db, ?string $userId): string
 {
     static $cache = [];
-    $userId = trim((string)$userId);
-    if ($userId === '') {
-        return ['allowed' => false, 'admin' => false];
-    }
-    if (isset($cache[$userId])) {
-        return $cache[$userId];
-    }
-    if (!($localConn instanceof PDO)) {
-        return $cache[$userId] = ['allowed' => false, 'admin' => false];
-    }
-    if (local_admin_exists($localConn, $userId)) {
-        return $cache[$userId] = ['allowed' => true, 'admin' => true];
-    }
-
+    $name = trim((string)$userId);
+    if (!$db || $name === '') return '';
+    if (isset($cache[$name])) return $cache[$name];
+    if (local_admin_exists($db, $name)) return $cache[$name] = 'admin';
     try {
-        $stmt = $localConn->prepare("
-            SELECT COUNT(*)                                                    AS total,
-                   COALESCE(MAX(LOWER(TRIM(`user_id`)) = LOWER(TRIM(:u1))), 0) AS is_member,
-                   MAX(CASE WHEN LOWER(TRIM(`user_id`)) = LOWER(TRIM(:u2)) THEN LOWER(TRIM(`role`)) END) AS my_role
-              FROM `settings_access`
-        ");
-        $stmt->execute([':u1' => $userId, ':u2' => $userId]);
-        $r = $stmt->fetch(PDO::FETCH_ASSOC);
-    } catch (Throwable $e) {
-        return $cache[$userId] = ['allowed' => false, 'admin' => false];
+        $stmt = $db->prepare('SELECT LOWER(TRIM(role)) FROM settings_access WHERE LOWER(TRIM(user_id)) = LOWER(?)');
+        $stmt->execute([$name]);
+        $roles = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        return $cache[$name] = count($roles) === 1 && isset(ACCESS_ROLES[$roles[0]]) ? $roles[0] : '';
+    } catch (Throwable) {
+        return '';
     }
+}
 
-    return $cache[$userId] = [
-        'allowed' => (int)$r['total'] === 0 || (int)$r['is_member'] === 1,
-        'admin'   => $r['my_role'] === 'admin',
-    ];
+function role_can(string $role, string $action): bool
+{
+    return match ($action) {
+        'admin' => in_array($role, ['admin', 'admin_full'], true),
+        'send', 'more' => in_array($role, ['sender', 'editor', 'send_export', 'edit_export', 'admin_full'], true),
+        'edit', 'remark' => in_array($role, ['editor', 'edit_export', 'admin_full'], true),
+        'export' => in_array($role, ['export', 'send_export', 'edit_export', 'admin_full'], true),
+        default => false,
+    };
+}
+
+function user_access(?PDO $localConn, ?string $userId): array
+{
+    $role = user_role($localConn, $userId);
+    return ['allowed' => $role !== '', 'admin' => role_can($role, 'admin')];
 }
 
 function user_is_admin(?PDO $localConn, ?string $userId): bool

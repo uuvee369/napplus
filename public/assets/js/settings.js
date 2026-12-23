@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (uid) {
           _selMap.set(uid, u.display_name || uid);
           if (u.position_name) _selPosMap.set(uid, u.position_name);
-          const r = (u.role && u.role.toLowerCase() === 'admin') ? 'admin' : 'staff';
+          const r = Object.hasOwn(window.PAGE.roles, u.role) ? u.role : 'staff';
           _selRoleMap.set(uid, r);
         }
       } else if (typeof u === 'string' && u) {
@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // บัญชีผู้ดูแลของ NapLab เป็น Admin อยู่แล้ว ไม่ใส่ในรายชื่อสิทธิ์ของผู้ใช้ HOSxP
   if (!window.PAGE.currentIsLocal) {
     if (!_selMap.has(_currentUser)) _selMap.set(_currentUser, _currentUser);
-    _selRoleMap.set(_currentUser, 'admin');
+    if (!_selRoleMap.has(_currentUser)) _selRoleMap.set(_currentUser, 'admin');
   }
 
   // แผงผู้ได้รับสิทธิ์
@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return;
     }
 
-    const hasAdmin = [..._selRoleMap.values()].includes('admin');
+    const hasAdmin = [..._selRoleMap.values()].some(r => r === 'admin' || r === 'admin_full');
     const bannerHtml = hasAdmin ? '' : `
         <div class="alert alert-warning d-flex align-items-center gap-2 mb-4" role="alert">
           <i class="ti ti-bulb fs-2" aria-hidden="true"></i>
@@ -90,8 +90,8 @@ document.addEventListener('DOMContentLoaded', function () {
           <td class="text-secondary">${escapeHtml(_selPosMap.get(login) || '-')}</td>
           <td>
             <select class="form-select form-select-sm perm-role" data-login="${attr}" aria-label="สิทธิ์ของ ${attr}">
-              <option value="admin"${role === 'admin' ? ' selected' : ''}>Admin</option>
-              <option value="staff"${role === 'admin' ? '' : ' selected'}>User</option>
+              ${Object.entries(window.PAGE.roles).map(([key, label]) =>
+                  `<option value="${key}"${role === key ? ' selected' : ''}>${escapeHtml(label)}</option>`).join('')}
             </select>
           </td>
           <td class="w-1">${isMe ? '' : `<button type="button" class="btn btn-sm btn-ghost-danger perm-tag-remove" data-login="${attr}">ลบ</button>`}</td>
@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function updatePermCount() {
     const n = _selMap.size;
     let adminCount = 0;
-    _selRoleMap.forEach(r => { if (r === 'admin') adminCount++; });
+    _selRoleMap.forEach(r => { if (r === 'admin' || r === 'admin_full') adminCount++; });
 
     if (n === 0) {
       document.getElementById('permCurrentCount').textContent = 'ยังไม่ได้เลือกผู้ใช้';
@@ -121,7 +121,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // ค่าในฐาน: admin / staff
   document.addEventListener('change', function (e) {
     if (!e.target.matches('.perm-role')) return;
     _selRoleMap.set(e.target.dataset.login, e.target.value);
@@ -224,7 +223,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     _selMap.forEach((name, login) => {
       const role = _selRoleMap.get(login) || 'staff';
-      if (role === 'admin') adminCount++;
+      if (role === 'admin' || role === 'admin_full') adminCount++;
       else staffCount++;
       selectedUsers.push({
         user_id: login,

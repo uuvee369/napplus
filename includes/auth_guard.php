@@ -49,7 +49,14 @@ if (!user_access($local_conn, $_SESSION['user_id'])['allowed']) {
     redirect_to_login();
 }
 
-$page = basename($_SERVER['PHP_SELF'] ?? '');
+$page = basename($_SERVER['SCRIPT_FILENAME'] ?? '');
+$currentRole = user_role($local_conn, $_SESSION['user_id']);
+$canSend = role_can($currentRole, 'send');
+$canEdit = role_can($currentRole, 'edit');
+$canExport = role_can($currentRole, 'export');
+if (in_array($page, ['hiv_send.php', 'bc_send.php'], true) && !$canSend) {
+    redirect_with_message('บัญชีนี้ไม่มีสิทธิ์ส่งผล', false, 'index.php');
+}
 
 // ── หน้าตั้งค่าและประวัติการใช้งาน เฉพาะ Admin ──
 $adminPages = ['settings.php' => 'ตั้งค่าระบบ', 'usage_history.php' => 'ประวัติการใช้งาน'];

@@ -8,7 +8,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once dirname(__DIR__, 2) . '/includes/auth_guard_api.php';
 require_once dirname(__DIR__, 2) . '/includes/csrf.php';
 csrf_verify_or_fail();
-require_once dirname(__DIR__, 2) . '/includes/auth_guard.php';
+$local_conn = \NapLab\Database::localOrNull();
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
 use NapLab\Database;

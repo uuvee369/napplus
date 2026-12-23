@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/admin_account.php';
+require_once __DIR__ . '/user_access.php';
 
 // งานบันทึกของหน้า settings.php (ฟอร์มส่งกลับมาที่หน้านั้น) ข้อมูลไม่ผ่านจะโยน RuntimeException พร้อมข้อความภาษาไทย
 
@@ -80,7 +80,7 @@ function permissions_save(PDO $local, ?PDO $his, array $rawUsers, string $curren
         $usersMap[$uid] = [
             'display_name'  => trim((string)($item['display_name'] ?? '')) ?: $uid,
             'position_name' => trim((string)($item['position_name'] ?? '')),
-            'role'          => $role === 'admin' ? 'admin' : 'staff',
+            'role'          => isset(ACCESS_ROLES[$role]) ? $role : 'staff',
         ];
     }
 
@@ -90,7 +90,7 @@ function permissions_save(PDO $local, ?PDO $his, array $rawUsers, string $curren
         $usersMap[$currentUser] = ['display_name' => $currentInfo['display_name'] ?: $currentUser,
             'position_name' => $currentInfo['position_name'], 'role' => 'admin'];
     }
-    if (!in_array('admin', array_column($usersMap, 'role'), true)) {
+    if (!array_any($usersMap, fn($u) => role_can($u['role'], 'admin'))) {
         throw new RuntimeException('กรุณาเก็บผู้ดูแลระบบไว้อย่างน้อยหนึ่งคน');
     }
 

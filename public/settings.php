@@ -330,5 +330,5 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   </div>
 </div>
 
-<script>window.PAGE = <?= json_encode(['currentUser' => (string)($_SESSION['user_id'] ?? ''), 'currentIsLocal' => local_admin_exists($local_conn, (string)($_SESSION['user_id'] ?? '')), 'permUsers' => $_perm_users_list, 'officers' => $_officers, 'labItems' => $_labItems], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
+<script>window.PAGE = <?= json_encode(['roles' => ACCESS_ROLES, 'currentUser' => (string)($_SESSION['user_id'] ?? ''), 'currentIsLocal' => local_admin_exists($local_conn, (string)($_SESSION['user_id'] ?? '')), 'permUsers' => $_perm_users_list, 'officers' => $_officers, 'labItems' => $_labItems], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
 <?php require dirname(__DIR__) . '/app/views/layout_bottom.php'; ?>
