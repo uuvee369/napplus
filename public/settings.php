@@ -204,7 +204,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                           </div>
                           <div class="col-auto d-flex flex-wrap gap-2">
                             <?php // ปุ่มอัปโหลดเป็น label ของช่องไฟล์ที่ซ่อนไว้ เลือกไฟล์แล้วส่งฟอร์มทันที (ชนิด/ขนาดไฟล์ตรวจที่ image_save) ?>
-                            <input type="file" name="banner_logo" id="emblemFile" form="emblemForm" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" onchange="this.form.requestSubmit()">
+                            <input type="file" name="banner_logo" id="emblemFile" form="emblemForm" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" data-upload-on-change>
                             <label for="emblemFile" class="btn btn-primary mb-0"><i class="ti ti-upload fs-4 me-1" aria-hidden="true"></i>อัปโหลด</label>
                             <?php if ($_emblemCustom): ?>
                               <button type="submit" class="btn btn-outline-danger" form="emblemDeleteForm"><i class="ti ti-trash fs-4 me-1" aria-hidden="true"></i>กลับไปใช้รูปจาก HOSxP</button>
@@ -334,5 +334,5 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   </div>
 </div>
 
-<script>window.PAGE = <?= json_encode(['roles' => ACCESS_ROLES, 'currentUser' => (string)($_SESSION['user_id'] ?? ''), 'currentIsLocal' => local_admin_exists($local_conn, (string)($_SESSION['user_id'] ?? '')), 'permUsers' => $_perm_users_list, 'officers' => $_officers, 'labItems' => $_labItems], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
+<script type="application/json" id="page-data"><?= json_encode(['roles' => ACCESS_ROLES, 'currentUser' => (string)($_SESSION['user_id'] ?? ''), 'currentIsLocal' => local_admin_exists($local_conn, (string)($_SESSION['user_id'] ?? '')), 'permUsers' => $_perm_users_list, 'officers' => $_officers, 'labItems' => $_labItems], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php require dirname(__DIR__) . '/app/views/layout_bottom.php'; ?>

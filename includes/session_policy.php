@@ -15,7 +15,7 @@ function app_session_start(): void {
     if (!headers_sent()) {
         header_remove('X-Powered-By');
         header('X-Frame-Options: DENY');
-        header("Content-Security-Policy: frame-ancestors 'none'");
+        header("Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'");
         header('X-Content-Type-Options: nosniff');
         header('Referrer-Policy: same-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');

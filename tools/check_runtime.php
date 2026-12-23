@@ -51,6 +51,11 @@ foreach ($pages as $file) {
     fclose($pipes[2]);
     $ok = proc_close($process) === 0 && trim($errors) === '' && str_contains($output, '</html>')
         && str_contains($output, 'action="logout.php"') && str_contains($output, '_csrf_token');
+    $ok = $ok && !preg_match('/<script>|\\son(?:click|change|error|submit)=/i', $output);
+    if (in_array($file, ['hiv_send.php','bc_send.php','bc_results.php','settings.php'], true)) {
+        $ok = $ok && preg_match('~<script type="application/json" id="page-data">(.*?)</script>~s', $output, $matches)
+            && json_validate($matches[1]);
+    }
     if ($ok) $passed++;
     else $failed++;
     echo $ok ? 'PASS ' : 'FAIL ', $file, PHP_EOL;

@@ -47,5 +47,5 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     </table>
   </div>
 </div>
-<script>window.PAGE = <?= json_encode(['bcItems' => \NapLab\LabValue::BC_ITEMS], JSON_HEX_TAG) ?>;</script>
+<script type="application/json" id="page-data"><?= json_encode(['bcItems' => \NapLab\LabValue::BC_ITEMS], JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <?php require dirname(__DIR__) . '/app/views/layout_bottom.php'; ?>

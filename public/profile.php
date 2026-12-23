@@ -50,7 +50,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                   <form id="avatarForm" method="post" enctype="multipart/form-data" class="d-none">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="avatar">
-                    <input type="file" name="avatar" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" onchange="this.form.requestSubmit()">
+                    <input type="file" name="avatar" id="avatarFile" accept="image/jpeg,image/png,image/webp,image/gif" data-upload-on-change>
                   </form>
                   <label for="avatarFile" class="btn btn-primary mb-0"><i class="ti ti-upload fs-4 me-1" aria-hidden="true"></i>อัปโหลดรูป</label>
                   <?php if ($hasUpload): ?>

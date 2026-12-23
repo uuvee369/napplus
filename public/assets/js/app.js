@@ -1,5 +1,12 @@
 // helper ร่วมทุกหน้า โหลดก่อน JS ของหน้า; โค้ดที่ใช้ tabler.* ต้องอยู่ใน DOMContentLoaded (tabler.min.js โหลดแบบ defer)
 
+window.PAGE = JSON.parse(document.getElementById('page-data')?.textContent || '{}');
+document.addEventListener('change', event => {
+    if (event.target.matches('input[type="file"][data-upload-on-change]') && event.target.files.length) {
+        event.target.form.requestSubmit();
+    }
+});
+
 // AJAX: ใส่ CSRF ให้ ผิดพลาด (ไม่ใช่ 2xx หรือไม่ใช่ JSON) โยน Error ที่มี .status และ .data
 function csrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
