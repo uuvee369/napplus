@@ -77,8 +77,14 @@ final class NapSent
                 $sent['_partial'][$type] = true;
                 $byPatient = self::sentDates($requests, []); // ดึงผลไม่ได้ ยังใช้ใบที่ NAP บอกว่าตรวจแล้ว
             }
+            try {
+                $hns = $isBc ? NapHnMap::hns(array_keys($byPatient)) : [];
+            } catch (\Throwable) {
+                $sent['_partial'][$type] = true;
+                continue;
+            }
             foreach ($byPatient as $pid => $dates) {
-                $key = $isBc ? NapHnMap::hn((string)$pid) : (string)$pid;
+                $key = $isBc ? ($hns[$pid] ?? null) : (string)$pid;
                 if ($key === null || $key === '') $sent['_partial'][$type] = true;
                 else $sent[$type][$key] = [...($sent[$type][$key] ?? []), ...$dates];
             }

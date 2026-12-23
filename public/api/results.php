@@ -98,7 +98,11 @@ if ($results) {
         |> array_unique(...)
         |> array_values(...);
     if ($isBc) {
-        foreach ($cids as $napId) $hnByCid[$napId] = (string)\NapLab\NapHnMap::hn($napId);
+        try {
+            $hnByCid = \NapLab\NapHnMap::hns($cids);
+        } catch (Throwable) {
+            results_error(503, 'ตรวจสอบคู่ NAP กับ HN ไม่สำเร็จ');
+        }
     } elseif ($cids !== []) {
         try {
             $his = \NapLab\Database::his();

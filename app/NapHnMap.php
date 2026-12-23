@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace NapLab;
 
 use PDO;
-use Throwable;
 
 // เลข NAP -> HN: API ไม่ส่ง HN และ clinicmember.nap_number มักว่าง จึงเก็บคู่ที่ดึงจากเว็บ NAPPLUS ใน nap_hn_map
 final class NapHnMap
@@ -16,35 +15,44 @@ final class NapHnMap
         return (string)preg_replace('/\s+/u', '', $napId);
     }
 
-    // ดูตารางของแอปก่อน ไม่เจอค่อยดู clinicmember
     public static function hn(string $napId): ?string
     {
-        $napId = self::normalize($napId);
-        if ($napId === '') {
-            return null;
-        }
+        return self::hns([$napId])[$napId] ?? null;
+    }
 
-        try {
-            $st = Database::local()->prepare('SELECT hn FROM nap_hn_map WHERE nap_id = ?');
-            $st->execute([$napId]);
-            $hn = $st->fetchColumn();
-            if ($hn !== false && $hn !== '') {
-                return (string)$hn;
+    // ค้นครั้งละกลุ่ม ใช้ทะเบียนของแอปก่อน ถ้าไม่มีจึงดู clinicmember
+    public static function hns(array $ids, ?PDO $local = null, ?PDO $his = null): array
+    {
+        $keys = [];
+        foreach ($ids as $id) {
+            $key = self::normalize((string)$id);
+            if ($key !== '') $keys[$id] = $key;
+        }
+        $map = [];
+        foreach (array_chunk(array_unique($keys), 250) as $batch) {
+            $local ??= Database::local();
+            $in = implode(',', array_fill(0, count($batch), '?'));
+            $stmt = $local->prepare("SELECT nap_id, hn FROM nap_hn_map WHERE nap_id IN ($in)");
+            $stmt->execute($batch);
+            foreach ($stmt as $row) {
+                $hn = trim((string)$row['hn']);
+                if ($hn !== '') $map[$row['nap_id']] = $hn;
             }
-        } catch (Throwable $e) {
-            // ฐานของแอปเชื่อมไม่ได้ หรือยังไม่มีตาราง: ใช้ HOSxP อย่างเดียว
-            error_log('NapHnMap local lookup: ' . $e::class);
+            $missing = array_values(array_diff($batch, array_keys($map)));
+            if (!$missing) continue;
+            $his ??= Database::his();
+            $in = implode(',', array_fill(0, count($missing), '?'));
+            $column = "REPLACE(REPLACE(REPLACE(TRIM(nap_number), ' ', ''), CHR(9), ''), CHR(160), '')";
+            $stmt = $his->prepare("SELECT DISTINCT $column AS nap, hn FROM clinicmember
+                WHERE $column IN ($in) AND hn IS NOT NULL");
+            $stmt->execute($missing);
+            foreach ($stmt as $row) {
+                $nap = $row['nap'];
+                $hn = trim((string)$row['hn']);
+                $map[$nap] = array_key_exists($nap, $map) || $hn === '' ? null : $hn;
+            }
         }
-
-        $st = Database::his()->prepare("
-            SELECT DISTINCT hn FROM clinicmember
-             WHERE REPLACE(REPLACE(REPLACE(TRIM(nap_number), ' ', ''), CHR(9), ''), CHR(160), '') = ?
-               AND hn IS NOT NULL
-            LIMIT 2
-        ");
-        $st->execute([$napId]);
-        $matches = $st->fetchAll(PDO::FETCH_COLUMN);
-        return count($matches) === 1 && $matches[0] !== '' ? (string)$matches[0] : null;
+        return array_map(static fn($key) => $map[$key] ?? null, $keys);
     }
 
     public static function save(PDO $local, string $napId, string $hn): void

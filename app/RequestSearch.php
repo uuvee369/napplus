@@ -134,6 +134,7 @@ final class RequestSearch
         $stmt = null;
         if ($codes !== []) {
             try {
+                $byNap = NapHnMap::hns(array_column($requests, 'PATIENT_ID'));
                 $stmt = Database::his()->prepare("
                     SELECT lh.hn, lh.order_date, lh.report_date, lo.lab_order_number, lo.lab_items_code, lo.lab_items_name_ref,
                            lo.lab_order_result,
@@ -155,12 +156,7 @@ final class RequestSearch
             $request['HN'] = '';
             $request['MATCH_ERROR'] = $codes === [] ? 'ยังไม่ได้ตั้งรหัสแล็บ BC' : 'อ่านข้อมูล HOSxP ไม่สำเร็จ กรุณาค้นหาใหม่';
             if (!$stmt) continue;
-            try {
-                $hn = NapHnMap::hn((string)($request['PATIENT_ID'] ?? ''));
-            } catch (Throwable) {
-                error_log('bc_requests: HN lookup failed');
-                continue;
-            }
+            $hn = $byNap[$request['PATIENT_ID'] ?? ''] ?? null;
             if ($hn === null) {
                 $request['MATCH_ERROR'] = 'ยังจับคู่ HN ไม่ได้';
                 continue;
