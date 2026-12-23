@@ -9,27 +9,9 @@ document.addEventListener('DOMContentLoaded', function () {
         return String(val).trim();
     }
 
-    // ชื่อรายการในผลของ NAPPLUS (NAP_RESULTS) → คอลัมน์ในตาราง (เทียบแบบตัวเล็ก ไม่สนช่องว่าง จุด วงเล็บ)
-    const NAP_ITEM_KEYS = {
-        wbc: 'item_5', hb: 'item_3', hemoglobin: 'item_3', cr: 'item_78', creatinine: 'item_78',
-        chol: 'item_102', cholesterol: 'item_102', fbs: 'item_600', tg: 'item_103', triglyceride: 'item_103',
-        sgptalt: 'item_100', sgpt: 'item_100', alt: 'item_100'
-    };
-
-    const ITEM_KEYS = ['item_5', 'item_3', 'item_78', 'item_102', 'item_600', 'item_103', 'item_100'];
-    const ITEM_NAMES = { item_5: 'WBC', item_3: 'Hb', item_78: 'Cr', item_102: 'Chol', item_600: 'FBS', item_103: 'TG', item_100: 'SGPT (ALT)' };
+    const ITEM_NAMES = window.PAGE.bcItems;
+    const ITEM_KEYS = Object.keys(ITEM_NAMES);
     const isNumber = value => /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(value);
-    // ผลที่ NAPPLUS มีอยู่ของใบ เป็น { ชื่อรายการที่ส่ง: ค่า } null = ดึงไม่ได้หรือไม่เจอ
-    function napValues(rows) {
-        if (!rows.length) return null;
-        const values = {};
-        for (const r of rows) {
-            const key = NAP_ITEM_KEYS[String(r.LAB_ITEM ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')];
-            const value = String(r.TEST_RESULT?.result1 ?? '').trim();
-            if (key && value) values[ITEM_NAMES[key]] = value;
-        }
-        return values;
-    }
     // ใบที่ส่งแล้ว: รายการที่ HOSxP มีผลแต่ NAPPLUS ยังไม่มี (ไม่รู้ว่า NAPPLUS มีอะไร = ไม่มีรายการให้ส่งเพิ่ม)
     function missingKeys(item) {
         if (item.raw_status !== 'ตรวจ' || !item.napValues) return [];
@@ -145,15 +127,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function updateBcKpiSummary(data) {
         let total = Array.isArray(data) ? data.length : 0;
         let sent = 0, pending = 0;
-        let stats = {
-            wbc:  { normal: 0, abnormal: 0, none: 0 },
-            hb:   { normal: 0, abnormal: 0, none: 0 },
-            cr:   { normal: 0, abnormal: 0, none: 0 },
-            chol: { normal: 0, abnormal: 0, none: 0 },
-            fbs:  { normal: 0, abnormal: 0, none: 0 },
-            tg:   { normal: 0, abnormal: 0, none: 0 },
-            sgtp: { normal: 0, abnormal: 0, none: 0 }
-        };
+        const stats = Object.fromEntries(ITEM_KEYS.map(key => [key, { normal: 0, abnormal: 0, none: 0 }]));
 
         if (Array.isArray(data)) {
             data.forEach(item => {
@@ -163,13 +137,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     pending++;
                 }
 
-                stats.wbc[getBcResultCategory('wbc', item.item_5)]++;
-                stats.hb[getBcResultCategory('hb', item.item_3)]++;
-                stats.cr[getBcResultCategory('cr', item.item_78)]++;
-                stats.chol[getBcResultCategory('chol', item.item_102)]++;
-                stats.fbs[getBcResultCategory('fbs', item.item_600)]++;
-                stats.tg[getBcResultCategory('tg', item.item_103)]++;
-                stats.sgtp[getBcResultCategory('sgtp', item.item_100)]++;
+                for (const key of ITEM_KEYS) stats[key][getBcResultCategory(key, item[key])]++;
             });
         }
 
@@ -208,15 +176,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (activeBcFilter.type === 'approved') return isApproved(item);
             if (activeBcFilter.type === 'rejected') return isNotApproved(item);
             if (activeBcFilter.type === 'lab') {
-                let labVal = item.item_5;
-                if (activeBcFilter.lab === 'wbc') labVal = item.item_5;
-                else if (activeBcFilter.lab === 'hb') labVal = item.item_3;
-                else if (activeBcFilter.lab === 'cr') labVal = item.item_78;
-                else if (activeBcFilter.lab === 'chol') labVal = item.item_102;
-                else if (activeBcFilter.lab === 'fbs') labVal = item.item_600;
-                else if (activeBcFilter.lab === 'tg') labVal = item.item_103;
-                else if (activeBcFilter.lab === 'sgtp') labVal = item.item_100;
-
+                const labVal = item[activeBcFilter.lab];
                 let cat = getBcResultCategory(activeBcFilter.lab, labVal);
                 return cat === activeBcFilter.status;
             }
@@ -227,13 +187,7 @@ document.addEventListener('DOMContentLoaded', function () {
             return `<tr>
                 <td>${hnHtml(item.HN)}</td>
                 <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
-                <td>${resultBadge('wbc', item.item_5)}</td>
-                <td>${resultBadge('hb', item.item_3)}</td>
-                <td>${resultBadge('cr', item.item_78)}</td>
-                <td>${resultBadge('chol', item.item_102)}</td>
-                <td>${resultBadge('fbs', item.item_600)}</td>
-                <td>${resultBadge('tg', item.item_103)}</td>
-                <td>${resultBadge('sgtp', item.item_100)}</td>
+                ${ITEM_KEYS.map(key => `<td>${resultBadge(key, item[key])}</td>`).join('')}
                 <td><span class="btn-list d-inline-flex flex-nowrap" data-actions>${actionsHtml(item)}</span>${dateMismatchBadge(item)}</td>
                 <td>${remarkCell(item)}</td>
                 <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
@@ -284,25 +238,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         activeBcFilter = { type: 'all', lab: null, status: null };
                         document.querySelector('input[data-filter-type="all"]').checked = true;
 
-                        // รหัสรายการใน HOSxP → คอลัมน์ในตาราง (ตามหน้าตั้งค่า)
-                        const codeToKey = {};
-                        const mapCodes = (csv, key) => {
-                            String(csv || '').split(',').forEach(c => {
-                                const trimmed = c.trim();
-                                if (trimmed) codeToKey[trimmed] = key;
-                            });
-                        };
-                        mapCodes(window.PAGE.bcCodes.wbc,      'item_5');
-                        mapCodes(window.PAGE.bcCodes.hb,       'item_3');
-                        mapCodes(window.PAGE.bcCodes.cr,       'item_78');
-                        mapCodes(window.PAGE.bcCodes.chol,     'item_102');
-                        mapCodes(window.PAGE.bcCodes.fbs,      'item_600');
-                        mapCodes(window.PAGE.bcCodes.tg,       'item_103');
-                        mapCodes(window.PAGE.bcCodes.sgpt_alt, 'item_100');
-
-                        // api/bc_requests.php ส่งผลใน HOSxP ของแต่ละใบมาใน HIS_LAB_ORDERS แล้ว
                         currentBcData = data.LAB_REQUEST.map(function(result) {
-                            const labData = Array.isArray(result.HIS_LAB_ORDERS) ? result.HIS_LAB_ORDERS : [];
                             const napResults = Array.isArray(result.NAP_RESULTS) ? result.NAP_RESULTS : [];
                             const itemRecord = {
                                 SEND_VERSION: result.SEND_VERSION,
@@ -320,28 +256,13 @@ document.addEventListener('DOMContentLoaded', function () {
                                 napResults,
                                 napDate: napResults[0]?.RESULT_DATE ?? '',
                                 napRemarks: [...new Set(napResults.map(r => String(r.REMARK_NODETECTED ?? '').trim()).filter(v => v && v !== '-'))].join(', '),
-                                HN: result.HN || labData[0]?.hn || '',
-                                raw_order_date: labData[0]?.order_date || '',
-                                item_5: 'N/A',
-                                item_3: 'N/A',
-                                item_78: 'N/A',
-                                item_102: 'N/A',
-                                item_600: 'N/A',
-                                item_103: 'N/A',
-                                item_100: 'N/A',
-                                napValues: napValues(napResults),
+                                HN: result.HN || '',
+                                raw_order_date: result.ORDER_DATE || '',
+                                ...result.BC_VALUES,
+                                napValues: result.NAP_VALUES,
                                 nearestDate: result.HIS_NEAREST_DATE || ''
                             };
                             itemRecord.remark = itemRecord.napRemarks;
-                            // labData เรียงผลที่ใกล้วันส่งตรวจที่สุดมาก่อน: แต่ละรายการใช้ผลแรกที่มีค่า
-                            labData.forEach(labResult => {
-                                const key = codeToKey[String(labResult.lab_items_code).trim()];
-                                const value = String(labResult.lab_order_result ?? '').trim();
-                                if (key && value !== '' && itemRecord[key] === 'N/A') itemRecord[key] = value;
-                            });
-                            if (ITEM_KEYS.some(k => /[0-9]/.test(itemRecord[k]) && !isNumber(itemRecord[k]))) {
-                                itemRecord.matchError = 'รูปแบบตัวเลขไม่ถูกต้อง กรุณาตรวจผลใน HOSxP';
-                            }
                             return itemRecord;
                         });
 

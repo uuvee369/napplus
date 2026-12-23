@@ -2,44 +2,25 @@
 document.addEventListener('DOMContentLoaded', function () {
     initDateRange('thisMonth');
 
+    const ITEM_KEYS = Object.keys(window.PAGE.bcItems);
     let currentBcResultData = [];
     let activeBcFilter = { type: 'all', lab: null, status: null };
 
     function updateBcKpiSummary(data) {
         let total = Array.isArray(data) ? data.length : 0;
         let sent = 0, pending = 0;
-        let stats = {
-            wbc:  { normal: 0, abnormal: 0, none: 0 },
-            hb:   { normal: 0, abnormal: 0, none: 0 },
-            cr:   { normal: 0, abnormal: 0, none: 0 },
-            chol: { normal: 0, abnormal: 0, none: 0 },
-            fbs:  { normal: 0, abnormal: 0, none: 0 },
-            tg:   { normal: 0, abnormal: 0, none: 0 },
-            sgtp: { normal: 0, abnormal: 0, none: 0 }
-        };
+        const stats = Object.fromEntries(ITEM_KEYS.map(key => [key, { normal: 0, abnormal: 0, none: 0 }]));
 
         if (Array.isArray(data)) {
             data.forEach(item => {
-                let hasAnyResult = (item.WBC && item.WBC !== '-' && item.WBC !== 'null') ||
-                                   (item.Hb && item.Hb !== '-' && item.Hb !== 'null') ||
-                                   (item.Cr && item.Cr !== '-' && item.Cr !== 'null') ||
-                                   (item.Chol && item.Chol !== '-' && item.Chol !== 'null') ||
-                                   (item.FBS && item.FBS !== '-' && item.FBS !== 'null') ||
-                                   (item.TG && item.TG !== '-' && item.TG !== 'null') ||
-                                   (item.SGTP_ALT && item.SGTP_ALT !== '-' && item.SGTP_ALT !== 'null');
+                const hasAnyResult = ITEM_KEYS.some(k => item[k] && !['-', 'null'].includes(item[k]));
                 if (hasAnyResult || (item.RESULT_DATE && item.RESULT_DATE !== '-')) {
                     sent++;
                 } else {
                     pending++;
                 }
 
-                stats.wbc[getBcResultCategory('wbc', item.WBC)]++;
-                stats.hb[getBcResultCategory('hb', item.Hb)]++;
-                stats.cr[getBcResultCategory('cr', item.Cr)]++;
-                stats.chol[getBcResultCategory('chol', item.Chol)]++;
-                stats.fbs[getBcResultCategory('fbs', item.FBS)]++;
-                stats.tg[getBcResultCategory('tg', item.TG)]++;
-                stats.sgtp[getBcResultCategory('sgtp', item.SGTP_ALT)]++;
+                for (const key of ITEM_KEYS) stats[key][getBcResultCategory(key, item[key])]++;
             });
         }
 
@@ -61,28 +42,14 @@ document.addEventListener('DOMContentLoaded', function () {
         let filtered = data.filter(item => {
             if (activeBcFilter.type === 'all') return true;
             if (activeBcFilter.type === 'date') return item.DATE_FLAG !== '';
-            let hasAnyResult = (item.WBC && item.WBC !== '-' && item.WBC !== 'null') ||
-                               (item.Hb && item.Hb !== '-' && item.Hb !== 'null') ||
-                               (item.Cr && item.Cr !== '-' && item.Cr !== 'null') ||
-                               (item.Chol && item.Chol !== '-' && item.Chol !== 'null') ||
-                               (item.FBS && item.FBS !== '-' && item.FBS !== 'null') ||
-                               (item.TG && item.TG !== '-' && item.TG !== 'null') ||
-                               (item.SGTP_ALT && item.SGTP_ALT !== '-' && item.SGTP_ALT !== 'null');
+            const hasAnyResult = ITEM_KEYS.some(k => item[k] && !['-', 'null'].includes(item[k]));
             let isSent = hasAnyResult || (item.RESULT_DATE && item.RESULT_DATE !== '-');
 
             if (activeBcFilter.type === 'sent') return isSent;
             if (activeBcFilter.type === 'pending') return !isSent;
 
             if (activeBcFilter.type === 'lab') {
-                let labVal = '-';
-                if (activeBcFilter.lab === 'wbc') labVal = item.WBC;
-                else if (activeBcFilter.lab === 'hb') labVal = item.Hb;
-                else if (activeBcFilter.lab === 'cr') labVal = item.Cr;
-                else if (activeBcFilter.lab === 'chol') labVal = item.Chol;
-                else if (activeBcFilter.lab === 'fbs') labVal = item.FBS;
-                else if (activeBcFilter.lab === 'tg') labVal = item.TG;
-                else if (activeBcFilter.lab === 'sgtp') labVal = item.SGTP_ALT;
-
+                const labVal = item[activeBcFilter.lab];
                 let cat = getBcResultCategory(activeBcFilter.lab, labVal);
                 return cat === activeBcFilter.status;
             }
@@ -92,13 +59,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let rows = filtered.map(item => `<tr>
             <td>${hnHtml(item.HN === '-' ? '' : item.HN)}</td>
             <td>${escapeHtml(item.LAB_REQUEST_ID)}${approvalBadge(item)}</td>
-            <td>${renderBcResultBadge('wbc', item.WBC)}</td>
-            <td>${renderBcResultBadge('hb', item.Hb)}</td>
-            <td>${renderBcResultBadge('cr', item.Cr)}</td>
-            <td>${renderBcResultBadge('chol', item.Chol)}</td>
-            <td>${renderBcResultBadge('fbs', item.FBS)}</td>
-            <td>${renderBcResultBadge('tg', item.TG)}</td>
-            <td>${renderBcResultBadge('sgtp', item.SGTP_ALT)}</td>
+            ${ITEM_KEYS.map(key => `<td>${renderBcResultBadge(key, item[key])}</td>`).join('')}
             <td>${escapeHtml(item.REQUEST_DATE)}</td>
             <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG, item.REQUEST_DATE, item.RESULT_DATE)}</td>
             <td>${bcDetectedBadge(item.notDetected)}</td>
@@ -143,7 +104,7 @@ document.addEventListener('DOMContentLoaded', function () {
         postJson('api/results.php', { start_date: startDate, end_date: endDate, lab_type: '204' }).then(function (data) {
             if (!isCurrent()) return;
                 if (data.RESULT === "1" && Array.isArray(data.LAB_RESULT) && data.LAB_RESULT.length > 0) {
-                    let groupedData = {};
+                    const groupedData = Object.create(null);
 
                     data.LAB_RESULT.forEach(function(labItem) {
                         let id = labItem.LAB_REQUEST_ID || 'unknown';
@@ -157,7 +118,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 PATIENT_RIGHT: labItem.PATIENT_RIGHT ?? '',
                                 REQUEST_APPROVED_STATUS: labItem.REQUEST_APPROVED_STATUS ?? '',
                                 REQUEST_APPROVED_REMARK: labItem.REQUEST_APPROVED_REMARK ?? '',
-                                WBC: '-', Hb: '-', Cr: '-', Chol: '-', FBS: '-', TG: '-', SGTP_ALT: '-',
+                                ...Object.fromEntries(ITEM_KEYS.map(k => [k, '-'])),
                                 notDetected: 0, remarks: new Set()
                             };
                         }
@@ -171,23 +132,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             val = labItem.TEST_RESULT.result2 || labItem.TEST_RESULT.result1 || '-';
                         }
 
-                        // NAP ส่งชื่อรายการแบบมีจุดท้าย เช่น 'Cr.', 'Chol.' จึงตัดจุดออกก่อนเทียบ
-                        let itemName = (labItem.LAB_ITEM || '').trim().toUpperCase().replace(/\.$/, '');
-                        if (itemName.includes('WBC') || itemName.includes('WHITE BLOOD')) {
-                            groupedData[id].WBC = val;
-                        } else if (itemName.includes('HB') || itemName.includes('HEMOGLOBIN') || itemName.includes('HGB')) {
-                            groupedData[id].Hb = val;
-                        } else if (itemName.includes('CREATININE') || itemName === 'CR' || itemName.startsWith('CR ') || itemName.endsWith(' CR')) {
-                            groupedData[id].Cr = val;
-                        } else if (itemName.includes('CHOLESTEROL') || itemName.includes('CHOL')) {
-                            groupedData[id].Chol = val;
-                        } else if (itemName.includes('FBS') || itemName.includes('FASTING BLOOD SUGAR') || itemName.includes('GLUCOSE')) {
-                            groupedData[id].FBS = val;
-                        } else if (itemName.includes('TRIGLYCERIDE') || itemName === 'TG' || itemName.startsWith('TG ') || itemName.endsWith(' TG')) {
-                            groupedData[id].TG = val;
-                        } else if (itemName.includes('ALT') || itemName.includes('SGPT') || itemName.includes('ALANINE')) {
-                            groupedData[id].SGTP_ALT = val;
-                        }
+                        if (ITEM_KEYS.includes(labItem.BC_KEY)) g[labItem.BC_KEY] = val;
                     });
 
                     currentBcResultData = Object.values(groupedData);

@@ -731,7 +731,7 @@ function getBcResultCategory(type, val) {
         case 'triglycerides':
         case 'item_103':
             return (num < 150) ? 'normal' : 'abnormal';
-        case 'sgtp':
+        case 'sgpt_alt':
         case 'alt':
         case 'item_100':
             return (num >= 0 && num <= 40) ? 'normal' : 'abnormal';

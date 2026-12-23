@@ -39,16 +39,16 @@ assert.equal(first(), false);
 assert.equal(latest(), true);
 
 // ใช้ฟังก์ชันของหน้าจริงก่อนส่วนผูกตาราง โดยไม่เรียกเครือข่าย
-context.window.PAGE = { notReported: 'รอผล' };
+context.window.PAGE = { notReported: 'รอผล', bcItems: { wbc: 'WBC' } };
 context.document.addEventListener = (name, fn) => { if (name === 'DOMContentLoaded') fn(); };
 context.initDateRange = () => {};
 const bc = fs.readFileSync(__dirname + '/../public/assets/js/bc_send.js', 'utf8');
 run(bc.slice(0, bc.indexOf('    function updateBcKpiSummary')) + 'globalThis.batch = canSendAll; globalThis.bcActions = actionsHtml; globalThis.bcDate = dateHtml; });');
 const pending = { SEND_VERSION: 'demo', raw_status: 'รอตรวจ', remark: '' };
 assert.equal(context.batch(pending), false);
-assert.equal(context.batch({ ...pending, item_5: 'รอผล' }), false);
-assert.equal(context.batch({ ...pending, item_5: '2' }), true);
-assert.equal(context.batch({ ...pending, item_5: '2', matchError: 'หยุด' }), false);
+assert.equal(context.batch({ ...pending, wbc: 'รอผล' }), false);
+assert.equal(context.batch({ ...pending, wbc: '2' }), true);
+assert.equal(context.batch({ ...pending, wbc: '2', matchError: 'หยุด' }), false);
 
 assert.equal(context.isoToNap('2099-02-30'), '');
 assert.equal(context.napToIso('26420230'), null);
@@ -67,7 +67,7 @@ assert.equal((context.testDateHtml('demo', { 25690705: 'ส่งตรวจ', 
 assert.match(context.testDateHtml('demo', { 25690705: 'ส่งตรวจ' }, '27840705'), /value="27840705" selected/);
 assert.doesNotMatch(context.testDateHtml('"><b>', { 25690705: '<b>', 25690707: 'x' }, '25690705'), /<b>/);
 context.window.PAGE.canEdit = true;
-const sentBc = { SEND_VERSION: 'demo', raw_status: 'ตรวจ', remark: '', napRemarks: '', napDate: '25690707', napValues: { WBC: '1' }, item_5: '2', REQUEST_DATE: '25690705', DATES: { 25690705: 'ส่งตรวจ', 25690707: 'สั่งแล็บ' } };
+const sentBc = { SEND_VERSION: 'demo', raw_status: 'ตรวจ', remark: '', napRemarks: '', napDate: '25690707', napValues: { WBC: '1' }, wbc: '2', REQUEST_DATE: '25690705', DATES: { 25690705: 'ส่งตรวจ', 25690707: 'สั่งแล็บ' } };
 assert.match(context.bcActions(sentBc), /data-edit/);
 const moved = context.bcActions({ ...sentBc, testDate: '25690705' });
 assert.match(moved, /บันทึก/);

@@ -133,3 +133,11 @@ checkError('BC ส่งเพิ่มต้องใช้วันเดิ�
 $bcMixed = $bcOld;
 $bcMixed['NAP_RESULTS'][] = ['LAB_ITEM' => 'Cr.', 'RESULT_DATE' => $nap(15), 'TEST_RESULT' => ['result1' => '1']];
 check('BC แต่ละรายการคนละวัน เลือกไม่ได้', SendCheck::dates($bcKind, $bcMixed), []);
+
+$view = SendCheck::bcView(['HIS_LAB_ORDERS' => [
+    ['lab_items_code' => 'DEMO', 'lab_order_result' => '2'],
+    ['lab_items_code' => 'DEMO', 'lab_order_result' => '3'],
+], 'NAP_RESULTS' => [['LAB_ITEM' => 'Glucose', 'TEST_RESULT' => ['result1'=>'4']]]], ['DEMO'=>'Hb']);
+check('แสดงค่าที่เลือกตามลำดับเดียวกับตอนส่ง', $view['BC_VALUES']['hb'], '2');
+check('ไม่ผูก Glucose กับ FBS เอง', $view['NAP_VALUES'], []);
+check('ไม่คืนแถว HIS ดิบ', isset($view['HIS_LAB_ORDERS']), false);

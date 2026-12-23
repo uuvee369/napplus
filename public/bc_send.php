@@ -1,10 +1,5 @@
 <?php
 require_once dirname(__DIR__) . '/includes/auth_guard.php';
-// รหัสรายการ BC ใน HIS จากหน้าตั้งค่าเท่านั้น (JS ใช้จับคู่ผล) ยังไม่ได้ตั้ง = ว่าง ช่องนั้นแสดง N/A และไม่ถูกส่ง
-$bcCodes = [];
-foreach (['wbc', 'hb', 'cr', 'chol', 'fbs', 'tg', 'sgpt_alt'] as $item) {
-    $bcCodes[$item] = (string) config_get("bc.code_$item", '');
-}
 $pageTitle = 'ส่งผล Blood Chemistry เข้า NAPPLUS';
 $pageScripts = ['assets/js/bc_send.js'];
 require dirname(__DIR__) . '/app/views/layout_top.php';
@@ -33,7 +28,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         <tr>
           <th scope="col" rowspan="2">HN <span class="form-help ms-1" tabindex="0" role="button" aria-label="HNคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="HN ไม่ขึ้น? ไปที่ ตั้งค่าระบบ &gt; จับคู่ NAP ↔ HN">?</span></th>
           <th scope="col" rowspan="2">เลขที่ใบส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="เลขที่ใบส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขที่ใบส่งตรวจทางห้องปฏิบัติการใน NAPPLUS">?</span></th>
-          <th scope="colgroup" colspan="7" class="text-center">ผลตรวจ</th>
+          <th scope="colgroup" colspan="<?= count(\NapLab\LabValue::BC_ITEMS) ?>" class="text-center">ผลตรวจ</th>
           <th scope="col" rowspan="2">สถานะ <span class="form-help ms-1" tabindex="0" role="button" aria-label="สถานะคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="สถานะใบส่งตรวจใน NAPPLUS: ส่งแล้ว = ตรวจ, ยังไม่ส่ง = รอตรวจ, ยกเลิก = ไม่ตรวจ">?</span></th>
           <th scope="col" rowspan="2">สาเหตุที่ตรวจไม่ได้ <span class="form-help ms-1" tabindex="0" role="button" aria-label="สาเหตุที่ตรวจไม่ได้คืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="พิมพ์แก้ได้ทุกใบ ใบที่ส่งแล้วให้กดบันทึก">?</span></th>
           <th scope="col" rowspan="2">สถานะการอนุมัติ</th>
@@ -47,13 +42,9 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col" rowspan="2">ลำดับที่</th>
         </tr>
         <tr>
-          <th scope="col">WBC</th>
-          <th scope="col">Hb</th>
-          <th scope="col">Cr.</th>
-          <th scope="col">Chol</th>
-          <th scope="col">FBS</th>
-          <th scope="col">TG</th>
-          <th scope="col">SGPT (ALT)</th>
+          <?php foreach (\NapLab\LabValue::BC_ITEMS as $name): ?>
+          <th scope="col"><?= htmlspecialchars($name) ?></th>
+          <?php endforeach; ?>
         </tr>
       </thead>
       <tbody>
@@ -62,5 +53,5 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     </table>
   </div>
 </div>
-<script>window.PAGE = <?= json_encode(['canEdit' => $canEdit, 'bcCodes' => $bcCodes, 'notReported' => \NapLab\LabValue::NOT_REPORTED], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
+<script>window.PAGE = <?= json_encode(['canEdit' => $canEdit, 'bcItems' => \NapLab\LabValue::BC_ITEMS, 'notReported' => \NapLab\LabValue::NOT_REPORTED], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
 <?php require dirname(__DIR__) . '/app/views/layout_bottom.php'; ?>

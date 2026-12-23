@@ -9,7 +9,7 @@
     <table aria-label="สรุปผลเคมีเลือด" class="table card-table table-vcenter">
       <thead><tr><th scope="col">รายการตรวจ</th><th scope="col">ปกติ</th><th scope="col">ผิดปกติ</th><th scope="col">ไม่มีค่า</th></tr></thead>
       <tbody>
-        <?php foreach (['wbc' => 'WBC', 'hb' => 'Hb', 'cr' => 'Cr', 'chol' => 'Cholesterol', 'fbs' => 'FBS', 'tg' => 'TG', 'sgtp' => 'SGPT (ALT)'] as $lab => $label): ?>
+        <?php foreach (\NapLab\LabValue::BC_ITEMS as $lab => $label): ?>
           <tr>
             <th scope="row"><?= $label ?></th>
             <?php foreach (['normal' => 'ปกติ', 'abnormal' => 'ผิดปกติ', 'none' => 'ไม่มีค่า'] as $status => $statusLabel): ?>

@@ -129,6 +129,11 @@ $fields = array_flip([
 if (!$isBc) $fields['PATIENT_ID'] = true;
 foreach ($results as &$row) {
     $row = array_intersect_key($row, $fields);
+    if ($isBc) {
+        $name = \NapLab\LabValue::bcItemFromNap((string)($row['LAB_ITEM'] ?? ''));
+        $row['BC_KEY'] = array_search($name, \NapLab\LabValue::BC_ITEMS, true) ?: null;
+    }
+    unset($row['LAB_ITEM']);
     $row['TEST_RESULT'] = array_intersect_key((array)($row['TEST_RESULT'] ?? []), ['result1' => true, 'result2' => true]);
 }
 unset($row);

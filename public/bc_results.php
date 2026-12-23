@@ -28,7 +28,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
         <tr>
           <th scope="col" rowspan="2">HN <span class="form-help ms-1" tabindex="0" role="button" aria-label="HNคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="HN ไม่ขึ้น? ไปที่ ตั้งค่าระบบ &gt; จับคู่ NAP ↔ HN">?</span></th>
           <th scope="col" rowspan="2">เลขที่ใบส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="เลขที่ใบส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="เลขที่ใบส่งตรวจทางห้องปฏิบัติการใน NAPPLUS">?</span></th>
-          <th scope="colgroup" colspan="7" class="text-center">ผลตรวจ</th>
+          <th scope="colgroup" colspan="<?= count(\NapLab\LabValue::BC_ITEMS) ?>" class="text-center">ผลตรวจ</th>
           <th scope="col" rowspan="2">วันที่ส่งตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ส่งตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ในใบส่งตรวจของ NAPPLUS">?</span></th>
           <th scope="col" rowspan="2">วันที่ตรวจ <span class="form-help ms-1" tabindex="0" role="button" aria-label="วันที่ตรวจคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="วันที่ตรวจที่บันทึกใน NAPPLUS มีเครื่องหมายเตือนเมื่อห่างจากวันที่ส่งตรวจเกิน <?= NapLab\NapSent::DAYS ?> วัน">?</span></th>
           <th scope="col" rowspan="2">ผลการพิจารณา <span class="form-help ms-1" tabindex="0" role="button" aria-label="ผลการพิจารณาคืออะไร" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-placement="top" data-bs-content="ผลการพิจารณาของแล็บ มี 2 แบบ: ตรวจได้ หรือ ตรวจไม่ได้ ถ้าตรวจไม่ได้บางรายการ จะบอกจำนวนรายการที่ตรวจไม่ได้">?</span></th>
@@ -36,13 +36,9 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col" rowspan="2">สิทธิการรักษาพยาบาล</th>
         </tr>
         <tr>
-          <th scope="col">WBC</th>
-          <th scope="col">Hb</th>
-          <th scope="col">Cr.</th>
-          <th scope="col">Chol</th>
-          <th scope="col">FBS</th>
-          <th scope="col">TG</th>
-          <th scope="col">SGPT (ALT)</th>
+          <?php foreach (\NapLab\LabValue::BC_ITEMS as $name): ?>
+          <th scope="col"><?= htmlspecialchars($name) ?></th>
+          <?php endforeach; ?>
         </tr>
       </thead>
       <tbody>
@@ -51,4 +47,5 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     </table>
   </div>
 </div>
+<script>window.PAGE = <?= json_encode(['bcItems' => \NapLab\LabValue::BC_ITEMS], JSON_HEX_TAG) ?>;</script>
 <?php require dirname(__DIR__) . '/app/views/layout_bottom.php'; ?>

@@ -173,12 +173,7 @@ final class SendCheck
         $orders = $request['HIS_LAB_ORDERS'] ?? [];
         $dates  = [(string)($request['REQUEST_DATE'] ?? '')];
         if (!empty($orders[0]['order_date'])) $dates[] = NapDate::toNap((string)$orders[0]['order_date']);
-        $values = [];
-        foreach ($orders as $order) {
-            $name  = $names[trim((string)$order['lab_items_code'])] ?? null;
-            $value = trim((string)($order['lab_order_result'] ?? ''));
-            if ($name !== null && $value !== '' && $value !== 'N/A') $values[$name] ??= [$value];
-        }
+        $values = self::bcHisValues($orders, $names);
         // ตัวเลขกำกวมหรือมีหน่วยต้องตรวจต้นทาง แม้ผู้ใช้จะกรอกสาเหตุ
         foreach ($values as [$value]) {
             if (preg_match('/[0-9]/', $value) && LabValue::number($value) === null) return null;
@@ -190,6 +185,45 @@ final class SendCheck
             if ($name !== null && $value !== '') $values[$name][] = $value;
         }
         return ['dates' => array_values(array_unique(array_filter($dates))), 'values' => $values];
+    }
+
+    // รายการเรียงตามวันใกล้สุด เลือกค่าแรกที่มีข้อมูลเพียงครั้งเดียวต่อรายการ
+    private static function bcHisValues(array $orders, array $names): array
+    {
+        $values = [];
+        foreach ($orders as $order) {
+            $name = $names[trim((string)$order['lab_items_code'])] ?? null;
+            $value = trim((string)($order['lab_order_result'] ?? ''));
+            if ($name !== null && $value !== '' && $value !== 'N/A') $values[$name] ??= [$value];
+        }
+        return $values;
+    }
+
+    public static function bcView(array $row, array $names): array
+    {
+        $orders = $row['HIS_LAB_ORDERS'] ?? [];
+        $his = self::bcHisValues($orders, $names);
+        $view = array_intersect_key($row, array_flip([
+            'SEND_VERSION', 'DATES', 'PATIENT_ID', 'LAB_REQUEST_ID', 'REQUEST_DATE', 'LAB_STATUS',
+            'MATCH_ERROR', 'PATIENT_RIGHT', 'REQUEST_APPROVED_STATUS', 'REQUEST_APPROVED_REMARK',
+            'HCODE_REQUEST', 'HCODE_LAB', 'HN', 'HIS_NEAREST_DATE',
+        ]));
+        $view['ORDER_DATE'] = $orders[0]['order_date'] ?? '';
+        foreach (LabValue::BC_ITEMS as $key => $name) {
+            $view['BC_VALUES'][$key] = $his[$name][0] ?? 'N/A';
+        }
+        if (!isset($view['MATCH_ERROR']) && ($row['LAB_STATUS'] ?? '') !== 'ไม่ตรวจ' && self::bc($row, $names) === null) {
+            $view['MATCH_ERROR'] = 'รูปแบบตัวเลขไม่ถูกต้อง กรุณาตรวจผลใน HOSxP';
+            unset($view['SEND_VERSION']);
+        }
+        $view['NAP_VALUES'] = empty($row['NAP_RESULTS']) ? null : [];
+        foreach ($row['NAP_RESULTS'] ?? [] as $result) {
+            $view['NAP_RESULTS'][] = array_intersect_key($result, array_flip(['RESULT_DATE', 'IS_DETECTED', 'REMARK_NODETECTED']));
+            $name = LabValue::bcItemFromNap((string)($result['LAB_ITEM'] ?? ''));
+            $value = trim((string)($result['TEST_RESULT']['result1'] ?? ''));
+            if ($name && $value !== '') $view['NAP_VALUES'][$name] = $value;
+        }
+        return $view;
     }
 
     /** @param array $results [ชื่อรายการ => ค่า] ที่หน้าเว็บส่งมา ว่าง = ตรวจไม่ได้ */
