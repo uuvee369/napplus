@@ -1,0 +1,31 @@
+name: Offline checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.6'
+          extensions: pdo_sqlite, pdo_mysql, pdo_pgsql, mbstring, gd, fileinfo, curl, dom
+          coverage: none
+      - name: Check tracked files and additions
+        env:
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: php tools/check_repo.php
+      - name: Check syntax
+        run: |
+          git ls-files -z '*.php' | xargs -0 -n1 php -l
+          git ls-files -z 'public/assets/js/*.js' 'tests/*.js' | xargs -0 -n1 node --check
+      - name: Test with synthetic data
+        run: |
+          php -d disable_functions=curl_exec,fsockopen,stream_socket_client tests/run.php
+          node tests/ui.js
+          php tools/check_runtime.php --offline

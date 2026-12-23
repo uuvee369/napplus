@@ -53,7 +53,8 @@ NapLab อ่าน HOSxP อย่างเดียว ไม่เขีย�
 - PHP 8.6 (ต้องเปิด `pdo_mysql`, `pdo_pgsql`, `curl`, `fileinfo`, `mbstring`, `openssl` ใน php.ini), MySQL (ฐานของ NapLab), PostgreSQL (HOSxP แบบอ่านอย่างเดียว), UI ใช้ Tabler Core 1.7.5 กับไลบรารีที่ Tabler ใช้ (vanilla-calendar-pro สำหรับ Datepicker, Tom Select สำหรับช่องเลือก, ApexCharts สำหรับกราฟ) จากไฟล์ในโปรเจกต์ JavaScript ของหน้าเขียนด้วยคำสั่งของเบราว์เซอร์ (fetch, querySelector) ไม่ใช้ jQuery ไม่มี Composer หรือ npm
 - เว็บเปิดเฉพาะโฟลเดอร์ `public/` ตั้ง Apache หรือ nginx ให้ชี้มาที่ `public/` (ตัวอย่างใน [docs/configuration.md](docs/configuration.md)) โค้ดใน `includes/`, `app/` และ `.env` จึงเปิดผ่านเว็บไม่ได้
 - ตอน dev วาง `.env` ไว้ที่รากโปรเจกต์ได้ (อยู่นอก `public/` และ git ไม่เก็บ)
-- เทสต์: `php tests/run.php` (ต้องผ่านทั้งหมดก่อน commit)
+- ก่อน commit รัน `php tests/run.php`, `node tests/ui.js` และ `php tools/check_runtime.php --offline` ให้ครบ หลังเลือกไฟล์เข้า staging ให้ตรวจ diff และรัน `php tools/check_repo.php` เพื่อตรวจชื่อไฟล์ต้องห้ามและข้อความเสี่ยงที่เพิ่มเข้ามา
+- GitHub Actions ใน `.github/workflows/checks.yml` ตรวจซ้ำเมื่อ push หรือเปิด pull request งานนี้ไม่มีขั้นตอนเผยแพร่ระบบ
 - ตรวจการแสดงผล 10 หน้าด้วย SQLite จำลอง `php tools/check_runtime.php --offline` ส่วนการตรวจฐานบนเครื่องติดตั้งใช้ `--preflight`
 - กติกาการเขียนโค้ด โครงสร้างไฟล์ และข้อห้ามด้านความปลอดภัย: [AGENTS.md](AGENTS.md)
 
