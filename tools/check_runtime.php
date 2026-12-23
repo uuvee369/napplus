@@ -24,34 +24,11 @@ $pages = ['index.php', 'settings.php', 'profile.php', 'hiv_send.php',
 if (($argv[1] ?? '') === '--probe') {
     $file = $argv[2] ?? '';
     if (!in_array($file, $pages, true)) exit(2);
-    putenv('NAPLAB_ENV_FILE=' . $app . '/.env.example');
-    require_once $app . '/app/bootstrap.php';
-    require_once $app . '/includes/session_policy.php';
-    // แทนการเชื่อมต่อเฉพาะในโปรเซสทดสอบ ไม่เขียนบัญชีหรือประวัติลงฐานใช้งาน
-    $mock = new Pdo\Sqlite('sqlite::memory:');
-    $mock->exec("CREATE TABLE naplab_admins(username, password_hash);
-        CREATE TABLE settings_access(user_id, display_name, position_name, role);
-        INSERT INTO settings_access VALUES ('demo','Demo','','admin_full');
-        CREATE TABLE app_settings(setting_key, setting_value);
-        INSERT INTO app_settings VALUES ('app.avatar_salt', 'test-only');
-        CREATE TABLE opdconfig(hospitalname, hospitalcode);
-        CREATE TABLE officer(officer_login_name, officer_active, officer_name, officer_doctor_code);
-        INSERT INTO officer VALUES ('demo','Y','Demo',NULL);
-        CREATE TABLE doctor(code, position_id, provider_id_position);
-        CREATE TABLE doctor_position(id, name);
-        CREATE TABLE lab_items(lab_items_code, lab_items_name, active_status)");
-    foreach (['his', 'local'] as $key) {
-        (new ReflectionProperty(\NapLab\Database::class, $key))->setValue(null, $mock);
-    }
+    require $app . '/tests/fixture.php';
     chdir($web);
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $_SERVER['SCRIPT_FILENAME'] = $web . '/' . $file;
     $_SERVER['PHP_SELF'] = $_SERVER['SCRIPT_NAME'] = $_SERVER['REQUEST_URI'] = '/' . $file;
-    app_session_start();
-    $_SESSION = ['user_id'=>'demo', 'local_login'=>false, 'login_time'=>time(), 'last_activity'=>time(), 'providername'=>'Demo'];
-    register_shutdown_function(static function (): void {
-        if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
-    });
     require $web . '/' . $file;
     exit;
 }
