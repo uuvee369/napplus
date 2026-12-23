@@ -590,12 +590,14 @@ function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-/** ป้ายวันที่ตรวจผิดปกติในหน้าดูผล (DATE_FLAG จาก api/results.php) */
-function dateFlagBadge(flag) {
-    if (flag === 'year') return ' <span class="badge bg-danger-lt"><i class="ti ti-alert-triangle fs-5" aria-hidden="true"></i>ปีที่ตรวจผิด</span>';
-    if (flag === 'date') return ' <span class="badge bg-warning-lt"><i class="ti ti-alert-triangle fs-5" aria-hidden="true"></i>วันที่ไม่ตรงกัน</span>';
-    return '';
+/** เครื่องหมายเตือนวันที่ตรวจในหน้าดูผล (DATE_FLAG จาก api/results.php) คำอธิบายขึ้นเมื่อชี้ dateText = คำอธิบายของ flag 'date' */
+function dateFlagBadge(flag, dateText = 'วันที่ส่งตรวจไม่ตรงกับวันที่ตรวจ') {
+    if (!flag) return '';
+    const text = flag === 'year' ? 'ปีที่ตรวจผิด' : dateText;
+    return ` <span class="badge bg-${flag === 'year' ? 'danger' : 'warning'}-lt" role="img" aria-label="${text}" tabindex="0" data-bs-toggle="tooltip" data-bs-title="${text}"><i class="ti ti-alert-triangle fs-5" aria-hidden="true"></i></span>`;
 }
+// Tabler เปิด tooltip ให้เฉพาะที่มีตอนโหลดหน้า แถวตารางวาดทีหลังจึงผูกที่ body
+document.addEventListener('DOMContentLoaded', () => new tabler.Tooltip(document.body, { selector: '[data-bs-toggle="tooltip"]' }));
 
 // ผลการพิจารณาของใบ BC: notDetected = จำนวนรายการที่ตรวจไม่ได้
 function bcDetectedBadge(notDetected) {
