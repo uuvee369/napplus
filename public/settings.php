@@ -101,7 +101,7 @@ $_labItems = [];
 $_labItemsError = $his ? '' : 'เชื่อมต่อฐานข้อมูล HIS ไม่ได้ จึงยังเลือกรหัสแล็บไม่ได้ ค่าที่บันทึกไว้ยังใช้งานตามเดิม';
 if ($his) {
     try {
-        $_labItems = $his->query("SELECT lab_items_code AS code, lab_items_name AS name, (active_status = 'Y')::int AS active FROM lab_items ORDER BY lab_items_name")
+        $_labItems = $his->query("SELECT lab_items_code AS code, lab_items_name AS name, CASE WHEN active_status = 'Y' THEN 1 ELSE 0 END AS active FROM lab_items ORDER BY lab_items_name")
             ->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $_lab_ex) {
         $_labItemsError = app_error_message('อ่านรายการแล็บจาก HIS ไม่สำเร็จ ค่าที่บันทึกไว้ยังใช้งานตามเดิม', $_lab_ex);

@@ -54,7 +54,7 @@ NapLab อ่าน HOSxP อย่างเดียว ไม่เขีย�
 - เว็บเปิดเฉพาะโฟลเดอร์ `public/` ตั้ง Apache หรือ nginx ให้ชี้มาที่ `public/` (ตัวอย่างใน [docs/configuration.md](docs/configuration.md)) โค้ดใน `includes/`, `app/` และ `.env` จึงเปิดผ่านเว็บไม่ได้
 - ตอน dev วาง `.env` ไว้ที่รากโปรเจกต์ได้ (อยู่นอก `public/` และ git ไม่เก็บ)
 - เทสต์: `php tests/run.php` (ต้องผ่านทั้งหมดก่อน commit)
-- ตรวจทุกหน้าแบบอ่านอย่างเดียว: `php tools/check_runtime.php`
+- ตรวจการแสดงผล 10 หน้าด้วย SQLite จำลอง `php tools/check_runtime.php --offline` ส่วนการตรวจฐานบนเครื่องติดตั้งใช้ `--preflight`
 - กติกาการเขียนโค้ด โครงสร้างไฟล์ และข้อห้ามด้านความปลอดภัย: [AGENTS.md](AGENTS.md)
 
 ## เครดิต
