@@ -8,6 +8,12 @@ declare(strict_types=1);
 
 use NapLab\LabValue;
 
+// ผลที่แล็บพิมพ์แล้วแต่ยังไม่รายงาน (Y ไม่ครบสองช่อง) ต้องส่งไม่ได้ ช่องว่างยังเป็นช่องว่าง
+$reported = fn($ok, $v) => LabValue::reportedOnly(['lab_order_result' => $v, 'reported' => $ok]);
+check('ผลที่รายงานแล้วใช้ค่าเดิม', $reported(true, 'Negative'), ['lab_order_result' => 'Negative']);
+check('ผลที่ยังไม่รายงาน', [$reported(false, 'Negative')['lab_order_result'], $reported(null, '95')['lab_order_result']], [LabValue::NOT_REPORTED, LabValue::NOT_REPORTED]);
+check('ยังไม่มีผล ไม่ใช่ยังไม่รายงาน', $reported(false, '')['lab_order_result'], '');
+
 // ── 2.3 Anti-HIV ──────────────────────────────────────────
 check('HIV Negative', LabValue::hiv('Negative'), ['result1' => 'Negative']);
 check('HIV positive ตัวเล็ก', LabValue::hiv(' positive '), ['result1' => 'Positive']);

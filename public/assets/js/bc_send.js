@@ -59,12 +59,16 @@ document.addEventListener('DOMContentLoaded', function () {
         return ` <span class="badge bg-yellow-lt" title="${escapeHtml(tip)}"><i class="ti ti-calendar-exclamation fs-5" aria-hidden="true"></i>วันที่ไม่ตรง</span>`;
     }
 
-    // ผลที่จะส่งของใบ ถ้ากรอกสาเหตุ ค่าที่ไม่ใช่ตัวเลข (เช่น "CBC Clot") แยกไว้ใน skip ไม่ส่ง ไม่กรอก = ส่งทุกค่าให้เซิร์ฟเวอร์ตรวจ
+    const notReported = window.PAGE.notReported;
+    function resultBadge(type, value) {
+        return value === notReported ? `<span class="badge bg-orange-lt" title="${escapeHtml(notReported)}"><i class="ti ti-clock" aria-hidden="true"></i>รอรายงาน</span>` : renderBcResultBadge(type, value);
+    }
+    // ผลที่จะส่งของใบ ผลที่แล็บยังไม่รายงานแยกไว้ใน skip เสมอ ถ้ากรอกสาเหตุ ค่าที่ไม่ใช่ตัวเลข (เช่น "CBC Clot") แยกไว้ใน skip ด้วย ไม่กรอก = ส่งทุกค่าให้เซิร์ฟเวอร์ตรวจ
     function splitResults(item, keys, remark) {
         const send = {}, skip = {};
         for (const k of keys) {
             const value = cleanLabValue(item[k]);
-            if (value) (remark && !isNumber(value) ? skip : send)[ITEM_NAMES[k]] = value;
+            if (value) (value === notReported || (remark && !isNumber(value)) ? skip : send)[ITEM_NAMES[k]] = value;
         }
         return { send, skip };
     }
@@ -199,13 +203,13 @@ document.addEventListener('DOMContentLoaded', function () {
             return `<tr>
                 <td>${hnHtml(item.HN)}</td>
                 <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
-                <td>${renderBcResultBadge('wbc', item.item_5)}</td>
-                <td>${renderBcResultBadge('hb', item.item_3)}</td>
-                <td>${renderBcResultBadge('cr', item.item_78)}</td>
-                <td>${renderBcResultBadge('chol', item.item_102)}</td>
-                <td>${renderBcResultBadge('fbs', item.item_600)}</td>
-                <td>${renderBcResultBadge('tg', item.item_103)}</td>
-                <td>${renderBcResultBadge('sgtp', item.item_100)}</td>
+                <td>${resultBadge('wbc', item.item_5)}</td>
+                <td>${resultBadge('hb', item.item_3)}</td>
+                <td>${resultBadge('cr', item.item_78)}</td>
+                <td>${resultBadge('chol', item.item_102)}</td>
+                <td>${resultBadge('fbs', item.item_600)}</td>
+                <td>${resultBadge('tg', item.item_103)}</td>
+                <td>${resultBadge('sgtp', item.item_100)}</td>
                 <td><span class="btn-list d-inline-flex flex-nowrap" data-actions>${actionsHtml(item)}</span>${dateMismatchBadge(item)}</td>
                 <td>${remarkCell(item)}</td>
                 <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
@@ -373,11 +377,11 @@ document.addEventListener('DOMContentLoaded', function () {
             setProgressBc(i, `กำลังส่ง HN: ${hn}`, `รายการที่ ${i+1} / ${total}`);
 
             const remark = rowData.remark.trim();
-            const { send } = splitResults(rowData, ITEM_KEYS, remark);
+            const { send, skip } = splitResults(rowData, ITEM_KEYS, remark);
             // "ตรวจไม่ได้" ต้องยืนยันทีละใบ จึงไม่ส่งจากปุ่มนี้
             if (Object.keys(send).length === 0) {
                 skipped++;
-                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ไม่มีผลที่ส่งได้ ถ้าตรวจไม่ได้ให้กรอกสาเหตุแล้วส่งทีละใบ`);
+                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ${Object.values(skip).includes(notReported) ? 'แล็บยังไม่รายงานผล' : 'ไม่มีผลที่ส่งได้ ถ้าตรวจไม่ได้ให้กรอกสาเหตุแล้วส่งทีละใบ'}`);
                 continue;
             }
 
@@ -453,6 +457,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const { send: fresh, skip } = splitResults(item, edited.length ? edited : sent ? more : ITEM_KEYS, remark);
         const send = changed ? { ...item.napValues, ...fresh } : fresh;
         const hasResult = Object.keys(send).length > 0;
+        // มีผลแล้วแต่รอแล็บรายงาน ห้ามส่งเป็นตรวจไม่ได้
+        if (!hasResult && ITEM_KEYS.some(k => item[k] === notReported)) {
+            uiAlert('ยังส่งไม่ได้', 'แล็บยังไม่รายงานผลใน HOSxP ให้แล็บรายงานผลแล้วค้นหาใหม่', 'warning');
+            return;
+        }
         if (!hasResult && !remark) {
             uiAlert('ยังส่งไม่ได้', 'ใบนี้ไม่มีผลตรวจ ถ้าตรวจไม่ได้ ให้กรอกช่อง <b>สาเหตุที่ตรวจไม่ได้</b> ก่อนส่ง', 'warning');
             return;
@@ -464,7 +473,7 @@ document.addEventListener('DOMContentLoaded', function () {
             edited.length ? `แก้ผลใน NAPPLUS ให้ตรงกับ HOSxP: <b>${escapeHtml(Object.entries(send).map(([name, value]) => `${name} ${item.napValues[name]} → ${value}`).join(', '))}</b>`
                 : !hasResult ? 'ส่งเป็น <b>ตรวจไม่ได้</b> ทั้งใบ ไม่มีผลตรวจ'
                 : sent && !more.length ? `ผลเดิมใน NAPPLUS (ไม่เปลี่ยน): ${list(send)}` : `ผลที่ส่ง${sent ? 'เพิ่ม' : ''}: <b>${list(fresh)}</b>`];
-        if (Object.keys(skip).length) lines.push(`ไม่ส่งเพราะไม่ใช่ตัวเลข: <b>${list(skip)}</b>`);
+        if (Object.keys(skip).length) lines.push(`ไม่ส่ง (ไม่ใช่ตัวเลขหรือยังไม่รายงาน): <b>${list(skip)}</b>`);
         if (changed) lines.push(`สาเหตุเดิม: ${escapeHtml(item.napRemarks || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
         else if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
         if (edited.length) lines.push('<small class="text-secondary">รายการอื่นไม่เปลี่ยน ไม่แน่ใจว่าค่าไหนถูก ให้ถามแล็บก่อน</small>');

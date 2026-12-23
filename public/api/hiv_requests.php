@@ -70,7 +70,8 @@ $end_date_greg   = date('Y-m-d', strtotime("$end_date +$days days"));
 $placeholders    = implode(',', array_fill(0, count($hivCodes), '?'));
 
 $sql = "
-    SELECT pt.cid, lh.hn, lh.order_date, lh.report_date, lo.lab_order_result, lo.lab_items_code
+    SELECT pt.cid, lh.hn, lh.order_date, lh.report_date, lo.lab_order_result, lo.lab_items_code,
+           (lh.confirm_report = 'Y' AND lo.confirm = 'Y') AS reported
     FROM lab_head lh
     INNER JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number
     INNER JOIN patient   pt ON pt.hn = lh.hn
@@ -82,7 +83,7 @@ $sql = "
 
 $stmt = $Hconn->prepare($sql);
 $stmt->execute([$start_date_greg, $end_date_greg, ...array_map(strval(...), $hivCodes)]);
-$hisRows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+$hisRows = array_map(\NapLab\LabValue::reportedOnly(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
 
 $rows = \NapLab\HivMatch::rows($hisRows, $data['LAB_REQUEST']);
 

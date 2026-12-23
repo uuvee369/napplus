@@ -70,7 +70,7 @@ final class SendCheck
             }
         }
         // HIV มีข้อความใดก็ห้ามส่งเป็นตรวจไม่ได้ (อาจเป็นผลที่พิมพ์ไม่ตรงคำ) ส่วน BC ข้อความอย่าง "CBC Clot" คือตรวจไม่ได้จริง
-        $hasResult = static fn($list, $name): bool => array_any($list, static fn($v) => $name === 'HIV' || LabValue::number((string)$v) !== null);
+        $hasResult = static fn($list, $name): bool => array_any($list, static fn($v) => $name === 'HIV' || $v === LabValue::NOT_REPORTED || LabValue::number((string)$v) !== null);
         if ($results === [] && array_any($allowed['values'], $hasResult)) {
             throw new LabValueError("ใบนี้มีผลใน HOSxP แล้ว ห้ามส่งเป็น \"ตรวจไม่ได้\" $again");
         }

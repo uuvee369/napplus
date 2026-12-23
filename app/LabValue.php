@@ -10,6 +10,17 @@ final class LabValue
 
     public const BC_ITEMS = ['WBC', 'Hb', 'Cr', 'Chol', 'FBS', 'TG', 'SGPT (ALT)'];
 
+    // ใช้แทนค่าผลที่แล็บพิมพ์แล้วแต่ยังไม่รายงาน เป็นข้อความจึงส่งไม่ได้ และห้ามส่งเป็นตรวจไม่ได้ (SendCheck)
+    public const NOT_REPORTED = 'แล็บยังไม่รายงานผล';
+
+    /** แถวผลจาก HOSxP: คอลัมน์ reported = lab_head.confirm_report และ lab_order.confirm เป็น Y ทั้งคู่ */
+    public static function reportedOnly(array $row): array
+    {
+        if (!$row['reported'] && trim((string)$row['lab_order_result']) !== '') $row['lab_order_result'] = self::NOT_REPORTED;
+        unset($row['reported']);
+        return $row;
+    }
+
     // ชื่อรายการ BC ที่ NAPPLUS ตอบกลับ (Chol., sGPT(ALT)) เป็นชื่อใน BC_ITEMS ต้องตรงกับ NAP_ITEM_KEYS ใน bc_send.js
     public static function bcItemFromNap(string $name): ?string
     {

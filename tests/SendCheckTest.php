@@ -45,6 +45,9 @@ checkError('SendCheck BC รายการที่ไม่มีผล', fn()
 $clot = SendCheck::bc(['REQUEST_DATE' => '25990107', 'HIS_LAB_ORDERS' => [['lab_items_code' => 12, 'lab_order_result' => 'CBC Clot', 'order_date' => '2056-01-08']]], ['12' => 'Hb']);
 check('SendCheck BC มีแต่ข้อความ ส่งตรวจไม่ได้', $ok($clot, '25990107', []), 'ผ่าน');
 
+$wait = SendCheck::bc(['REQUEST_DATE' => '25990107', 'HIS_LAB_ORDERS' => [['lab_items_code' => 12, 'lab_order_result' => LabValue::NOT_REPORTED, 'order_date' => '2056-01-08']]], ['12' => 'Hb']);
+checkError('SendCheck BC แล็บยังไม่รายงาน ส่งตรวจไม่ได้ไม่ได้', fn() => SendCheck::verify($wait, '25990107', []), 'มีผลใน HOSxP แล้ว');
+
 $_SESSION['send_check'] = [];
 SendCheck::remember(LabType::AntiHiv, ['A' => $hiv]);
 SendCheck::remember(LabType::AntiHiv, ['B' => $none]);

@@ -10,6 +10,7 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
 use NapLab\Database;
 use NapLab\LabType;
+use NapLab\LabValue;
 use NapLab\NapApi;
 use NapLab\NapApiError;
 use NapLab\NapDate;
@@ -49,7 +50,7 @@ if (($data['RESULT'] ?? '') !== '1' || !is_array($requests) || $requests === [])
 
 $itemByCode = []; // รหัสแล็บใน HOSxP => ชื่อรายการที่ส่ง (ลำดับเดียวกับ LabValue::BC_ITEMS)
 foreach (['code_wbc', 'code_hb', 'code_cr', 'code_chol', 'code_fbs', 'code_tg', 'code_sgpt_alt'] as $i => $key) {
-    foreach (config_get_list('bc.' . $key) as $code) $itemByCode[$code] = \NapLab\LabValue::BC_ITEMS[$i];
+    foreach (config_get_list('bc.' . $key) as $code) $itemByCode[$code] = LabValue::BC_ITEMS[$i];
 }
 $codes = array_map(strval(...), array_keys($itemByCode));
 
@@ -60,7 +61,8 @@ if ($codes !== []) {
     try {
         $stmt = Database::his()->prepare("
             SELECT lh.hn, lh.order_date, lh.report_date, lo.lab_order_number, lo.lab_items_code, lo.lab_items_name_ref,
-                   REPLACE(lo.lab_order_result, ',', '') AS lab_order_result
+                   REPLACE(lo.lab_order_result, ',', '') AS lab_order_result,
+                   (lh.confirm_report = 'Y' AND lo.confirm = 'Y') AS reported
               FROM lab_head lh
               INNER JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number
              WHERE lh.hn = ?
@@ -83,7 +85,7 @@ foreach ($requests as &$request) {
     $to     = date('Y-m-d', strtotime($anchor . ' +' . NapSent::DAYS . ' days'));
     try {
         $stmt->execute([$hn, $from, $to, $from, $to, ...$codes, $anchor]);
-        $request['HIS_LAB_ORDERS'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $request['HIS_LAB_ORDERS'] = array_map(LabValue::reportedOnly(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
     } catch (Throwable $e) {
         error_log('bc_requests: HIS lookup failed for ' . ($request['LAB_REQUEST_ID'] ?? '') . ': ' . $e->getMessage());
     }

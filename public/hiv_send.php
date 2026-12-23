@@ -19,7 +19,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
   <div class="alert-icon"><i class="ti ti-alert-triangle" aria-hidden="true"></i></div>
   <div>
     <h4 class="alert-heading">พบ <span id="fixAlertCount">0</span> ใบที่ผลใน HOSxP ส่งไม่ได้</h4>
-    <div class="alert-description">ส่งได้เฉพาะ <?= htmlspecialchars(implode(', ', \NapLab\LabValue::HIV_RESULTS)) ?> (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP แล้วค้นหาใหม่</div>
+    <div class="alert-description">ส่งได้เฉพาะ <?= htmlspecialchars(implode(', ', \NapLab\LabValue::HIV_RESULTS)) ?> (ตามคู่มือ สปสช.) และแล็บต้องรายงานผลแล้ว ให้แล็บแก้หรือรายงานผลใน HOSxP แล้วค้นหาใหม่</div>
   </div>
 </div>
 <?php require dirname(__DIR__) . '/app/views/table_search.php'; ?>
@@ -50,5 +50,5 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
     </table>
   </div>
 </div>
-<script>window.PAGE = <?= json_encode(['hivResults' => \NapLab\LabValue::HIV_RESULTS], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
+<script>window.PAGE = <?= json_encode(['hivResults' => \NapLab\LabValue::HIV_RESULTS, 'notReported' => \NapLab\LabValue::NOT_REPORTED], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;</script>
 <?php require dirname(__DIR__) . '/app/views/layout_bottom.php'; ?>

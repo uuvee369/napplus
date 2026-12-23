@@ -17,6 +17,9 @@ document.addEventListener('DOMContentLoaded', function () {
         const v = hisResult(item);
         return item.LAB_STATUS !== 'ตรวจ' && !isCancelled(item.LAB_STATUS) && v !== '' && !allowedResults.includes(v.toLowerCase());
     }
+    function notReported(item) {
+        return hisResult(item).includes(window.PAGE.notReported);
+    }
     // ส่งแล้ว แต่ผลใน HOSxP ต่างจากที่ NAPPLUS มี (แล็บแก้ผลหลังส่ง หรือเคยส่งเป็นตรวจไม่ได้) ดึงผลใน NAPPLUS ไม่ได้ = ไม่มี NAP_RESULT
     function isEdited(item) {
         const v = hisResult(item).toLowerCase();
@@ -65,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function actionsHtml(item) {
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
         if (isCancelled(item.LAB_STATUS)) return statusBadge('cancelled');
-        if (needsFix(item)) return '<span class="text-orange">แก้ผลใน HOSxP ก่อนส่ง</span>';
+        if (needsFix(item)) return `<span class="text-orange">${notReported(item) ? 'รอแล็บรายงานผล' : 'แก้ผลใน HOSxP ก่อนส่ง'}</span>`;
         if (item.LAB_STATUS !== 'ตรวจ') {
             // ไม่มีผลใน HOSxP วันเดียวกับใบ (เช่น สั่งแล็บคนละวัน) ส่งได้เมื่อกรอกสาเหตุ (ส่งเป็นตรวจไม่ได้)
             return hisResult(item) || item.CHOICES || item.remark.trim() ? actionBtn('send', attrs) : '<span class="text-secondary">ไม่พบผลใน HOSxP</span>';
@@ -108,6 +111,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function hisResultHtml(item) {
         if (item.CHOICES) return `<span class="badge bg-orange-lt"><i class="ti ti-alert-triangle" aria-hidden="true"></i>เลือกผล (${item.CHOICES.length} วัน)</span>`;
+        if (notReported(item)) return `<span class="badge bg-orange-lt"><i class="ti ti-clock" aria-hidden="true"></i>${escapeHtml(item.lab_order_result)}</span>`;
         if (needsFix(item)) return `<span class="badge bg-orange-lt" title="ส่งได้เฉพาะ ${escapeHtml((window.PAGE?.hivResults || []).join(', '))} (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP"><i class="ti ti-alert-triangle" aria-hidden="true"></i>ต้องแก้ผล: ${escapeHtml(item.lab_order_result)}</span>`;
         return renderHivResultBadge(item.lab_order_result_text || item.lab_order_result);
     }
