@@ -16,13 +16,8 @@ assert.equal(context.maskPatient('id', 'demo'), 'xxxx');
 run('idsHidden = false');
 events.pagehide();
 assert.equal(run('idsHidden'), true);
-console.log('UI checks passed');
 
 const demo = { hn: 'demo', cid: 'demo', ptname: 'demo', lab_order_number: 'demo' };
-context.exportRows({}, [demo]).then(([row]) => {
-    assert.equal(Object.values(row).join(''), '');
-    assert.equal(demo.cid, 'demo');
-});
 let csv;
 context.Blob = class { constructor(parts) { csv = parts[0]; } };
 context.document.createElement = () => ({ click() {} });
@@ -76,3 +71,45 @@ assert.match(context.bcDate(sentBc), /<select/);
 assert.doesNotMatch(context.bcDate({ ...sentBc, SEND_VERSION: '' }), /<select/);
 context.window.PAGE.canEdit = false;
 assert.doesNotMatch(context.bcDate(sentBc), /<select/);
+
+const stats = fs.readFileSync(__dirname + '/../public/assets/js/stats.js', 'utf8');
+const loadFilters = stats.slice(0, stats.indexOf('    let lastChartData'));
+run(loadFilters + `
+    globalThis.statusFor = (rows, key) => {
+        activeFilter = key;
+        rawDataList = rows;
+        rawLabItemsSummary = [{ code: 'demo', category_code: 'hiv' }];
+        return filterRows(key).rows.map(rowStatus).join(',');
+    };
+});`);
+const mixed = { matched_lab_codes: 'demo', states: { all: 'pending', hiv: 'sent', bc: 'pending' } };
+const unknown = { states: { all: 'unknown', bc: 'unknown' } };
+for (const [key, want] of [['hiv-sent','sent'], ['bc-pending','pending'], ['all-pending','pending'],
+    ['bc-unknown','unknown'], ['item-demo','sent'], ['all-total','pending,unknown'], ['hiv-pending','']]) {
+    assert.equal(context.statusFor([mixed, unknown], key), want);
+}
+
+async function checkExports() {
+    const [row] = await context.exportRows({}, [demo]);
+    assert.equal(Object.values(row).join(''), '');
+    assert.equal(demo.cid, 'demo');
+
+    const full = { id: 'btnExportFull' };
+    let calls = 0;
+    context.uiAlert = () => {};
+    context.uiConfirm = async () => false;
+    context.postJson = async () => { calls++; return { success: true, data: [demo] }; };
+    assert.equal((await context.exportRows(full, [demo], 'stats', {})).length, 0);
+    assert.equal(calls, 0);
+    context.uiConfirm = async () => true;
+    assert.equal((await context.exportRows(full, [demo], 'stats', {}))[0].hn, 'demo');
+    assert.equal(calls, 1);
+    context.postJson = async () => ({ success: true, data: [{ ...demo, hn: 'changed' }] });
+    assert.equal((await context.exportRows(full, [demo], 'stats', {})).length, 0);
+    context.postJson = async () => { throw new Error('denied'); };
+    assert.equal((await context.exportRows(full, [demo], 'stats', {})).length, 0);
+}
+checkExports().then(() => console.log('UI checks passed')).catch(err => {
+    console.error(err);
+    process.exitCode = 1;
+});
