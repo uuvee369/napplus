@@ -40,7 +40,9 @@ NapLab อ่าน HOSxP อย่างเดียว ไม่เขีย�
 4. ตั้ง Apache หรือ nginx ให้เปิดเฉพาะโฟลเดอร์ `public/` แล้วเปิดเว็บ ถ้ายังไม่พร้อม หน้า `setup.php` แจ้งให้ติดต่อผู้ดูแล ตรวจรายละเอียดด้วย `php tools/check_runtime.php --preflight` บนเครื่องติดตั้ง
 5. ล็อกอินด้วย `admin` แล้วเลือกรหัสแล็บจากรายการใน HOSxP (รหัสของแต่ละ รพ. ไม่เหมือนกัน) และตั้งสิทธิ์ผู้ใช้
 
-ขั้นตอนเต็ม สิทธิ์ไฟล์ และการย้ายจากระบบเดิม: [docs/configuration.md](docs/configuration.md)
+อ่าน[ขั้นตอนติดตั้ง สิทธิ์ไฟล์ และการย้ายระบบ](docs/configuration.md) รวมถึง[รายการตรวจรับก่อนเปิดใช้งาน](docs/configuration.md#deployment-checks)
+
+**เมื่ออัปเกรด** ให้ลงชื่อเข้าใช้อีกครั้ง ตรวจรหัสแล็บที่ซ้ำข้ามรายการ และให้ผู้ดูแลยืนยันสิทธิ์รายคนก่อนเริ่มส่งผล บัญชี `admin` ท้องถิ่นใช้จัดการระบบ บัญชี HIS ที่จะส่งหรือแก้ผลต้องมีบทบาทตรงกับงาน
 
 ## เข้าสู่ระบบ
 
@@ -50,7 +52,7 @@ NapLab อ่าน HOSxP อย่างเดียว ไม่เขีย�
 
 ## สำหรับนักพัฒนา
 
-- PHP 8.6 (ต้องเปิด `pdo_mysql`, `pdo_pgsql`, `curl`, `fileinfo`, `mbstring`, `openssl` ใน php.ini), MySQL (ฐานของ NapLab), PostgreSQL (HOSxP แบบอ่านอย่างเดียว), UI ใช้ Tabler Core 1.7.5 กับไลบรารีที่ Tabler ใช้ (vanilla-calendar-pro สำหรับ Datepicker, Tom Select สำหรับช่องเลือก, ApexCharts สำหรับกราฟ) จากไฟล์ในโปรเจกต์ JavaScript ของหน้าเขียนด้วยคำสั่งของเบราว์เซอร์ (fetch, querySelector) ไม่ใช้ jQuery ไม่มี Composer หรือ npm
+- PHP 8.6 (ต้องเปิด `pdo_mysql`, `pdo_pgsql`, `curl`, `fileinfo`, `mbstring`, `openssl`, `dom`, `gd` ที่รองรับ WebP ใน php.ini), MySQL (ฐานของ NapLab), PostgreSQL (HOSxP แบบอ่านอย่างเดียว), UI ใช้ Tabler Core 1.7.5 กับไลบรารีที่ Tabler ใช้ (vanilla-calendar-pro สำหรับ Datepicker, Tom Select สำหรับช่องเลือก, ApexCharts สำหรับกราฟ) จากไฟล์ในโปรเจกต์ JavaScript ของหน้าเขียนด้วยคำสั่งของเบราว์เซอร์ (fetch, querySelector) ไม่ใช้ jQuery ไม่มี Composer หรือ npm
 - เว็บเปิดเฉพาะโฟลเดอร์ `public/` ตั้ง Apache หรือ nginx ให้ชี้มาที่ `public/` (ตัวอย่างใน [docs/configuration.md](docs/configuration.md)) โค้ดใน `includes/`, `app/` และ `.env` จึงเปิดผ่านเว็บไม่ได้
 - ตอน dev วาง `.env` ไว้ที่รากโปรเจกต์ได้ (อยู่นอก `public/` และ git ไม่เก็บ)
 - ก่อน commit รัน `php tests/run.php`, `node tests/ui.js` และ `php tools/check_runtime.php --offline` ให้ครบ หลังเลือกไฟล์เข้า staging ให้ตรวจ diff และรัน `php tools/check_repo.php` เพื่อตรวจชื่อไฟล์ต้องห้ามและข้อความเสี่ยงที่เพิ่มเข้ามา
