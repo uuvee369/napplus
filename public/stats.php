@@ -69,7 +69,9 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
 <div class="card mb-3" id="labItemSummaryCard">
   <div class="card-header flex-wrap gap-2">
     <div><h2 class="card-title">สรุปตามรายการตรวจ</h2><div class="card-subtitle" id="labItemSummarySubtitle"></div></div>
-    <div class="card-actions"><button type="button" id="btnExportLabItemSummary" class="btn">ส่งออก CSV</button></div>
+    <div class="card-actions"><button type="button" id="btnExportLabItemSummary" class="btn">CSV ปิดตัวตน</button>
+      <?php if ($canExport): ?><button type="button" id="btnExportFull" class="btn">CSV ข้อมูลเต็ม</button><?php endif; ?>
+    </div>
   </div>
   <div class="card-body py-2">รายการตรวจ <span id="labItemCountVal">0</span> รายการ</div>
   <div class="table-responsive">

@@ -38,7 +38,9 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
 <div class="card">
   <div class="card-header">
     <h2 class="card-title">ใบสั่งแล็บ</h2>
-    <div class="card-actions btn-list" id="tableToolbar"><?php require dirname(__DIR__) . '/app/views/id_toggle.php'; ?><button type="button" id="btnExportExcel" class="btn">ส่งออก CSV</button></div>
+    <div class="card-actions btn-list" id="tableToolbar"><?php require dirname(__DIR__) . '/app/views/id_toggle.php'; ?><button type="button" id="btnExportExcel" class="btn">CSV ปิดตัวตน</button>
+      <?php if ($canExport): ?><button type="button" id="btnExportFull" class="btn">CSV ข้อมูลเต็ม</button><?php endif; ?>
+    </div>
   </div>
   <div class="table-responsive">
     <table aria-label="ใบสั่งแล็บ" id="hosxpLabTable" class="table card-table table-vcenter text-nowrap">

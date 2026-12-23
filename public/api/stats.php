@@ -60,6 +60,14 @@ try {
 try {
     $rows = \NapLab\HosxpOrders::read($pdo, $target_codes, $start_date, $end_date, $summaryOnly);
 
+    if (isset($_POST['export_orders'])) {
+        require_once dirname(__DIR__, 2) . '/includes/usage_log.php';
+        $ids = json_decode((string)$_POST['export_orders'], true);
+        $selected = \NapLab\HosxpOrders::export($rows, is_array($ids) ? $ids : [], \NapLab\Database::local(), $_SESSION['user_id'], 'STATS');
+        echo json_encode(['success' => (bool)$selected, 'data' => $selected], JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
+    }
+
     // ส่งแล้วหรือยัง ถาม NAPPLUS ทีละประเภท (CID เดียวกันอาจส่ง Anti-HIV แล้วแต่ BC ยังไม่ส่ง) ดู app/NapSent.php
     $nap_types_to_check = match (strtolower($lab_type)) {
         'hiv'   => ['101'],

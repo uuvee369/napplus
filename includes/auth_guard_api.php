@@ -13,6 +13,7 @@ function require_login_json(): void
         && user_access(\NapLab\Database::localOrNull(), $_SESSION['user_id'])['allowed']) {
         $api = basename($_SERVER['SCRIPT_FILENAME'] ?? '');
         $action = match ($api) {
+            'stats.php', 'hosxp_orders.php' => isset($_POST['export_orders']) ? 'export' : null,
             'hiv_requests.php', 'bc_requests.php' => 'send',
             'send_result.php' => in_array($_POST['operation'] ?? '', ['send', 'more', 'edit', 'remark'], true)
                 ? $_POST['operation'] : 'invalid',
@@ -24,6 +25,10 @@ function require_login_json(): void
             header('Content-Type: application/json; charset=utf-8');
             echo json_encode(['error' => 'ไม่มีสิทธิ์ทำรายการนี้', 'RESULT_MESSAGE' => 'ไม่มีสิทธิ์ทำรายการนี้'], JSON_UNESCAPED_UNICODE);
             exit;
+        }
+        if ($action === 'export') {
+            require_once __DIR__ . '/csrf.php';
+            csrf_verify_or_fail();
         }
         return;
     }

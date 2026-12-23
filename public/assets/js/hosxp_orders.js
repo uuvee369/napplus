@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     initDateRange();
 
+    let reportQuery;
     let currentHosxpData = [];
     let activeFilter = 'all';
 
@@ -147,7 +148,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         showSearchProgress('กำลังดึงข้อมูลคำสั่งตรวจจาก HOSxP XE...');
 
-        postJson('api/hosxp_orders.php', { start_date: startDate, end_date: endDate, lab_type: labType }).then(function (res) {
+        const query = { start_date: startDate, end_date: endDate, lab_type: labType };
+        reportQuery = query;
+        currentHosxpData = [];
+        postJson('api/hosxp_orders.php', query).then(function (res) {
+                if (query !== reportQuery) return;
                 if (res && res.success && Array.isArray(res.data)) {
                     currentHosxpData = res.data;
                     activeFilter = 'all';
@@ -177,7 +182,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
     });
 
-    document.getElementById('btnExportExcel').addEventListener('click', function () {
+    for (const button of document.querySelectorAll('#btnExportExcel, #btnExportFull')) button.addEventListener('click', async function () {
         if (!currentHosxpData || currentHosxpData.length === 0) {
             uiAlert('ไม่มีข้อมูลสำหรับส่งออก', 'กรุณากดค้นหาข้อมูลก่อนทำการส่งออกไฟล์', 'warning');
             return;
@@ -190,6 +195,8 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
 
+        exportData = await exportRows(this, exportData, 'hosxp_orders', reportQuery);
+        if (!exportData.length) return;
         let csvRows = [[
             'ลำดับ', 'สถานะส่ง API', 'วันที่สั่งตรวจ', 'เวลาสั่งตรวจ', 'HN', 'เลขบัตรประชาชน', 'ชื่อ-สกุล ผู้ป่วย',
             'อายุ (ปี)', 'เพศ', 'ประเภทผู้ป่วย',
@@ -221,8 +228,7 @@ document.addEventListener('DOMContentLoaded', function () {
             ]);
         });
 
-        let startDate = document.getElementById('start_date').value || 'date';
-        let endDate = document.getElementById('end_date').value || 'date';
+        const { start_date: startDate, end_date: endDate } = reportQuery;
         let filename = `ยอดตรวจ_LAB_HOSxP_XE_${startDate}_ถึง_${endDate}.csv`;
 
         downloadCsv(filename, csvRows);

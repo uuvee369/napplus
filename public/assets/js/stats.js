@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
+    let reportQuery;
     let rawDataList = [];
     let rawLabItemsSummary = [];
     let activeFilter = 'all-total'; // <all|hiv|bc>-<total|sent|pending> หรือ item-<รหัสแล็บ>
@@ -36,7 +37,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
         document.getElementById('labItemSummaryTbody').innerHTML = tableMessage('#labItemSummaryTbody', 'กำลังประมวลผลสรุปยอดตามรายการ LAB แต่ละอัน...', 'loading');
 
-        postJson('api/stats.php', { start_date: startDate, end_date: endDate, lab_type: labType }).then(function (res) {
+        const query = { start_date: startDate, end_date: endDate, lab_type: labType };
+        reportQuery = query;
+        rawDataList = [];
+        rawLabItemsSummary = [];
+        postJson('api/stats.php', query).then(function (res) {
+                if (query !== reportQuery) return;
                 if (res.success) {
                     hideSearchProgress();
                     rawDataList = res.data || [];
@@ -441,8 +447,7 @@ document.addEventListener('DOMContentLoaded', function () {
             (r.success_rate || 0) + '%'
         ]));
 
-        const startDate = document.getElementById('start_date').value || '';
-        const endDate = document.getElementById('end_date').value || '';
+        const { start_date: startDate, end_date: endDate } = reportQuery;
         downloadCsv(`สรุปยอดแยกตามรายการ_LAB_${startDate}_ถึง_${endDate}.csv`, csvRows);
     });
 
@@ -450,13 +455,14 @@ document.addEventListener('DOMContentLoaded', function () {
         loadStatData();
     });
 
-    document.getElementById('btnExportExcel').addEventListener('click', function () {
+    for (const button of document.querySelectorAll('#btnExportExcel, #btnExportFull')) button.addEventListener('click', async function () {
         if (!rawDataList || rawDataList.length === 0) {
             uiAlert('ไม่มีข้อมูล', 'ไม่พบข้อมูลสำหรับส่งออกไฟล์', 'warning');
             return;
         }
 
-        const filtered = filterRows(activeFilter).rows;
+        const filtered = await exportRows(this, filterRows(activeFilter).rows, 'stats', reportQuery);
+        if (!filtered.length) return;
 
         const csvRows = [[
             'ลำดับ', 'สถานะส่ง API', 'วันที่สั่งตรวจ', 'เวลาสั่งตรวจ', 'HN', 'เลขบัตรประชาชน', 'ชื่อ-สกุล ผู้ป่วย',
@@ -479,8 +485,7 @@ document.addEventListener('DOMContentLoaded', function () {
             r.report_status || ''
         ]));
 
-        const startDate = document.getElementById('start_date').value || '';
-        const endDate = document.getElementById('end_date').value || '';
+        const { start_date: startDate, end_date: endDate } = reportQuery;
         downloadCsv(`สถิติการส่ง_LAB_API_${startDate}_ถึง_${endDate}.csv`, csvRows);
     });
 });

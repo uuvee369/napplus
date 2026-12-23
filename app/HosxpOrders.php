@@ -7,6 +7,20 @@ use PDO;
 
 final class HosxpOrders
 {
+    // นับเฉพาะใบที่มีในผลค้นหาจริงและหยุดถ้าบันทึกประวัติไม่ได้
+    public static function export(array $rows, array $ids, PDO $local, string $user, string $module): array
+    {
+        if (!$ids || !array_is_list($ids) || !array_all($ids, static fn($id) => is_string($id))) return [];
+        $orders = array_column($rows, null, 'lab_order_number');
+        $selected = [];
+        foreach ($ids as $id) {
+            if (!isset($orders[$id]) || isset($selected[$id])) return [];
+            $selected[$id] = array_intersect_key($orders[$id], array_flip(['lab_order_number', 'hn', 'cid', 'ptname']));
+        }
+        if (!usage_log_action($local, $user, 'EXPORT_FULL', $module, null, count($selected))) return [];
+        return array_values($selected);
+    }
+
     // อ่านทีละรายการเพื่อรักษาคู่รหัส ชื่อ และผล แม้ใบเดียวมีหลายประเภท
     public static function read(PDO $his, array $codes, string $from, string $to, bool $summaryOnly = false): array
     {

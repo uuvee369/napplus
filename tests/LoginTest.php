@@ -32,3 +32,9 @@ foreach (['OK', 'FAIL'] as $status) {
 }
 check('เก็บรายละเอียดเฉพาะประวัติส่ง', $logDb->query('SELECT message FROM usage_action_log')->fetchAll(PDO::FETCH_COLUMN), ['TEST_MARKER','TEST_MARKER']);
 check('ประวัติทั่วไปไม่มีข้อมูลผล', $logDb->query('SELECT action_detail FROM system_usage_log')->fetchAll(PDO::FETCH_COLUMN), ['SEND_BC #1 (1)','SEND_BC #2 (1)']);
+
+$orders = [['lab_order_number' => 'demo', 'hn' => 'DEMO', 'other' => 'ignored']];
+check('ส่งออกเฉพาะใบที่ค้นได้', \NapLab\HosxpOrders::export($orders, ['absent'], $logDb, 'demo', 'TEST'), []);
+check('ไม่นับซ้ำ', \NapLab\HosxpOrders::export($orders, ['demo', 'demo'], $logDb, 'demo', 'TEST'), []);
+check('ส่งออกจำกัดฟิลด์', \NapLab\HosxpOrders::export($orders, ['demo'], $logDb, 'demo', 'TEST'), [['lab_order_number' => 'demo', 'hn' => 'DEMO']]);
+check('ประวัติส่งออกไม่มีเลขใบ', $logDb->query("SELECT CAST(qty AS INTEGER),ref_key,message FROM usage_action_log WHERE action='EXPORT_FULL'")->fetch(PDO::FETCH_NUM), [1,null,null]);

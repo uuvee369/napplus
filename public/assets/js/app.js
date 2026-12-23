@@ -389,12 +389,29 @@ function orderResultLines(row) {
     return row.items.map(item => `[${item.code}] ${item.name} — ${item.value || '-'}`);
 }
 
+async function exportRows(button, rows, report, query) {
+    if (button.id !== 'btnExportFull') {
+        return rows.map(row => ({ ...row, cid: '', hn: '', ptname: '', lab_order_number: '' }));
+    }
+    if (!rows.length || !await uiConfirm('ส่งออกข้อมูลผู้ป่วยเต็ม', `ยืนยันส่งออก ${rows.length} ใบพร้อมข้อมูลระบุตัวบุคคลและบันทึกประวัติ`)) return [];
+    try {
+        const res = await postJson(`api/${report}.php`, {
+            ...query, export_orders: JSON.stringify(rows.map(r => String(r.lab_order_number)))
+        });
+        if (res.success && res.data.length === rows.length && rows.every((row, i) =>
+            ['lab_order_number', 'hn', 'cid', 'ptname'].every(key => row[key] === res.data[i][key]))) return rows;
+    } catch { /* ระงับการดาวน์โหลดเมื่อยืนยันสิทธิ์หรือบันทึกประวัติไม่ได้ */ }
+    uiAlert('ส่งออกไม่ได้', 'ตรวจสอบสิทธิ์และค้นหาข้อมูลใหม่', 'warning');
+    return [];
+}
+
 // CSV ใส่ BOM ให้ Excel อ่านภาษาไทยถูก
 function downloadCsv(filename, rows) {
     const cell = v => {
         let s = String(v ?? '');
         // เลขยาว (เช่น เลขบัตร 13 หลัก) ให้ Excel เก็บเป็นข้อความ ไม่กลายเป็น 1.23E+12
         if (/^\d{12,}$/.test(s)) s = '="' + s + '"';
+        else if (/^[\s\u0000-\u001f]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(s)) s = "'" + s;
         return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     const csv = rows.map(r => r.map(cell).join(',')).join('\r\n');

@@ -143,8 +143,8 @@ function usage_log_login(?PDO $conn, ?string $user_id, ?string $username, bool $
     }
 }
 
-function usage_log_action(?PDO $conn, ?string $user_id, string $action, ?string $module = null, ?string $ref_key = null, ?int $qty = null, string $status = 'OK', ?string $message = null): void {
-    if (!$conn) return;
+function usage_log_action(?PDO $conn, ?string $user_id, string $action, ?string $module = null, ?string $ref_key = null, ?int $qty = null, string $status = 'OK', ?string $message = null): bool {
+    if (!$conn) return false;
 
     $ip = usage_client_ip();
 
@@ -173,8 +173,10 @@ function usage_log_action(?PDO $conn, ?string $user_id, string $action, ?string 
             $action . ' #' . $conn->lastInsertId() . ' (' . (int)$qty . ')',
             $status === 'OK' ? 'SUCCESS' : 'FAILED'
         );
+        return true;
     } catch (Throwable) {
         error_log('NapLab: บันทึกประวัติไม่สำเร็จ ' . __FUNCTION__);
+        return false;
     }
 }
 
