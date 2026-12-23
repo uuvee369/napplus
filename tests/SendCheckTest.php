@@ -56,3 +56,9 @@ check('SendCheck แยกประเภทแล็บ', SendCheck::recall(Lab
 unset($_SESSION['send_check']);
 
 check('ชื่อรายการ BC จาก NAPPLUS', array_map(LabValue::bcItemFromNap(...), ['WBC', 'Cr.', 'Chol.', 'sGPT(ALT)', 'xyz']), ['WBC', 'Cr', 'Chol', 'SGPT (ALT)', null]);
+
+foreach (['MATCH_ERROR' => 'อ่านไม่ได้', 'LAB_STATUS' => 'ไม่ตรวจ'] as $key => $reason) {
+    $blocked = SendCheck::bc([$key => $reason, 'REQUEST_DATE' => '25990107', 'HIS_LAB_ORDERS' => []], []);
+    checkError('ระงับใบ BC ที่ข้อมูลไม่พร้อม', fn() => SendCheck::verify($blocked, '25990107', []), 'ไม่พบใบนี้');
+}
+check('อ่านสำเร็จแต่ไม่มีผล BC ส่งพร้อมสาเหตุได้', $ok(SendCheck::bc(['REQUEST_DATE' => '25990107', 'HIS_LAB_ORDERS' => []], []), '25990107', []), 'ผ่าน');

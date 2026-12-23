@@ -99,6 +99,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // แก้ไขเป็นปุ่มแยก เพื่อให้ส่งเพิ่มหรือบันทึกสาเหตุได้โดยไม่ต้องแก้ผลที่แล็บยังไม่ยืนยัน
     function actionsHtml(item) {
         if (isCancelled(item.raw_status)) return statusBadge('cancelled');
+        if (item.matchError) return escapeHtml(item.matchError);
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
         const edit = editedKeys(item).length ? actionBtn('edit', { ...attrs, edit: '1' }) : '';
         const state = buttonState(item);
@@ -106,6 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function remarkCell(item) {
+        if (item.matchError) return '-';
         if (isCancelled(item.raw_status)) return escapeHtml(item.napRemarks || '-');
         return remarkInput(item.LAB_REQUEST_ID, item.remark);
     }
@@ -115,7 +117,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ปุ่มส่งทั้งหมดนับใบเดียวกับที่ส่งจริง (ไม่รวมใบไม่อนุมัติ)
     function canSendAll(r) {
-        return r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r);
+        return !r.matchError && r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r);
     }
 
     function updateBcKpiSummary(data) {
@@ -277,6 +279,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 LAB_REQUEST_ID: result.LAB_REQUEST_ID,
                                 REQUEST_DATE: result.REQUEST_DATE,
                                 raw_status: result.LAB_STATUS,
+                                matchError: result.MATCH_ERROR || '',
                                 PATIENT_RIGHT: result.PATIENT_RIGHT ?? '',
                                 REQUEST_APPROVED_STATUS: String(result.REQUEST_APPROVED_STATUS ?? ''),
                                 REQUEST_APPROVED_REMARK: result.REQUEST_APPROVED_REMARK ?? '',

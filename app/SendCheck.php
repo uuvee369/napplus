@@ -33,8 +33,9 @@ final class SendCheck
      * ใบจาก api/bc_requests.php เลือกผลแบบเดียวกับ bc_send.js: ผลแรกที่มีค่าของแต่ละรายการ
      * @param array $names [รหัสแล็บใน HOSxP => ชื่อรายการใน LabValue::BC_ITEMS]
      */
-    public static function bc(array $request, array $names): array
+    public static function bc(array $request, array $names): ?array
     {
+        if (isset($request['MATCH_ERROR']) || ($request['LAB_STATUS'] ?? '') === 'ไม่ตรวจ') return null;
         $orders = $request['HIS_LAB_ORDERS'] ?? [];
         $dates  = [(string)($request['REQUEST_DATE'] ?? '')];
         if (!empty($orders[0]['order_date'])) $dates[] = NapDate::toNap((string)$orders[0]['order_date']);

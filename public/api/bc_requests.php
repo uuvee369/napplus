@@ -77,17 +77,33 @@ if ($codes !== []) {
 
 foreach ($requests as &$request) {
     $request['HIS_LAB_ORDERS'] = [];
-    $hn = $stmt ? NapHnMap::hn((string)($request['PATIENT_ID'] ?? '')) : null;
-    $request['HN'] = $hn ?? '';
-    if ($hn === null) continue;
-    $anchor = NapDate::toIso((string)($request['REQUEST_DATE'] ?? '')) ?: $startDate;
+    $request['HN'] = '';
+    $request['MATCH_ERROR'] = $codes === [] ? 'ยังไม่ได้ตั้งรหัสแล็บ BC' : 'อ่านข้อมูล HOSxP ไม่สำเร็จ กรุณาค้นหาใหม่';
+    if (!$stmt) continue;
+    try {
+        $hn = NapHnMap::hn((string)($request['PATIENT_ID'] ?? ''));
+    } catch (Throwable) {
+        error_log('bc_requests: HN lookup failed');
+        continue;
+    }
+    if ($hn === null) {
+        $request['MATCH_ERROR'] = 'ยังจับคู่ HN ไม่ได้';
+        continue;
+    }
+    $request['HN'] = $hn;
+    $anchor = NapDate::toIso((string)($request['REQUEST_DATE'] ?? ''));
+    if (!$anchor) {
+        $request['MATCH_ERROR'] = 'วันที่ส่งตรวจไม่ถูกต้อง';
+        continue;
+    }
     $from   = date('Y-m-d', strtotime($anchor . ' -' . NapSent::DAYS . ' days'));
     $to     = date('Y-m-d', strtotime($anchor . ' +' . NapSent::DAYS . ' days'));
     try {
         $stmt->execute([$hn, $from, $to, $from, $to, ...$codes, $anchor]);
         $request['HIS_LAB_ORDERS'] = array_map(LabValue::reportedOnly(...), $stmt->fetchAll(PDO::FETCH_ASSOC));
+        unset($request['MATCH_ERROR']);
     } catch (Throwable $e) {
-        error_log('bc_requests: HIS lookup failed for ' . ($request['LAB_REQUEST_ID'] ?? '') . ': ' . $e->getMessage());
+        error_log('bc_requests: HIS lookup failed');
     }
 }
 unset($request);
@@ -108,8 +124,8 @@ if ($stmt) {
         ");
         foreach ($requests as &$request) {
             $status = (string)($request['LAB_STATUS'] ?? '');
-            if ($request['HIS_LAB_ORDERS'] !== [] || $status === 'ตรวจ' || $status === 'ไม่ตรวจ') continue;
-            $hn = NapHnMap::hn((string)($request['PATIENT_ID'] ?? ''));
+            if (isset($request['MATCH_ERROR']) || $request['HIS_LAB_ORDERS'] !== [] || $status === 'ตรวจ' || $status === 'ไม่ตรวจ') continue;
+            $hn = $request['HN'];
             $anchor = NapDate::toIso((string)($request['REQUEST_DATE'] ?? ''));
             if ($hn === null || !$anchor) continue;
             $near->execute([$hn, date('Y-m-d', strtotime($anchor . ' -60 days')), date('Y-m-d', strtotime($anchor . ' +60 days')), ...$codes, $anchor]);
@@ -153,7 +169,6 @@ if (array_any($requests, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ'))
 $data['LAB_REQUEST'] = $requests;
 
 // จำค่าที่ส่งได้ไว้ให้ send_result.php เทียบ ไม่เชื่อค่าผลที่หน้าเว็บส่งกลับมา
-$sendable = array_filter($requests, fn($r) => ($r['LAB_STATUS'] ?? '') !== 'ไม่ตรวจ');
-SendCheck::remember(LabType::BloodChemistry, array_map(fn($r) => SendCheck::bc($r, $itemByCode), array_column($sendable, null, 'LAB_REQUEST_ID')));
+SendCheck::remember(LabType::BloodChemistry, array_map(fn($r) => SendCheck::bc($r, $itemByCode), array_column($requests, null, 'LAB_REQUEST_ID')));
 
 echo json_encode($data, JSON_UNESCAPED_UNICODE);
