@@ -34,7 +34,9 @@ if ($_client_ip !== '' && isset($local_conn) && $local_conn instanceof PDO) {
             $_is_ip_locked = true;
             $_remaining_lock_minutes = clamp(30 - (int)($_lock_row['min_since_last'] ?? 0), 1, 30);
         }
-    } catch (Throwable $e) {}
+    } catch (Throwable) {
+        error_log('NapLab: อ่านสถานะระงับการเข้าสู่ระบบไม่ได้');
+    }
 }
 
 $_err_msg       = $_SESSION['error'] ?? (isset($_GET['expired']) ? 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' : null);

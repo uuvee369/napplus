@@ -20,7 +20,7 @@ check('ฐานที่ยังไม่มีตาราง naplab_admins �
 
 // ถอนสิทธิ์แล้ว API ต้องหยุดทันที ไม่ใช่รอเซสชันหมด (หน้าที่เปิดค้างยังเรียก send_result ได้)
 $apiGuard = file_get_contents(__DIR__ . '/../includes/auth_guard_api.php');
-check('API ตรวจสิทธิ์ทุกครั้ง ไม่ใช่แค่ล็อกอิน', str_contains($apiGuard, 'user_access(') && str_contains($apiGuard, "['allowed']"), true);
+check('API ตรวจสิทธิ์ทุกครั้ง ไม่ใช่แค่ล็อกอิน', str_contains($apiGuard, 'session_user_allowed(') && str_contains($apiGuard, 'role_can('), true);
 
 foreach (ACCESS_ROLES as $role => $label) {
     $accessDb->prepare('INSERT INTO settings_access VALUES (?, ?)')->execute(["demo-$role", $role]);
@@ -32,3 +32,12 @@ foreach (ACCESS_ROLES as $role => $label) {
 }
 $accessDb->exec("INSERT INTO settings_access VALUES ('demo-unknown', 'unknown')");
 check('ไม่ยอมรับบทบาทที่ไม่รู้จัก', user_access($accessDb, 'demo-unknown')['allowed'], false);
+
+$accessDb->exec("CREATE TABLE officer (officer_login_name, officer_active)");
+$accessDb->exec("INSERT INTO officer VALUES ('member', 'Y')");
+$active = ['user_id' => 'member', 'local_login' => false];
+check('สิทธิ์ยังใช้งานได้', session_user_allowed($accessDb, $active, $accessDb), true);
+$accessDb->exec("UPDATE officer SET officer_active = 'N'");
+check('ถูกปิดบัญชีระหว่างใช้งาน', session_user_allowed($accessDb, $active, $accessDb), false);
+check('ผู้ดูแลท้องถิ่นไม่ใช้ HIS', session_user_allowed($accessDb, ['user_id' => 'naplab-admin','local_login' => true]), true);
+check('ห้ามเปลี่ยนแหล่งบัญชี', session_user_allowed($accessDb, ['user_id' => 'naplab-admin','local_login' => false], $accessDb), false);

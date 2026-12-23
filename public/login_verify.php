@@ -13,7 +13,15 @@ $local_conn = \NapLab\Database::localOrNull();
 require_once dirname(__DIR__) . '/includes/usage_log.php';
 require_once dirname(__DIR__) . '/includes/csrf.php';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    exit;
+}
+if (!$local_conn || empty($_SERVER['REMOTE_ADDR'])) {
+    http_response_code(503);
+    exit('ตรวจสอบการเข้าสู่ระบบไม่ได้ กรุณาแจ้งผู้ดูแล');
+} else {
 	if (!csrf_validate()) {
 		$_SESSION['error'] = 'คำขอไม่ถูกต้อง กรุณาลองใหม่';
 		$_SESSION['error_type'] = 'general';
@@ -43,31 +51,35 @@ if ($local_conn instanceof PDO) {
 }
 
 // ผิด 3 ครั้งใน 30 นาที ล็อก
-if ($clientIp !== '' && isset($local_conn) && $local_conn instanceof PDO) {
-	try {
-		$rateStm = $local_conn->prepare(
-			"SELECT COUNT(*) AS fail_count,
-			        TIMESTAMPDIFF(MINUTE, MAX(created_at), NOW()) AS min_since_last
-			 FROM usage_login_log
-			 WHERE success = 0
-			   AND (ip = :ip OR (:user != '' AND (username = :user OR user_id = :user)))
-			   AND created_at >= DATE_SUB(NOW(), INTERVAL 30 MINUTE)"
-		);
-		$rateStm->execute([':ip' => $clientIp, ':user' => $username]);
-		$rateRow = $rateStm->fetch(PDO::FETCH_ASSOC);
-		$failCount = (int)($rateRow['fail_count'] ?? 0);
-		if ($failCount >= 3) {
-			$minSinceLast = (int)($rateRow['min_since_last'] ?? 0);
-			$remMin = clamp(30 - $minSinceLast, 1, 30);
+try {
+	$rateStm = $local_conn->prepare(
+		"SELECT COUNT(*) AS fail_count,
+		        TIMESTAMPDIFF(MINUTE, MAX(created_at), NOW()) AS min_since_last
+		 FROM usage_login_log
+		 WHERE success = 0
+		   AND (ip = :ip OR username = :user OR user_id = :uid)
+		   AND created_at >= DATE_SUB(NOW(), INTERVAL 30 MINUTE)"
+	);
+	$rateStm->execute([':ip' => $clientIp, ':user' => $username, ':uid' => $username]);
+	$rateRow = $rateStm->fetch(PDO::FETCH_ASSOC);
+	$failCount = (int)($rateRow['fail_count'] ?? 0);
+	if ($failCount >= 3) {
+		$minSinceLast = (int)($rateRow['min_since_last'] ?? 0);
+		$remMin = clamp(30 - $minSinceLast, 1, 30);
 
-			system_log_login($local_conn, null, $username, false, "Blocked: ถูกระงับชั่วคราวเนื่องจากกรอกรหัสผิดครบ 3 ครั้ง (Lock 30m)", true);
-			$_SESSION['error_type'] = 'locked';
-			$_SESSION['remaining_minutes'] = $remMin;
-			$_SESSION['error'] = "บัญชีหรือ IP ของท่านถูกระงับชั่วคราวเนื่องจากกรอกรหัสผ่านผิดเกิน 3 ครั้ง (กรุณารออีก {$remMin} นาที)";
-			header('Location: login.php');
-			exit();
-		}
-	} catch (Throwable $e) { }
+		system_log_login($local_conn, null, $username, false, "Blocked: ถูกระงับชั่วคราวเนื่องจากกรอกรหัสผิดครบ 3 ครั้ง (Lock 30m)", true);
+		$_SESSION['error_type'] = 'locked';
+		$_SESSION['remaining_minutes'] = $remMin;
+		$_SESSION['error'] = "บัญชีหรือ IP ของท่านถูกระงับชั่วคราวเนื่องจากกรอกรหัสผ่านผิดเกิน 3 ครั้ง (กรุณารออีก {$remMin} นาที)";
+		header('Location: login.php');
+		exit();
+	}
+} catch (Throwable) {
+    error_log('NapLab: ตรวจตัวนับรหัสผิดไม่ได้');
+    $_SESSION['error_type'] = 'general';
+    $_SESSION['error'] = 'ตรวจสอบการเข้าสู่ระบบไม่ได้ กรุณาแจ้งผู้ดูแล';
+    header('Location: login.php');
+    exit;
 }
 
 if (empty($username)) {
@@ -83,7 +95,8 @@ if (empty($username)) {
 } else {
 	// บัญชีผู้ดูแลของ NapLab ตรวจกับฐาน NapLab อย่างเดียว ชื่ออื่นตรวจกับ HOSxP
 	$user = null; // [ชื่อผู้ใช้, ชื่อที่แสดง, ตำแหน่ง, เพศ '1'|'2'|null, มีรูปใน HOSxP]
-	if (local_admin_exists($local_conn, $username)) {
+	$localLogin = local_admin_exists($local_conn, $username);
+	if ($localLogin) {
 		if (local_admin_verify($local_conn, $username, $password)) {
 			$user = [trim($username), 'ผู้ดูแลระบบ NapLab', 'บัญชีผู้ดูแลของ NapLab', null, false];
 		}
@@ -106,7 +119,7 @@ if (empty($username)) {
 			$stm->execute([$username]);
 			$data = $stm->fetch();
 		} catch (PDOException $e) {
-			error_log('login: HOSxP officer lookup failed: ' . $e->getMessage());
+			error_log('login: HOSxP officer lookup failed');
 			$_SESSION['error_type'] = 'general';
 			$_SESSION['error'] = 'ตรวจรหัสผ่านกับ HOSxP ไม่สำเร็จ กรุณาลองใหม่หรือแจ้งผู้ดูแลระบบ';
 			header('Location: login.php');
@@ -133,6 +146,7 @@ if (empty($username)) {
 		$_SESSION = [];
 		session_regenerate_id(true);
 		$_SESSION['user_id'] = $loginName;
+		$_SESSION['local_login'] = $localLogin;
 		$_SESSION['providername'] = $displayName;
 		$_SESSION['position'] = $position;
 		$_SESSION['login_time'] = time();
@@ -150,20 +164,7 @@ if (empty($username)) {
 
 	// รหัสผิด: บันทึกแล้วนับครั้งที่ผิดในรอบ 30 นาที
 	system_log_login($local_conn, null, $username, false, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง (Invalid credentials)");
-	$currentFails = 1;
-	if (isset($local_conn) && $local_conn instanceof PDO) {
-		try {
-			$fStm = $local_conn->prepare(
-				"SELECT COUNT(*) FROM usage_login_log
-				 WHERE success = 0
-				   AND (ip = :ip OR (:user != '' AND (username = :user OR user_id = :user)))
-				   AND created_at >= DATE_SUB(NOW(), INTERVAL 30 MINUTE)"
-			);
-			$fStm->execute([':ip' => $clientIp, ':user' => $username]);
-			$currentFails = (int)$fStm->fetchColumn();
-		} catch (Throwable $e) {}
-	}
-
+	$currentFails = $failCount + 1;
 	if ($currentFails >= 3) {
 		$_SESSION['error_type'] = 'locked';
 		$_SESSION['remaining_minutes'] = 30;

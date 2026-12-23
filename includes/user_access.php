@@ -53,3 +53,24 @@ function user_is_admin(?PDO $localConn, ?string $userId): bool
 {
     return user_access($localConn, $userId)['admin'];
 }
+
+// บัญชีต้องมาจากแหล่งเดิมตลอดเซสชัน แม้ภายหลังมีผู้ใช้ชื่อซ้ำ
+function session_user_allowed(?PDO $local, array $session, ?PDO $his = null): bool
+{
+    $name = (string)($session['user_id'] ?? '');
+    if (!user_access($local, $name)['allowed']) return false;
+    if (!array_key_exists('local_login', $session)) return false;
+    $localLogin = local_admin_exists($local, $name);
+    if ($localLogin !== $session['local_login']) return false;
+    if ($localLogin) return true;
+
+    try {
+        $his ??= \NapLab\Database::his();
+        $stmt = $his->prepare("SELECT 1 FROM officer WHERE officer_login_name = ? AND officer_active = 'Y'");
+        $stmt->execute([$name]);
+        return (bool)$stmt->fetchColumn();
+    } catch (Throwable) {
+        error_log('NapLab: ตรวจสถานะบัญชี HOSxP ไม่สำเร็จ');
+        return false;
+    }
+}

@@ -41,7 +41,7 @@ require_once __DIR__ . '/../app/bootstrap.php';
 $local_conn = \NapLab\Database::localOrNull();
 
 // ── สิทธิ์เข้าระบบ ──
-if (!user_access($local_conn, $_SESSION['user_id'])['allowed']) {
+if (!session_user_allowed($local_conn, $_SESSION)) {
     session_unset();
     session_destroy();
     app_session_start();
