@@ -70,6 +70,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
         if (isCancelled(item.LAB_STATUS)) return statusBadge('cancelled');
         if (item.MATCH_ERROR) return '-';
+        if (!item.SEND_VERSION) return '<span class="text-secondary">ค้นหาใหม่ก่อนทำรายการ</span>';
         if (needsFix(item)) return `<span class="text-orange">${notReported(item) ? 'รอแล็บรายงานผล' : 'แก้ผลใน HOSxP ก่อนส่ง'}</span>`;
         if (item.LAB_STATUS !== 'ตรวจ') {
             // ไม่มีผลใน HOSxP วันเดียวกับใบ (เช่น สั่งแล็บคนละวัน) ส่งได้เมื่อกรอกสาเหตุ (ส่งเป็นตรวจไม่ได้)
@@ -82,8 +83,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     // remark ว่างแต่ NAPPLUS มีสาเหตุอยู่ = ส่งเว้นวรรคเพื่อลบ
     function sendResult(item, value, date, remark, operation = 'send') {
+        const version = item.SEND_VERSION;
+        delete item.SEND_VERSION;
         return postJson('api/send_result.php', {
-            version: item.SEND_VERSION, operation,
+            version, operation,
             LAB_TYPE: item.LAB_TYPE,
             LAB_REQUEST_ID: item.LAB_REQUEST_ID,
             REQUEST_DATE: date,
@@ -97,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     const isPositive = value => value.toLowerCase() === 'positive';
     function readyToSend(r) {
-        return r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r) && !needsFix(r) && hisResult(r) !== '';
+        return !!r.SEND_VERSION && r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r) && !needsFix(r) && hisResult(r) !== '';
     }
     // ผลบวกต้องมีคนตรวจและยืนยันทีละใบ (ผู้ใช้สั่ง 23 ธ.ค. 2569)
     function canSendAll(r) {
@@ -196,7 +199,14 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    const resetSearch = watchSearch(() => {
+        currentHivData = [];
+        updateKpiSummary([]);
+        renderOrderTable([]);
+    });
+
     document.getElementById('searchBtn').addEventListener('click', function () {
+        const isCurrent = resetSearch();
         let startDate = document.getElementById('start_date').value;
         let endDate = document.getElementById('end_date').value;
 
@@ -204,6 +214,7 @@ document.addEventListener('DOMContentLoaded', function () {
             showSearchProgress('กำลังค้นหาคำสั่งตรวจ HIV...');
 
             postJson('api/hiv_requests.php', { start_date: startDate, end_date: endDate }).then(function (data) {
+                if (!isCurrent()) return;
                     if (data && Array.isArray(data)) {
                         currentHivData = data.map(item => settleChoice({ ...item, remark: item.NAP_REMARK || '' }));
                         activeResultFilter = 'all';
@@ -214,7 +225,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         hideSearchProgress();
                     } else {
-                        console.error('LAB_REQUEST data is not an array:', data);
                         currentHivData = [];
                         updateKpiSummary([]);
                         renderOrderTable([]);
@@ -223,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         uiAlert(data?.error ? 'ค้นหาไม่สำเร็จ' : 'ไม่พบข้อมูล', escapeHtml(data?.error || 'ไม่พบคำสั่ง Lab ในช่วงวันที่ที่เลือก'), 'warning');
                     }
                 }).catch(function (err) {
-                    console.error('Error fetching data:', err);
+                    if (!isCurrent()) return;
                     uiAlert('เกิดข้อผิดพลาด', escapeHtml(err.data?.error || 'ไม่สามารถดึงข้อมูลได้ โปรดลองอีกครั้ง'), 'error');
                 });
         } else {
@@ -298,7 +308,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     setRowButton(labReqId, 'error');
                 }
             } catch (err) {
-                console.error(err);
                 errors++;
                 failList.push(`เลขที่ใบส่งตรวจ ${labReqId}: ${err.data?.RESULT_MESSAGE || err.message || 'Network error'}`);
                 setRowButton(labReqId, 'error');
@@ -391,11 +400,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 updateKpiSummary(currentHivData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE), 'success');
             } else {
-                setActionBtnState(btn, 'error');
+                btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 uiAlert('เกิดข้อผิดพลาด!', 'พบปัญหา: ' + escapeHtml(response.RESULT_MESSAGE), 'error');
             }
         } catch (err) {
-            setActionBtnState(btn, 'error');
+            btn.closest('[data-actions]').innerHTML = actionsHtml(item);
             uiAlert('เกิดข้อผิดพลาด!', 'ไม่สามารถส่งข้อมูลได้: ' + escapeHtml(err.data?.RESULT_MESSAGE || err.message), 'error');
         }
     });

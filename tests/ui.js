@@ -29,3 +29,11 @@ context.document.createElement = () => ({ click() {} });
 context.URL = { createObjectURL() {}, revokeObjectURL() {} };
 context.downloadCsv('test', [['=demo', ' +demo', '@demo', 'a"b']]);
 assert.equal(csv.slice(1), "'=demo,' +demo,'@demo,\"a\"\"b\"");
+
+let cleared = 0;
+const reset = context.watchSearch(() => cleared++);
+const first = reset();
+const latest = reset();
+assert.equal(cleared, 2);
+assert.equal(first(), false);
+assert.equal(latest(), true);

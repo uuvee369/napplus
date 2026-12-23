@@ -21,7 +21,23 @@ document.addEventListener('DOMContentLoaded', function () {
 
     initDateRange();
 
+    const resetSearch = watchSearch(() => {
+        rawDataList = [];
+        rawLabItemsSummary = [];
+        lastChartData = null;
+        chartTimelineInstance?.destroy();
+        chartCategoryBarInstance?.destroy();
+        chartTimelineInstance = chartCategoryBarInstance = null;
+        document.getElementById('timelineChartTitle').textContent = 'การส่งผลรายวัน';
+        document.getElementById('timelineChartSubtitle').textContent = '';
+        const empty = { total: 0, sent: 0, pending: 0, unknown: 0, rate: 0 };
+        updateSummaryCards({ all: empty, hiv: empty, bc: empty });
+        renderLabItemsSummaryTable([]);
+        filterAndRenderTable('all-total');
+    });
+
     function loadStatData() {
+        const isCurrent = resetSearch();
         const startDate = document.getElementById('start_date').value;
         const endDate = document.getElementById('end_date').value;
         const labType = document.getElementById('selectLabType').value || 'all';
@@ -39,10 +55,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const query = { start_date: startDate, end_date: endDate, lab_type: labType };
         reportQuery = query;
-        rawDataList = [];
-        rawLabItemsSummary = [];
         postJson('api/stats.php', query).then(function (res) {
-                if (query !== reportQuery) return;
+            if (!isCurrent()) return;
                 if (res.success) {
                     hideSearchProgress();
                     rawDataList = res.data || [];
@@ -62,6 +76,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     document.getElementById('labItemSummaryTbody').innerHTML = tableMessage('#labItemSummaryTbody', res.error || 'เกิดข้อผิดพลาดในการดึงข้อมูล', 'alert-triangle', 'danger');
                 }
             }).catch(function (err) {
+                if (!isCurrent()) return;
                 uiAlert('การเชื่อมต่อผิดพลาด', 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้: ' + escapeHtml(err.data?.error || err.message), 'error');
                 document.getElementById('statLabTableBody').innerHTML = tableMessage('#statLabTableBody', 'การเชื่อมต่อผิดพลาด', 'circle-x', 'danger');
                 document.getElementById('labItemSummaryTbody').innerHTML = tableMessage('#labItemSummaryTbody', 'การเชื่อมต่อผิดพลาด', 'circle-x', 'danger');

@@ -136,7 +136,14 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    const resetSearch = watchSearch(() => {
+        currentHosxpData = [];
+        updateKpiSummary([]);
+        renderHosxpTable([]);
+    });
+
     document.getElementById('searchBtn').addEventListener('click', function () {
+        const isCurrent = resetSearch();
         let startDate = document.getElementById('start_date').value;
         let endDate = document.getElementById('end_date').value;
         let labType = document.getElementById('lab_type').value;
@@ -150,9 +157,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const query = { start_date: startDate, end_date: endDate, lab_type: labType };
         reportQuery = query;
-        currentHosxpData = [];
         postJson('api/hosxp_orders.php', query).then(function (res) {
-                if (query !== reportQuery) return;
+            if (!isCurrent()) return;
                 if (res && res.success && Array.isArray(res.data)) {
                     currentHosxpData = res.data;
                     activeFilter = 'all';
@@ -174,7 +180,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     uiAlert('เกิดข้อผิดพลาด', escapeHtml(res?.error || 'ไม่สามารถดึงข้อมูลได้ โปรดลองใหม่อีกครั้ง'), 'error');
                 }
             }).catch(function (err) {
-                console.error('Fetch HOSxP Lab Error:', err);
+                if (!isCurrent()) return;
                 currentHosxpData = [];
                 updateKpiSummary([]);
                 renderHosxpTable([]);

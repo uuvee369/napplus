@@ -87,8 +87,10 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function sendResult(item, results, remark, operation = 'send') {
+        const version = item.SEND_VERSION;
+        delete item.SEND_VERSION;
         return postJson('api/send_result.php', {
-            version: item.SEND_VERSION, operation,
+            version, operation,
             LAB_TYPE: '204',
             LAB_REQUEST_ID: item.LAB_REQUEST_ID,
             REQUEST_DATE: resultDate(item),
@@ -101,6 +103,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function actionsHtml(item) {
         if (isCancelled(item.raw_status)) return statusBadge('cancelled');
         if (item.matchError) return escapeHtml(item.matchError);
+        if (!item.SEND_VERSION) return '<span class="text-secondary">ค้นหาใหม่ก่อนทำรายการ</span>';
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
         const edit = window.PAGE.canEdit && editedKeys(item).length ? actionBtn('edit', { ...attrs, edit: '1' }) : '';
         const state = buttonState(item);
@@ -119,7 +122,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // ปุ่มส่งทั้งหมดนับใบเดียวกับที่ส่งจริง (ไม่รวมใบไม่อนุมัติ)
     function canSendAll(r) {
-        return !r.matchError && r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r);
+        return !!r.SEND_VERSION && !r.matchError && r.raw_status !== 'ตรวจ' && !isCancelled(r.raw_status) && !isNotApproved(r);
     }
 
     function updateBcKpiSummary(data) {
@@ -244,7 +247,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     renderBcTable([]);
 
+    const resetSearch = watchSearch(() => {
+        currentBcData = [];
+        updateBcKpiSummary([]);
+        renderBcTable([]);
+    });
+
     document.getElementById('searchBtn').addEventListener('click', function () {
+        const isCurrent = resetSearch();
         let startDate = document.getElementById('start_date').value;
         let endDate = document.getElementById('end_date').value;
 
@@ -252,6 +262,7 @@ document.addEventListener('DOMContentLoaded', function () {
             showSearchProgress('กำลังค้นหาคำสั่งตรวจ Blood Chemistry...');
 
             postJson('api/bc_requests.php', { start_date: startDate, end_date: endDate }).then(function (data) {
+                if (!isCurrent()) return;
                     if (data.RESULT === "1" && Array.isArray(data.LAB_REQUEST) && data.LAB_REQUEST.length > 0) {
                         activeBcFilter = { type: 'all', lab: null, status: null };
                         document.querySelector('input[data-filter-type="all"]').checked = true;
@@ -327,6 +338,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         uiAlert('ไม่พบข้อมูล', 'ไม่พบคำสั่ง Lab ในช่วงวันที่ที่เลือก', 'info');
                     }
                 }).catch(function (err) {
+                    if (!isCurrent()) return;
                     uiAlert('เกิดข้อผิดพลาด', escapeHtml(err.data?.error || 'ไม่สามารถโหลดข้อมูลได้ กรุณาลองใหม่อีกครั้ง'), 'error');
                 });
         } else {
@@ -407,7 +419,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     setRowButton(labReqId, 'error');
                 }
             } catch (err) {
-                console.error(err);
                 errors++;
                 failList.push(`เลขที่ใบส่งตรวจ ${labReqId}: ${err.data?.RESULT_MESSAGE || err.message || 'Network error'}`);
                 setRowButton(labReqId, 'error');
@@ -504,12 +515,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 updateBcKpiSummary(currentBcData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE || 'ส่งผลตรวจเรียบร้อยแล้ว'), 'success');
             } else {
-                setActionBtnState(btn, 'error');
+                btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 uiAlert('เกิดข้อผิดพลาด!', 'พบปัญหา: ' + escapeHtml(response.RESULT_MESSAGE || 'ไม่สามารถส่งผลตรวจได้'), 'error');
             }
         } catch (err) {
-            console.error(err);
-            setActionBtnState(btn, 'error');
+            btn.closest('[data-actions]').innerHTML = actionsHtml(item);
             uiAlert('เกิดข้อผิดพลาด!', 'ไม่สามารถส่งข้อมูลได้: ' + escapeHtml(err.data?.RESULT_MESSAGE || err.message), 'error');
         }
     });

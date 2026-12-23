@@ -66,7 +66,14 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    const resetSearch = watchSearch(() => {
+        currentHivResultData = [];
+        updateKpiSummary([]);
+        renderAntihivTable([]);
+    });
+
     document.getElementById('searchBtn').addEventListener('click', function () {
+        const isCurrent = resetSearch();
         const startDate = document.getElementById('start_date').value;
         const endDate = document.getElementById('end_date').value;
 
@@ -78,6 +85,7 @@ document.addEventListener('DOMContentLoaded', function () {
         showSearchProgress('กำลังค้นหาผลตรวจ Anti-HIV...');
 
         postJson('api/results.php', { start_date: startDate, end_date: endDate, lab_type: '101' }).then(function (data) {
+            if (!isCurrent()) return;
                 if (data.RESULT === "1" && Array.isArray(data.LAB_RESULT)) {
                     currentHivResultData = data.LAB_RESULT.map(item => {
                         let resValue = '-';
@@ -116,7 +124,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     uiAlert('ไม่พบข้อมูล', 'ไม่พบผลตรวจในช่วงเวลาที่เลือก', 'info');
                 }
             }).catch(function (err) {
-                console.error(err);
+                if (!isCurrent()) return;
                 uiAlert('เกิดข้อผิดพลาด', 'ไม่สามารถเชื่อมต่อ API ได้', 'error');
             });
     });

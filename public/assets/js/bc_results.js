@@ -122,7 +122,14 @@ document.addEventListener('DOMContentLoaded', function () {
         renderBcTable(currentBcResultData);
     });
 
+    const resetSearch = watchSearch(() => {
+        currentBcResultData = [];
+        updateBcKpiSummary([]);
+        renderBcTable([]);
+    });
+
     document.getElementById('searchBtn').addEventListener('click', function () {
+        const isCurrent = resetSearch();
         let startDate = document.getElementById('start_date').value;
         let endDate = document.getElementById('end_date').value;
 
@@ -134,6 +141,7 @@ document.addEventListener('DOMContentLoaded', function () {
         showSearchProgress('กำลังค้นหาผลตรวจ Blood Chemistry...');
 
         postJson('api/results.php', { start_date: startDate, end_date: endDate, lab_type: '204' }).then(function (data) {
+            if (!isCurrent()) return;
                 if (data.RESULT === "1" && Array.isArray(data.LAB_RESULT) && data.LAB_RESULT.length > 0) {
                     let groupedData = {};
 
@@ -198,6 +206,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     uiAlert('ไม่พบข้อมูล', escapeHtml(msg), 'info');
                 }
             }).catch(function () {
+                if (!isCurrent()) return;
                 uiAlert('Error', 'เกิดข้อผิดพลาดในการดึงข้อมูลจาก Server', 'error');
             });
     });

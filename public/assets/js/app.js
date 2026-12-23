@@ -424,6 +424,19 @@ function downloadCsv(filename, rows) {
 }
 
 // ช่วงวันที่ (date_range.php): ช่องซ่อน #start_date / #end_date เป็น ค.ศ. ช่องที่เห็นเป็น พ.ศ.
+function watchSearch(clear) {
+    let sequence = 0;
+    function reset() {
+        const current = ++sequence;
+        clear();
+        return () => current === sequence;
+    }
+    for (const input of document.querySelectorAll('#start_date, #end_date, #lab_type, #selectLabType')) {
+        input.addEventListener('change', reset);
+    }
+    return reset;
+}
+
 function initDateRange(defaultPreset = 'today') {
     const start = document.getElementById('start_date');
     const end = document.getElementById('end_date');
