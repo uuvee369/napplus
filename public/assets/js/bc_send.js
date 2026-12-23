@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const ITEM_KEYS = ['item_5', 'item_3', 'item_78', 'item_102', 'item_600', 'item_103', 'item_100'];
     const ITEM_NAMES = { item_5: 'WBC', item_3: 'Hb', item_78: 'Cr', item_102: 'Chol', item_600: 'FBS', item_103: 'TG', item_100: 'SGPT (ALT)' };
-    const isNumber = value => /^\d[\d,]*(\.\d+)?$/.test(value);
+    const isNumber = value => /^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(value);
     // ผลที่ NAPPLUS มีอยู่ของใบ เป็น { ชื่อรายการที่ส่ง: ค่า } null = ดึงไม่ได้หรือไม่เจอ
     function napValues(rows) {
         if (!rows.length) return null;
@@ -307,6 +307,9 @@ document.addEventListener('DOMContentLoaded', function () {
                                 const value = String(labResult.lab_order_result ?? '').trim();
                                 if (key && value !== '' && itemRecord[key] === 'N/A') itemRecord[key] = value;
                             });
+                            if (ITEM_KEYS.some(k => /[0-9]/.test(itemRecord[k]) && !isNumber(itemRecord[k]))) {
+                                itemRecord.matchError = 'รูปแบบตัวเลขไม่ถูกต้อง กรุณาตรวจผลใน HOSxP';
+                            }
                             return itemRecord;
                         });
 

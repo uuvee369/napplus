@@ -61,7 +61,7 @@ if ($codes !== []) {
     try {
         $stmt = Database::his()->prepare("
             SELECT lh.hn, lh.order_date, lh.report_date, lo.lab_order_number, lo.lab_items_code, lo.lab_items_name_ref,
-                   REPLACE(lo.lab_order_result, ',', '') AS lab_order_result,
+                   lo.lab_order_result,
                    (lh.confirm_report = 'Y' AND lo.confirm = 'Y') AS reported
               FROM lab_head lh
               INNER JOIN lab_order lo ON lo.lab_order_number = lh.lab_order_number

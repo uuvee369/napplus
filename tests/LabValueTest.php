@@ -53,3 +53,8 @@ checkError('BC สาเหตุยาวเกิน 300 ตัวอักษ
 check('ผล HIV จาก NAPPLUS มีคำ', LabValue::hivFromNap(['result2' => 'Negative', 'result1' => '2']), 'Negative');
 check('ผล HIV จาก NAPPLUS มีแต่รหัส', LabValue::hivFromNap(['result2' => '', 'result1' => '1']), 'Positive');
 check('ผล HIV จาก NAPPLUS ไม่รู้จัก', LabValue::hivFromNap(['result2' => '', 'result1' => '9']), '');
+
+foreach (['1,2','1,,000','1,00,000','1234,000','12 mg','5.2,0'] as $bad) {
+    check("ปฏิเสธรูปแบบ $bad", LabValue::number($bad), null);
+}
+check('คั่นหลักพันและมีทศนิยม', LabValue::number('1,234,000.50'), '1234000.50');

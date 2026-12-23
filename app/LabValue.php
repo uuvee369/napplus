@@ -118,7 +118,8 @@ final class LabValue
     // ตัดจุลภาคให้ ('1,250' => '1250') มีหน่วยหรือตัวอักษร คืน null
     public static function number(string $value): ?string
     {
-        $clean = str_replace(',', '', trim($value));
-        return preg_match('/^\d+(?:\.\d+)?$/', $clean) ? $clean : null;
+        $value = trim($value);
+        if (!preg_match('/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:\.[0-9]+)?$/D', $value)) return null;
+        return str_replace(',', '', $value);
     }
 }

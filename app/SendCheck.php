@@ -45,6 +45,10 @@ final class SendCheck
             $value = trim((string)($order['lab_order_result'] ?? ''));
             if ($name !== null && $value !== '' && $value !== 'N/A') $values[$name] ??= [$value];
         }
+        // ตัวเลขกำกวมหรือมีหน่วยต้องตรวจต้นทาง แม้ผู้ใช้จะกรอกสาเหตุ
+        foreach ($values as [$value]) {
+            if (preg_match('/[0-9]/', $value) && LabValue::number($value) === null) return null;
+        }
         foreach ($request['NAP_RESULTS'] ?? [] as $row) {
             $dates[] = (string)($row['RESULT_DATE'] ?? '');
             $name    = LabValue::bcItemFromNap((string)($row['LAB_ITEM'] ?? ''));

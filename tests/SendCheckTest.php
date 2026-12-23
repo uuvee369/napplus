@@ -62,3 +62,6 @@ foreach (['MATCH_ERROR' => 'อ่านไม่ได้', 'LAB_STATUS' => '�
     checkError('ระงับใบ BC ที่ข้อมูลไม่พร้อม', fn() => SendCheck::verify($blocked, '25990107', []), 'ไม่พบใบนี้');
 }
 check('อ่านสำเร็จแต่ไม่มีผล BC ส่งพร้อมสาเหตุได้', $ok(SendCheck::bc(['REQUEST_DATE' => '25990107', 'HIS_LAB_ORDERS' => []], []), '25990107', []), 'ผ่าน');
+
+$badNumber = ['HIS_LAB_ORDERS' => [['lab_items_code' => 'DEMO', 'lab_order_result' => '1,2']]];
+check('ค่ากำกวมไม่กลายเป็นตรวจไม่ได้', SendCheck::bc($badNumber, ['DEMO' => 'Hb']), null);
