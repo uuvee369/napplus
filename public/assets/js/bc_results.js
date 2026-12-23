@@ -100,7 +100,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${renderBcResultBadge('tg', item.TG)}</td>
             <td>${renderBcResultBadge('sgtp', item.SGTP_ALT)}</td>
             <td>${escapeHtml(item.REQUEST_DATE)}</td>
-            <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG, 'วันที่ตรวจห่างจากวันที่ส่งตรวจเกิน 7 วัน')}</td>
+            <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG, item.REQUEST_DATE, item.RESULT_DATE)}</td>
             <td>${bcDetectedBadge(item.notDetected)}</td>
             <td>${escapeHtml([...item.remarks].join(', ') || '-')}</td>
             <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>

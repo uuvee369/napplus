@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <td>${patientIdHtml(item.PATIENT_ID)}</td>
             <td>${renderHivResultBadge(item.TEST_RESULT)}</td>
             <td>${escapeHtml(item.REQUEST_DATE)}</td>
-            <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG)}</td>
+            <td>${escapeHtml(item.RESULT_DATE)}${dateFlagBadge(item.DATE_FLAG, item.REQUEST_DATE, item.RESULT_DATE)}</td>
             <td>${escapeHtml(item.LAB_REQUEST_ID)}${approvalBadge(item)}</td>
             <td>${detectedBadge(item.IS_DETECTED)}</td>
             <td>${escapeHtml(item.REMARK_NODETECTED)}</td>

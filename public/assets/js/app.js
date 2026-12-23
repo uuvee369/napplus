@@ -590,10 +590,13 @@ function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-/** เครื่องหมายเตือนวันที่ตรวจในหน้าดูผล (DATE_FLAG จาก api/results.php) คำอธิบายขึ้นเมื่อชี้ dateText = คำอธิบายของ flag 'date' */
-function dateFlagBadge(flag, dateText = 'วันที่ส่งตรวจไม่ตรงกับวันที่ตรวจ') {
+/** เครื่องหมายเตือนวันที่ตรวจในหน้าดูผล (DATE_FLAG จาก api/results.php) ชี้แล้วบอกว่าวัน เดือน หรือปีไม่ตรง วันที่รับแบบที่ formatThaiDate คืน ('7 ก.ค. 2569') */
+function dateFlagBadge(flag, requestDate, resultDate) {
     if (!flag) return '';
-    const text = flag === 'year' ? 'ปีที่ตรวจผิด' : dateText;
+    const request = requestDate.split(' '), result = resultDate.split(' ');
+    const diff = ['วัน', 'เดือน', 'ปี'].filter((_, i) => request[i] !== result[i]).join('/');
+    // ไม่รู้วันที่ส่งตรวจ ป้ายขึ้นเพราะวันที่ตรวจเป็นอนาคต (NapDate::resultFlag)
+    const text = request.length < 3 ? 'วันที่ตรวจเป็นวันในอนาคต' : `${diff}ที่ตรวจไม่ตรงกับ${diff}ที่ส่งตรวจ`;
     return ` <span class="badge bg-${flag === 'year' ? 'danger' : 'warning'}-lt" role="img" aria-label="${text}" tabindex="0" data-bs-toggle="tooltip" data-bs-title="${text}"><i class="ti ti-alert-triangle fs-5" aria-hidden="true"></i></span>`;
 }
 // Tabler เปิด tooltip ให้เฉพาะที่มีตอนโหลดหน้า แถวตารางวาดทีหลังจึงผูกที่ body
