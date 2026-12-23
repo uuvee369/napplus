@@ -14,6 +14,7 @@ use NapLab\NapApi;
 use NapLab\NapApiError;
 use NapLab\NapDate;
 use NapLab\NapHnMap;
+use NapLab\NapSent;
 use NapLab\SendCheck;
 
 $startDate = trim((string)($_POST['start_date'] ?? ''));
@@ -52,7 +53,7 @@ foreach (['code_wbc', 'code_hb', 'code_cr', 'code_chol', 'code_fbs', 'code_tg', 
 }
 $codes = array_map(strval(...), array_keys($itemByCode));
 
-// หา HN จากเลข NAP แล้วอ่านผลใน HOSxP ช่วง ±7 วันจากวันส่งตรวจ (ใบละหนึ่งคำสั่ง SELECT)
+// หา HN จากเลข NAP แล้วอ่านผลใน HOSxP ช่วง ±NapSent::DAYS วันจากวันส่งตรวจ (ใบละหนึ่งคำสั่ง SELECT)
 // เรียงผลที่สั่งใกล้วันส่งตรวจที่สุดขึ้นก่อน ใบที่ยังไม่รายงาน (report_date ว่าง) ไว้ท้าย เพราะหน้าเว็บใช้วันที่จากแถวแรก และใช้ผลแรกที่มีค่าของแต่ละรายการ
 $stmt = null;
 if ($codes !== []) {
@@ -78,8 +79,8 @@ foreach ($requests as &$request) {
     $request['HN'] = $hn ?? '';
     if ($hn === null) continue;
     $anchor = NapDate::toIso((string)($request['REQUEST_DATE'] ?? '')) ?: $startDate;
-    $from   = date('Y-m-d', strtotime($anchor . ' -7 days'));
-    $to     = date('Y-m-d', strtotime($anchor . ' +7 days'));
+    $from   = date('Y-m-d', strtotime($anchor . ' -' . NapSent::DAYS . ' days'));
+    $to     = date('Y-m-d', strtotime($anchor . ' +' . NapSent::DAYS . ' days'));
     try {
         $stmt->execute([$hn, $from, $to, $from, $to, ...$codes, $anchor]);
         $request['HIS_LAB_ORDERS'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -89,7 +90,7 @@ foreach ($requests as &$request) {
 }
 unset($request);
 
-// ใบที่ยังไม่ส่งแต่ไม่พบผลในช่วง ±7 วัน: หาผลที่ใกล้ที่สุดในช่วง ±60 วัน (HIS_NEAREST_DATE) ให้หน้าเว็บเตือนว่าวันที่ในใบอาจผิด
+// ใบที่ยังไม่ส่งแต่ไม่พบผลในช่วง ±NapSent::DAYS วัน: หาผลที่ใกล้ที่สุดในช่วง ±60 วัน (HIS_NEAREST_DATE) ให้หน้าเว็บเตือนว่าวันที่ในใบอาจผิด
 // ใช้แค่เตือน ไม่นำผลนี้ไปส่ง เพราะอาจเป็นผลของคนละครั้ง
 if ($stmt) {
     try {
@@ -120,7 +121,7 @@ if ($stmt) {
 }
 
 // ใบที่ส่งแล้ว: ผลที่ NAPPLUS มีอยู่ทีละรายการ (NAP_RESULTS) ให้หน้าเว็บแสดงวันที่ตรวจ ผลการพิจารณา สาเหตุ และหารายการที่ HOSxP มีผลแต่ยังไม่ได้ส่ง (ส่งเพิ่มได้ สปสช. ยืนยัน)
-// RESULT_DATE ที่ส่งคือวันที่สั่ง Lab ใน HOSxP (ห่างวันส่งตรวจได้ ±7 วัน) ค้นเผื่อต้นช่วง 7 วัน และท้าย 30 วันสำหรับผลที่โปรแกรมอื่นลงวันตรวจจริง
+// RESULT_DATE ที่ส่งคือวันที่สั่ง Lab ใน HOSxP (ห่างวันส่งตรวจได้ ±NapSent::DAYS วัน) ค้นเผื่อต้นช่วงเท่ากัน และท้าย 30 วันสำหรับผลที่โปรแกรมอื่นลงวันตรวจจริง
 // ดึงไม่ได้ ใบนั้นไม่มีคีย์นี้ หน้าเว็บจะไม่แสดงปุ่มส่งเพิ่ม
 if (array_any($requests, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ')) {
     try {
@@ -128,7 +129,7 @@ if (array_any($requests, fn($r) => ($r['LAB_STATUS'] ?? '') === 'ตรวจ'))
             'HCODE_LAB'        => config_hcode_lab(),
             'LAB_TYPE'         => LabType::BloodChemistry->value,
             'LAB_REQUEST_ID'   => '',
-            'RESULT_DATE_FROM' => NapDate::toNap(date('Y-m-d', strtotime($startDate . ' -7 days'))),
+            'RESULT_DATE_FROM' => NapDate::toNap(date('Y-m-d', strtotime($startDate . ' -' . NapSent::DAYS . ' days'))),
             'RESULT_DATE_TO'   => NapDate::toNap(date('Y-m-d', strtotime($endDate . ' +30 days'))),
             'LAB_STATUS'       => '1',
         ]);

@@ -19,8 +19,8 @@ final class NapSent
         return array_keys(array_filter($codes, fn($c) => array_intersect($labCodes, $c) !== []));
     }
 
-    // ใบ NAP กับวันสั่งแล็บใน HOSxP ห่างกันได้ (ช่วงเดียวกับ HivMatch และ api/bc_requests.php)
-    public const DAYS = 7;
+    // ใบ NAP กับวันสั่งแล็บใน HOSxP ห่างกันได้กี่วัน ใช้ค่านี้ที่เดียวทั้ง HIV และ BC (ผู้ใช้เปลี่ยนจาก 7 เป็น 14 เมื่อ 23 ธ.ค. 2569)
+    public const DAYS = 14;
 
     /** วันที่ส่งตรวจ (ISO) ของใบที่ส่งผลแล้ว ต่อ PATIENT_ID: ใบที่ NAP บอกว่าตรวจแล้ว หรือมีผลใน get_lab_result (ผลไม่มี PATIENT_ID จึงหาผ่านเลขใบ) */
     public static function sentDates(array $requests, array $results): array
@@ -48,7 +48,7 @@ final class NapSent
         $hcode = config_hcode();
         if (!napplus_configured() || $hcode === '') return $sent; // NAP ไม่พร้อม: ทุกใบเป็นยังไม่ส่ง
 
-        // เผื่อช่วง: ใบสั่งต้นช่วงอาจจับกับใบ NAP ที่ออกก่อนวันแรกไม่เกิน 7 วัน
+        // เผื่อช่วง: ใบสั่งต้นช่วงอาจจับกับใบ NAP ที่ออกก่อนวันแรกไม่เกิน DAYS วัน
         $from = NapDate::toNap(date('Y-m-d', strtotime($startIso . ' -' . self::DAYS . ' days')));
         $to   = NapDate::toNap(date('Y-m-d', strtotime($endIso . ' +' . self::DAYS . ' days')));
         // ผลหาถึงท้ายช่วง +30 วัน เหมือน api/hiv_requests.php และ api/bc_requests.php (ผลอาจลงทีหลัง)
@@ -79,11 +79,11 @@ final class NapSent
         return $sent;
     }
 
-    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: ทุกประเภทในใบต้องส่งแล้ว วันส่งตรวจห่างได้ไม่เกิน 7 วัน (Anti-HIV กุญแจ CID, BC กุญแจ HN)
-     *  shortcut: ไม่กันใบ NAP ใบเดียวนับให้ใบสั่งสองใบแบบ HivMatch ยอดเกินได้เมื่อคนเดียวสั่ง HIV สองครั้งใน 7 วัน (สถิติเท่านั้น ไม่กระทบการส่ง) */
+    /** ใบสั่งแล็บวันที่ $orderDate ส่งแล้วไหม: ทุกประเภทในใบต้องส่งแล้ว วันส่งตรวจห่างได้ไม่เกิน DAYS วัน (Anti-HIV กุญแจ CID, BC กุญแจ HN)
+     *  shortcut: ไม่กันใบ NAP ใบเดียวนับให้ใบสั่งสองใบแบบ HivMatch ยอดเกินได้เมื่อคนเดียวสั่ง HIV สองครั้งใน DAYS วัน (สถิติเท่านั้น ไม่กระทบการส่ง) */
     public static function isSent(array $sent, array $types, string $cid, string $hn, string $orderDate): bool
     {
-        // นับเป็นวัน ไม่ใช่วินาที: เขตเวลาที่มีเวลาออมแสง 7 วันอาจเกิน 7×86400 วินาที
+        // นับเป็นวัน ไม่ใช่วินาที: เขตเวลาที่มีเวลาออมแสง 14 วันอาจเกิน 14×86400 วินาที
         $order = \DateTimeImmutable::createFromFormat('!Y-m-d', $orderDate);
         return $order !== false && $types !== [] && array_all($types, function ($t) use ($sent, $cid, $hn, $order) {
             $dates = $sent[$t][(string)$t === LabType::BloodChemistry->value ? $hn : $cid] ?? [];

@@ -71,7 +71,7 @@ try {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, $e->getMessage());
 }
 
-// RESULT_DATE = REQUEST_DATE ที่หน้าส่งมา: HIV ส่งวันส่งตรวจของใบ NAP, BC ส่งวันสั่งแล็บใน HOSxP (ห่างกันได้ไม่เกิน 7 วัน)
+// RESULT_DATE = REQUEST_DATE ที่หน้าส่งมา: HIV ส่งวันส่งตรวจของใบ NAP, BC ส่งวันสั่งแล็บใน HOSxP (ห่างกันได้ไม่เกิน NapSent::DAYS วัน)
 $header = [
     'HCODE_LAB'        => $hcodeLab,
     'LAB_TYPE'         => $labType->value,
