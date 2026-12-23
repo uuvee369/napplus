@@ -20,3 +20,9 @@ check('ข้อความเมื่อค่า HIS ผิดชี้ไ�
 check('NAPPLUS ใช้ค่าจาก .env', napplus_config_from(['NAPPLUS_USER' => 'LAB11111', 'NAPPLUS_PASSWORD' => 'envkey']),
     ['username' => 'LAB11111', 'password' => 'envkey']);
 check('NAPPLUS ไม่มีค่า = ว่าง', napplus_config_from([]), ['username' => '', 'password' => '']);
+
+$noCa = __DIR__ . '/missing-demo-ca.pem';
+$pg = his_config_from(['HIS_DB_HOST'=>'db.example.invalid','HIS_DB_USER'=>'demo','HIS_DB_NAME'=>'demo','HIS_DB_SSL_CA'=>$noCa]);
+check('อ่าน CA ตามค่าติดตั้ง', $pg['ssl_ca'], $noCa);
+checkError('หยุดก่อนเปิด PostgreSQL เมื่ออ่าน CA ไม่ได้', fn() => \NapLab\Database::connectHis($pg), 'CA file');
+checkError('หยุดก่อนเปิด MySQL เมื่ออ่าน CA ไม่ได้', fn() => \NapLab\Database::connectLocal('db.example.invalid', 3306, 'demo', 'demo', '', $noCa), 'CA file');

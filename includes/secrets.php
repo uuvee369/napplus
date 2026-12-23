@@ -21,7 +21,9 @@ function secret_env_values(array $env, array $envKeys, array $defaults = []): ar
 
 function his_config_from(array $env): array
 {
-    return secret_env_values($env, HIS_ENV_KEYS, ['port' => '5432']);
+    $config = secret_env_values($env, HIS_ENV_KEYS, ['port' => '5432']);
+    if (trim($env['HIS_DB_SSL_CA'] ?? '') !== '') $config['ssl_ca'] = trim($env['HIS_DB_SSL_CA']);
+    return $config;
 }
 
 function his_config(): array

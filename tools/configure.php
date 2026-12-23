@@ -4,7 +4,7 @@ declare(strict_types=1);
 // ย้ายจาก config.ini เดิมไป .env ครั้งเดียว: php tools/configure.php migrate
 // ติดตั้งใหม่ไม่ใช้ไฟล์นี้: กรอก .env นำเข้าฐาน MySQL เอง แล้วเปิดเว็บ หน้า setup.php จะตรวจและแจ้งปัญหา
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-require_once __DIR__ . '/../includes/config.php';
+require_once __DIR__ . '/../app/bootstrap.php';
 
 // ถอดเฉพาะระหว่างย้ายจากระบบเดิม ถ้ากุญแจหายให้หยุดก่อนเขียนข้อมูล
 function legacy_env_value(array $config, string $section, string $key, string $default): string {
@@ -47,8 +47,8 @@ function connect_naplab_db(array $env): PDO {
     if ($port === false || str_contains($host, ';') || !preg_match('/^[a-zA-Z0-9_-]+$/D', $name)) {
         throw new RuntimeException('ตรวจชื่อฐาน Host และ Port ของ NapLab');
     }
-    return new PDO("mysql:host=$host;port=$port;dbname=$name;charset=utf8mb4", $env['NAPLAB_DB_USER'], $env['NAPLAB_DB_PASSWORD'] ?? '',
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 5]);
+    return \NapLab\Database::connectLocal($host, $port, $name, $env['NAPLAB_DB_USER'],
+        $env['NAPLAB_DB_PASSWORD'] ?? '', $env['NAPLAB_DB_SSL_CA'] ?? '');
 }
 
 function write_new_env(string $path, array $env): void {
