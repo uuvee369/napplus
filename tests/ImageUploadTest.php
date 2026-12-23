@@ -30,6 +30,11 @@ $_FILES = ['avatar' => ['error' => UPLOAD_ERR_OK, 'size' => filesize($tmp), 'tmp
 $out = __DIR__ . '/../public/uploads/avatars/test-webp.webp';
 image_save_webp('avatar', 'avatars', 'test-webp');
 check('รูปโปรไฟล์เป็น WebP 256x256', [getimagesize($out)[0] ?? 0, getimagesize($out)[1] ?? 0, getimagesize($out)['mime'] ?? ''], [256, 256, 'image/webp']);
+$before = file_get_contents($out);
+checkError('เขียนไม่ครบ ไม่แทนที่รูป', fn() => image_replace('avatars', 'test-webp', 'webp', fn($path) => file_put_contents($path, 'demo')), 'บันทึกไฟล์ไม่สำเร็จ');
+check('ไฟล์เดิมยังเหมือนเดิม', file_get_contents($out) === $before, true);
+image_save_webp('avatar', 'avatars', 'test-webp');
+check('เขียนทับได้เมื่อรูปใหม่ผ่าน', getimagesize($out)['mime'], 'image/webp');
 image_delete('avatars', 'test-webp');
 check('ลบรูปโปรไฟล์แล้วไม่มีไฟล์', file_exists($out), false);
 

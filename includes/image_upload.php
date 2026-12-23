@@ -12,10 +12,11 @@ const IMAGE_TYPES = [
 ];
 
 /** ลบรูป $name ทุกนามสกุลใน uploads/$dir */
-function image_delete(string $dir, string $name): void
+function image_delete(string $dir, string $name, ?string $keep = null): void
 {
     // svg: ลบตราที่อัปโหลดไว้ก่อนเลิกรับ SVG ด้วย ไม่งั้นไฟล์ยังเปิดจาก URL ตรงได้
     foreach ([...IMAGE_TYPES, 'svg'] as $ext) {
+        if ($ext === $keep) continue;
         $path = dirname(__DIR__) . "/public/uploads/{$dir}/{$name}.{$ext}";
         if (file_exists($path)) @unlink($path);
     }
@@ -46,6 +47,9 @@ function image_check(string $field): string
     if ($ext === null) {
         throw new RuntimeException('รองรับไฟล์ ' . strtoupper(implode(', ', IMAGE_TYPES)) . ' เท่านั้น');
     }
+    $info = @getimagesize($file['tmp_name']);
+    if (!$info || (IMAGE_TYPES[$info['mime']] ?? null) !== $ext) throw new RuntimeException('เปิดไฟล์รูปไม่ได้ ไฟล์อาจเสีย');
+    if ($info[0] * $info[1] > 40_000_000) throw new RuntimeException('รูปมีความละเอียดสูงเกินไป กรุณาย่อรูปก่อนอัปโหลด');
     return $ext;
 }
 
@@ -53,15 +57,17 @@ function image_check(string $field): string
 function image_save(string $field, string $dir, string $name): string
 {
     $ext  = image_check($field);
-    $file = $_FILES[$field];
-    $uploadDir = dirname(__DIR__) . "/public/uploads/{$dir}/";
-    if (!is_dir($uploadDir)) {
-        @mkdir($uploadDir, 0777, true);
-    }
-    image_delete($dir, $name);
-    if (!move_uploaded_file($file['tmp_name'], $uploadDir . "{$name}.{$ext}")) {
-        throw new RuntimeException('บันทึกไฟล์ไม่สำเร็จ กรุณาตรวจสอบสิทธิ์โฟลเดอร์');
-    }
+    $tmp = $_FILES[$field]['tmp_name'];
+    if (!is_uploaded_file($tmp)) throw new RuntimeException('ตรวจสอบไฟล์อัปโหลดไม่ได้');
+    $image = @imagecreatefromstring((string)file_get_contents($tmp));
+    if (!$image) throw new RuntimeException('เปิดไฟล์รูปไม่ได้ ไฟล์อาจเสีย');
+    imagesavealpha($image, true);
+    image_replace($dir, $name, $ext, static fn($path) => match ($ext) {
+        'jpg' => imagejpeg($image, $path, 95),
+        'png' => imagepng($image, $path),
+        'webp' => imagewebp($image, $path, 95),
+        'gif' => imagegif($image, $path),
+    });
     return "uploads/{$dir}/{$name}.{$ext}?v=" . time();
 }
 
@@ -70,10 +76,6 @@ function image_save_webp(string $field, string $dir, string $name, int $size = 2
 {
     $ext = image_check($field);
     $tmp = $_FILES[$field]['tmp_name'];
-    [$w, $h] = getimagesize($tmp) ?: [0, 0];
-    if ($w * $h > 40_000_000) { // กันหน่วยความจำเต็มตอนเปิดรูปใหญ่มาก
-        throw new RuntimeException('รูปมีความละเอียดสูงเกินไป กรุณาย่อรูปก่อนอัปโหลด');
-    }
     $src = @imagecreatefromstring((string)file_get_contents($tmp));
     if ($src === false) {
         throw new RuntimeException('เปิดไฟล์รูปไม่ได้ ไฟล์อาจเสีย');
@@ -89,12 +91,24 @@ function image_save_webp(string $field, string $dir, string $name, int $size = 2
     imagesavealpha($out, true);
     imagecopyresampled($out, $src, 0, 0, intdiv(imagesx($src) - $side, 2), intdiv(imagesy($src) - $side, 2), $size, $size, $side, $side);
 
-    $uploadDir = dirname(__DIR__) . "/public/uploads/{$dir}/";
-    if (!is_dir($uploadDir)) {
-        @mkdir($uploadDir, 0777, true);
-    }
-    image_delete($dir, $name);
-    if (!imagewebp($out, $uploadDir . "{$name}.webp", 85)) {
-        throw new RuntimeException('บันทึกไฟล์ไม่สำเร็จ กรุณาตรวจสอบสิทธิ์โฟลเดอร์');
+    image_replace($dir, $name, 'webp', static fn($path) => imagewebp($out, $path, 85));
+}
+
+// เขียนและตรวจในไดเรกทอรีเดียวกับปลายทาง เปลี่ยนชื่อสำเร็จแล้วจึงลบนามสกุลเดิม
+function image_replace(string $dir, string $name, string $ext, callable $write): void
+{
+    $folder = dirname(__DIR__) . "/public/uploads/$dir";
+    $error = 'บันทึกไฟล์ไม่สำเร็จ กรุณาตรวจสอบสิทธิ์โฟลเดอร์';
+    if (!is_dir($folder) && !@mkdir($folder, 0750, true) && !is_dir($folder)) throw new RuntimeException($error);
+    $tmp = $folder . '/.' . bin2hex(random_bytes(16)) . '.tmp';
+    try {
+        if (!$write($tmp)) throw new RuntimeException($error);
+        $info = @getimagesize($tmp);
+        if (!$info || (IMAGE_TYPES[$info['mime']] ?? null) !== $ext || !@rename($tmp, "$folder/$name.$ext")) {
+            throw new RuntimeException($error);
+        }
+        image_delete($dir, $name, $ext);
+    } finally {
+        if (is_file($tmp)) @unlink($tmp);
     }
 }
