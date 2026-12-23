@@ -118,9 +118,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
                     <th scope="col">เพศ</th>
                     <th scope="col">ประเภท</th>
                     <th scope="col">กลุ่มแล็บ</th>
-                    <th scope="col">รายการตรวจ</th>
-                    <th scope="col">ผลตรวจ (TEXT)</th>
-                    <th scope="col">ผลตรวจ (COI)</th>
+                    <th scope="col">รายการและผลตรวจ</th>
                     <th scope="col">สถานะรายงาน</th>
                 </tr>
             </thead>

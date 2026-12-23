@@ -53,9 +53,7 @@ require dirname(__DIR__) . '/app/views/layout_top.php';
           <th scope="col">อายุ (ปี)</th>
           <th scope="col">เพศ</th>
           <th scope="col">ประเภท</th>
-          <th scope="col">รายการตรวจ</th>
-          <th scope="col">ผลตรวจ (Text)</th>
-          <th scope="col">ผลตรวจ (COI)</th>
+          <th scope="col">รายการและผลตรวจ</th>
           <th scope="col">สถานะรายงานผล</th>
         </tr>
       </thead>

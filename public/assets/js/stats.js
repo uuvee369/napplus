@@ -354,23 +354,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 ? '<span class="text-info-emphasis fw-bold"><i class="ti ti-gender-male fs-5 me-1" aria-hidden="true"></i>ชาย</span>'
                 : (row.sex == '2' || row.sex == 'หญิง' ? '<span class="text-danger-emphasis fw-bold"><i class="ti ti-gender-female fs-5 me-1" aria-hidden="true"></i>หญิง</span>' : '<span class="text-secondary">-</span>');
 
-            let catBadge = `<span class="badge bg-secondary-lt">${escapeHtml(row.lab_category || '-')}</span>`;
-            if ((row.lab_category || '').includes('Anti-HIV')) catBadge = `<span class="badge bg-danger-lt"><i class="ti ti-medical-cross fs-5" aria-hidden="true"></i> Anti-HIV</span>`;
-            else if ((row.lab_category || '').includes('Blood Chem')) catBadge = `<span class="badge bg-warning-lt"><i class="ti ti-droplet fs-5" aria-hidden="true"></i> Blood Chem</span>`;
-
-            let resTextBadge = '<span class="text-secondary">-</span>';
-            if (row.lab_result_text) {
-                const uRes = row.lab_result_text.toUpperCase();
-                if (uRes.includes('NEG') || uRes.includes('NON')) {
-                    resTextBadge = `<span class="badge bg-success-lt"><i class="ti ti-check fs-5" aria-hidden="true"></i> ${escapeHtml(row.lab_result_text)}</span>`;
-                } else if (uRes.includes('POS') || uRes.includes('REACTIVE')) {
-                    resTextBadge = `<span class="badge bg-danger-lt"><i class="ti ti-alert-triangle fs-5" aria-hidden="true"></i> ${escapeHtml(row.lab_result_text)}</span>`;
-                } else {
-                    resTextBadge = `<span class="badge bg-secondary-lt font-monospace">${escapeHtml(row.lab_result_text)}</span>`;
-                }
-            }
-
-            const numResult = row.lab_result_numeric ? `<span class="badge bg-secondary-lt font-monospace">${escapeHtml(row.lab_result_numeric)}</span>` : '<span class="text-secondary">-</span>';
+            const catBadge = escapeHtml(row.lab_category || '-');
 
             let repBadge = `<span class="badge bg-secondary-lt"><i class="ti ti-clock fs-5" aria-hidden="true"></i> ${escapeHtml(row.report_status || 'รอรายงานผล')}</span>`;
             if ((row.report_status || '').includes('รายงาน') && !(row.report_status || '').includes('รอ')) {
@@ -389,9 +373,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td class="text-center">${sexText}</td>
                 <td class="text-center">${typeBadge}</td>
                 <td class="text-center">${catBadge}</td>
-                <td class="text-start"><div class="fw-semibold text-body-emphasis text-truncate " title="${escapeHtml(row.lab_name || '')}">${escapeHtml(row.lab_name || '-')}</div></td>
-                <td class="text-center">${resTextBadge}</td>
-                <td class="text-center">${numResult}</td>
+                <td>${orderResultLines(row).map(escapeHtml).join('<br>')}</td>
                 <td class="text-center">${repBadge}</td>
             </tr>`;
         });
@@ -467,7 +449,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const csvRows = [[
             'ลำดับ', 'สถานะส่ง API', 'วันที่สั่งตรวจ', 'เวลาสั่งตรวจ', 'HN', 'เลขบัตรประชาชน', 'ชื่อ-สกุล ผู้ป่วย',
-            'อายุ (ปี)', 'เพศ', 'ประเภท (OPD/IPD)', 'กลุ่มประเภท LAB', 'รายการตรวจ', 'ผลตรวจ (TEXT)', 'ผลตรวจ (COI)',
+            'อายุ (ปี)', 'เพศ', 'ประเภท (OPD/IPD)', 'กลุ่มประเภท LAB', 'รายการและผลตรวจ',
             'สถานะรายงานผล'
         ]];
         filtered.forEach((r, idx) => csvRows.push([
@@ -482,9 +464,7 @@ document.addEventListener('DOMContentLoaded', function () {
             r.sex == '1' || r.sex == 'ชาย' ? 'ชาย' : (r.sex == '2' || r.sex == 'หญิง' ? 'หญิง' : ''),
             r.type_opd_ipd || '',
             r.lab_category || '',
-            r.lab_name || '',
-            r.lab_result_text || '',
-            r.lab_result_numeric || '',
+            orderResultLines(r).join('\n'),
             r.report_status || ''
         ]));
 

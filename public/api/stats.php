@@ -13,23 +13,6 @@ require_once dirname(__DIR__, 2) . '/includes/config.php';
 require_once dirname(__DIR__, 2) . '/includes/preflight.php';
 require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
-#[\NoDiscard]
-function clean_utf8_stat($val) {
-    if ($val === null) return null;
-    if (is_string($val)) {
-        if (!mb_check_encoding($val, 'UTF-8')) {
-            $converted = @iconv('TIS-620', 'UTF-8//IGNORE', $val);
-            if ($converted !== false && mb_check_encoding($converted, 'UTF-8')) {
-                $val = $converted;
-            } else {
-                $val = @iconv('UTF-8', 'UTF-8//IGNORE', $val);
-            }
-        }
-        return trim($val);
-    }
-    return $val;
-}
-
 $start_date = trim((string)($_POST['start_date'] ?? $_GET['start_date'] ?? ''));
 $end_date   = trim((string)($_POST['end_date'] ?? $_GET['end_date'] ?? ''));
 $lab_type   = trim((string)($_POST['lab_type'] ?? $_GET['lab_type'] ?? 'all'));
@@ -74,66 +57,8 @@ try {
     exit;
 }
 
-$in_placeholders = implode(',', array_fill(0, count($target_codes), '?'));
-
-$sql = "SELECT
-  h.hn AS hn,
-  pt.cid AS cid,
-  CAST(CONCAT(COALESCE(pt.pname,''), COALESCE(pt.fname,''), ' ', COALESCE(pt.lname,'')) AS VARCHAR(250)) AS ptname,
-  CASE WHEN h.department = 'OPD' THEN v.age_y ELSE a.age_y END AS age,
-  pt.sex AS sex,
-  h.department AS type_opd_ipd,
-  lp.lab_perform_status_name AS report_status,
-  h.order_date AS order_date,
-  h.order_time AS order_time,
-  h.lab_order_number AS lab_order_number,
-  STRING_AGG(DISTINCT lo.lab_items_code::text, ',') AS matched_lab_codes,
-  STRING_AGG(DISTINCT li.lab_items_name, ' / ') AS lab_name,
-  MAX(CASE WHEN NOT TRIM(lo.lab_order_result) ~ '^[0-9]*[.]{0,1}[0-9]+$' THEN lo.lab_order_result END) AS lab_result_text,
-  MAX(CASE WHEN TRIM(lo.lab_order_result) ~ '^[0-9]*[.]{0,1}[0-9]+$' THEN lo.lab_order_result END) AS lab_result_numeric
-FROM
-  lab_head h
-  LEFT OUTER JOIN patient pt ON pt.hn = h.hn
-  LEFT OUTER JOIN vn_stat v ON v.vn = h.vn
-  LEFT OUTER JOIN an_stat a ON a.an = h.vn
-  LEFT OUTER JOIN lab_perform_status lp ON lp.lab_perform_status_id = h.lab_perform_status_id
-  INNER JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
-  LEFT OUTER JOIN lab_items li ON li.lab_items_code = lo.lab_items_code
-WHERE
-  h.order_date BETWEEN ? AND ?
-  AND lo.lab_items_code IN ($in_placeholders)
-GROUP BY
-  h.lab_order_number,
-  h.hn,
-  pt.cid,
-  pt.pname,
-  pt.fname,
-  pt.lname,
-  v.age_y,
-  a.age_y,
-  pt.sex,
-  h.department,
-  lp.lab_perform_status_name,
-  h.order_date,
-  h.order_time
-ORDER BY
-  h.order_date DESC,
-  h.order_time DESC";
-
-if ($summaryOnly) {
-    $sql = "SELECT h.hn, pt.cid, h.order_date, STRING_AGG(DISTINCT lo.lab_items_code::text, ',') AS matched_lab_codes
-        FROM lab_head h JOIN lab_order lo ON lo.lab_order_number = h.lab_order_number
-        LEFT JOIN patient pt ON pt.hn = h.hn
-        WHERE h.order_date BETWEEN ? AND ? AND lo.lab_items_code IN ($in_placeholders)
-        GROUP BY h.lab_order_number, h.hn, pt.cid, h.order_date";
-}
-
-$queryParams = array_merge([$start_date, $end_date], $target_codes);
-
 try {
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($queryParams);
-    $rows = $stmt->fetchAll();
+    $rows = \NapLab\HosxpOrders::read($pdo, $target_codes, $start_date, $end_date, $summaryOnly);
 
     // ส่งแล้วหรือยัง ถาม NAPPLUS ทีละประเภท (CID เดียวกันอาจส่ง Anti-HIV แล้วแต่ BC ยังไม่ส่ง) ดู app/NapSent.php
     $nap_types_to_check = match (strtolower($lab_type)) {
@@ -148,22 +73,11 @@ try {
 
     $timeline_map = []; // [date => ['sent' => n, 'pending' => n]]
 
-    $lab_items_dict = [];
-    if (!$summaryOnly) try {
-        $dict_placeholders = implode(',', array_fill(0, count($target_codes), '?'));
-        $stmtDict = $pdo->prepare("SELECT lab_items_code, lab_items_name FROM lab_items WHERE lab_items_code IN ($dict_placeholders)");
-        $stmtDict->execute($target_codes);
-        while ($drow = $stmtDict->fetch(PDO::FETCH_ASSOC)) {
-            $cd = (int)$drow['lab_items_code'];
-            $lab_items_dict[$cd] = clean_utf8_stat($drow['lab_items_name']);
-        }
-    } catch (Throwable $_eDict) {}
-
     $lab_items_summary = [];
 
     $cleaned_rows = [];
     foreach ($rows as $idx => $row) {
-        $cleaned = array_map(clean_utf8_stat(...), $row);
+        $cleaned = $row;
 
         $cid       = (string)($cleaned['cid'] ?? '');
         $hn        = (string)($cleaned['hn'] ?? '');
@@ -211,7 +125,7 @@ try {
                     default               => ['Other LAB', 'other', 99],
                 };
 
-                $itemName = $lab_items_dict[$rc] ?? ('รหัสแล็บ ' . $rc);
+                $itemName = array_find($row['items'], fn($item) => (int)$item['code'] === $rc)['name'] ?? ('รหัสแล็บ ' . $rc);
 
                 $lab_items_summary[$rc] = [
                     'code'          => $rc,

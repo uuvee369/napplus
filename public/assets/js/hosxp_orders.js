@@ -25,34 +25,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return '<span class="badge bg-danger-lt"><i class="ti ti-x fs-5 me-1" aria-hidden="true"></i>ยังไม่ส่ง</span>';
     }
 
-    function renderLabResultText(text) {
-        let t = escapeHtml(String(text || '').trim());
-        if (!t || t === '-' || t === 'null') {
-            return '<span class="text-secondary">-</span>';
-        }
-        let lower = t.toLowerCase();
-        if (lower.includes('neg') || lower.includes('non') || lower === 'negative') {
-            return `<span class="badge bg-success-lt"><i class="ti ti-check fs-5 me-1" aria-hidden="true"></i>${t}</span>`;
-        }
-        if (lower.includes('pos') || lower.includes('react') || lower === 'positive') {
-            return `<span class="badge bg-danger-lt"><i class="ti ti-x fs-5 me-1" aria-hidden="true"></i>${t}</span>`;
-        }
-        return `<span class="fw-bold">${t}</span>`;
-    }
-
-    function renderLabResultNumeric(val) {
-        if (val === null || val === undefined || val === '') {
-            return '<span class="text-secondary">-</span>';
-        }
-        let num = parseFloat(val);
-        if (!isNaN(num)) {
-            let isHigh = num >= 1.0;
-            let color = isHigh ? 'text-danger' : 'text-success';
-            return `<span class="fw-bold font-monospace ${color}">${escapeHtml(val)}</span>`;
-        }
-        return `<span class="fw-bold">${escapeHtml(val)}</span>`;
-    }
-
     function renderReportStatusBadge(status) {
         let s = escapeHtml(String(status || '').trim());
         if (!s || s === '-' || s === 'null') {
@@ -88,9 +60,7 @@ document.addEventListener('DOMContentLoaded', function () {
             <td class="text-center">${item.age ? escapeHtml(item.age) + ' ปี' : '-'}</td>
             <td class="text-center">${formatSex(item.sex)}</td>
             <td class="text-center">${renderTypeBadge(item.type_opd_ipd)}</td>
-            <td class="text-start">${item.lab_name ? `<span class="small text-body fw-semibold">${escapeHtml(item.lab_name)}</span>` : '-'}</td>
-            <td class="text-center">${renderLabResultText(item.lab_result_text)}</td>
-            <td class="text-center">${renderLabResultNumeric(item.lab_result_numeric)}</td>
+            <td>${orderResultLines(item).map(escapeHtml).join('<br>')}</td>
             <td class="text-center">${renderReportStatusBadge(item.report_status)}</td>
         </tr>`;
     }
@@ -220,7 +190,7 @@ document.addEventListener('DOMContentLoaded', function () {
         let csvRows = [[
             'ลำดับ', 'สถานะส่ง API', 'วันที่สั่งตรวจ', 'เวลาสั่งตรวจ', 'HN', 'เลขบัตรประชาชน', 'ชื่อ-สกุล ผู้ป่วย',
             'อายุ (ปี)', 'เพศ', 'ประเภทผู้ป่วย',
-            'รายการตรวจ', 'ผลตรวจ (Text)', 'ผลตรวจ (COI)', 'สถานะรายงานผล', 'รหัสคำสั่งตรวจ'
+            'รายการและผลตรวจ', 'สถานะรายงานผล', 'รหัสคำสั่งตรวจ'
         ]];
         exportData.forEach((item, index) => {
             let sexText = '-';
@@ -242,9 +212,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 item.age ? Number(item.age) : '-',
                 sexText,
                 item.type_opd_ipd || '-',
-                item.lab_name || '-',
-                item.lab_result_text || '-',
-                item.lab_result_numeric || '-',
+                orderResultLines(item).join('\n'),
                 statusText,
                 item.lab_order_number || '-'
             ]);

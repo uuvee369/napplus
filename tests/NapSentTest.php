@@ -49,3 +49,9 @@ $dashboard = file_get_contents(__DIR__ . '/../public/assets/js/index.js');
 $statsSource = file_get_contents(__DIR__ . '/../public/api/stats.php');
 check('การ์ดขอเฉพาะยอด', str_contains($dashboard, "summary_only: '1'"), true);
 check('ตอบยอดโดยไม่แนบรายการผู้ป่วย', str_contains($statsSource, "echo json_encode(['success' => true, 'summary' => \$summary]);"), true);
+
+$testItem = ['lab_order_number'=>'DEMO', 'lab_items_code'=>'A', 'lab_items_name'=>'Example A', 'lab_order_result'=>'12', 'reported'=>true];
+$grouped = \NapLab\HosxpOrders::group([$testItem, ['lab_items_code'=>'B','lab_items_name'=>'Example B','lab_order_result'=>'42'] + $testItem]);
+check('หนึ่งใบหลายรายการคงผลตรงตามชื่อ', array_column($grouped[0]['items'], 'value', 'name'), ['Example A'=>'12','Example B'=>'42']);
+check('รายงานไม่แสดงผลที่ยังไม่ยืนยัน', \NapLab\HosxpOrders::group([['reported'=>false] + $testItem])[0]['items'][0]['value'], \NapLab\LabValue::NOT_REPORTED);
+check('โหมดสรุปไม่สร้างผลรายคน', isset(\NapLab\HosxpOrders::group([['lab_order_number'=>'DEMO','lab_items_code'=>'A']])[0]['items']), false);

@@ -383,6 +383,10 @@ document.addEventListener('input', e => {
     if (e.target.id === 'tableSearch' && lastPaginated) paginateRows(...lastPaginated);
 });
 
+function orderResultLines(row) {
+    return row.items.map(item => `[${item.code}] ${item.name} — ${item.value || '-'}`);
+}
+
 // CSV ใส่ BOM ให้ Excel อ่านภาษาไทยถูก
 function downloadCsv(filename, rows) {
     const cell = v => {
