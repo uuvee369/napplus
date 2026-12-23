@@ -43,7 +43,7 @@ context.window.PAGE = { notReported: 'รอผล' };
 context.document.addEventListener = (name, fn) => { if (name === 'DOMContentLoaded') fn(); };
 context.initDateRange = () => {};
 const bc = fs.readFileSync(__dirname + '/../public/assets/js/bc_send.js', 'utf8');
-run(bc.slice(0, bc.indexOf('    function updateBcKpiSummary')) + 'globalThis.batch = canSendAll; });');
+run(bc.slice(0, bc.indexOf('    function updateBcKpiSummary')) + 'globalThis.batch = canSendAll; globalThis.bcActions = actionsHtml; globalThis.bcDate = dateHtml; });');
 const pending = { SEND_VERSION: 'demo', raw_status: 'รอตรวจ', remark: '' };
 assert.equal(context.batch(pending), false);
 assert.equal(context.batch({ ...pending, item_5: 'รอผล' }), false);
@@ -60,3 +60,19 @@ for (const [value, category] of [['ผิดปกติ', 'positive'], ['ไม
 }
 assert.match(context.renderHivResultBadge('ผิดปกติ'), /bg-danger-lt/);
 assert.match(context.renderHivResultBadge('Positive / Negative'), /ตรวจสอบผล/);
+
+// ช่องวันที่ตรวจ: มีวันเดียวเป็นข้อความ หลายวันเป็นตัวเลือก วันเดิมที่ผิดยังแสดงแต่ไม่ใช่วันที่เซิร์ฟเวอร์ให้ส่ง
+assert.doesNotMatch(context.testDateHtml('demo', { 25690705: 'ส่งตรวจ' }, '25690705'), /<select/);
+assert.equal((context.testDateHtml('demo', { 25690705: 'ส่งตรวจ', 25690707: 'สั่งแล็บ' }, '25690707').match(/<option/g)).length, 2);
+assert.match(context.testDateHtml('demo', { 25690705: 'ส่งตรวจ' }, '27840705'), /value="27840705" selected/);
+assert.doesNotMatch(context.testDateHtml('"><b>', { 25690705: '<b>', 25690707: 'x' }, '25690705'), /<b>/);
+context.window.PAGE.canEdit = true;
+const sentBc = { SEND_VERSION: 'demo', raw_status: 'ตรวจ', remark: '', napRemarks: '', napDate: '25690707', napValues: { WBC: '1' }, item_5: '2', REQUEST_DATE: '25690705', DATES: { 25690705: 'ส่งตรวจ', 25690707: 'สั่งแล็บ' } };
+assert.match(context.bcActions(sentBc), /data-edit/);
+const moved = context.bcActions({ ...sentBc, testDate: '25690705' });
+assert.match(moved, /บันทึก/);
+assert.doesNotMatch(moved, /data-edit/); // แก้ผลใช้วันเดิม ต้องบันทึกวันที่ก่อน
+assert.match(context.bcDate(sentBc), /<select/);
+assert.doesNotMatch(context.bcDate({ ...sentBc, SEND_VERSION: '' }), /<select/);
+context.window.PAGE.canEdit = false;
+assert.doesNotMatch(context.bcDate(sentBc), /<select/);

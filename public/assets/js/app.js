@@ -782,6 +782,24 @@ function remarkInput(requestId, value) {
     return `<input type="text" class="form-control form-control-sm" maxlength="300" placeholder="กรอกสาเหตุ" aria-label="สาเหตุที่ตรวจไม่ได้ ของใบ ${escapeHtml(requestId)}" data-remark="${escapeHtml(requestId)}" value="${escapeHtml(value)}">`;
 }
 
+// ช่องวันที่ตรวจในแถว: options = DATES จาก SendCheck::dates, value = วันที่ที่จะส่งหรือที่ NAPPLUS มี มีวันเดียวแสดงเป็นข้อความ
+function testDateHtml(requestId, options, value) {
+    const text = date => formatThaiDate(napToIso(date));
+    const dates = { ...options };
+    if (value && !dates[value]) dates[value] = 'เดิม'; // วันเดิมที่ผิด เช่นปีอนาคต ไม่อยู่ในวันที่ที่ส่งได้
+    if (!options || !Object.keys(options).length || Object.keys(dates).length < 2) return value ? escapeHtml(text(value)) : '-';
+    return `<select class="form-select form-select-sm" aria-label="วันที่ตรวจ ของใบ ${escapeHtml(requestId)}" data-test-date="${escapeHtml(requestId)}">`
+        + Object.entries(dates).map(([date, label]) => `<option value="${escapeHtml(date)}"${date === value ? ' selected' : ''}>${escapeHtml(`${text(date)} (${label})`)}</option>`).join('')
+        + '</select>';
+}
+
+// ใส่ HTML ที่มี select ลงในตารางหรือช่อง: ล้าง Tom Select ตัวเก่าก่อน เพราะรายการของมันอยู่ที่ body
+function setSelectHtml(el, html) {
+    el.querySelectorAll('select.tomselected').forEach(s => s.tomselect.destroy());
+    el.innerHTML = html;
+    initSelects(el);
+}
+
 // เปลี่ยนสถานะปุ่มเดิมในแถว
 function setActionBtnState(btn, state) {
     btn = toEl(btn);

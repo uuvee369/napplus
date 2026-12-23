@@ -12,7 +12,7 @@ final class SendCheck
     private static function version(array $row): string
     {
         $_SESSION['check_key'] ??= random_bytes(32);
-        unset($row['SEND_VERSION']);
+        unset($row['SEND_VERSION'], $row['DATES']);
         return hash_hmac('sha256', serialize([$_SESSION['user_id'], config_hcode_lab(), $row]), $_SESSION['check_key']);
     }
 
@@ -32,12 +32,13 @@ final class SendCheck
             }
         }
         foreach ($rows as &$row) {
-            unset($row['SEND_VERSION']);
+            unset($row['SEND_VERSION'], $row['DATES']);
             $id = (string)($row['LAB_REQUEST_ID'] ?? '');
             $allowed[$id] = null;
             if ($id === '' || self::rejected($row) || isset($row['MATCH_ERROR']) || !in_array($row['LAB_STATUS'] ?? '', ['ตรวจ', 'รอตรวจ'], true)) continue;
             $version = self::version($row);
             $row['SEND_VERSION'] = $version;
+            $row['DATES'] = (object)self::dates($type, $row);
             $allowed[$id] = ['from' => $from, 'to' => $to, 'version' => $version, 'expires' => $now + self::LIFETIME];
         }
         self::remember($type, $allowed);
@@ -57,6 +58,33 @@ final class SendCheck
             throw new LabValueError($error);
         }
         return $row;
+    }
+
+    /**
+     * วันที่ตรวจที่ผู้ส่งเลือกได้ในแถว มีแต่วันที่ของใบนี้ ไม่รับวันที่พิมพ์เอง (NAPPLUS รับวันที่ผิดปีโดยไม่เตือน)
+     * @return array [วันที่แบบ NAP => ป้ายกำกับ]
+     */
+    public static function dates(LabType $type, array $row): array
+    {
+        $request = (string)($row['REQUEST_DATE'] ?? '');
+        $sent = ($row['LAB_STATUS'] ?? '') === 'ตรวจ';
+        if ($type === LabType::AntiHiv) {
+            $old = [(string)($row['NAP_RESULT_DATE'] ?? '')];
+            $match = array_find($sent ? $row['CHOICES'] ?? [] : [], fn($c) => strcasecmp($c['lab_order_result'], $row['NAP_RESULT'] ?? '') === 0);
+            $order = NapDate::toNap((string)($match['order_date'] ?? $row['order_date'] ?? ''));
+            // NAPPLUS เคยปฏิเสธวันที่ตรวจที่มาก่อนวันที่ส่งตรวจ (docs/nap-flow.md)
+            if ($order < $request) $order = '';
+        } else {
+            $old = array_values(array_unique(array_column($row['NAP_RESULTS'] ?? [], 'RESULT_DATE')));
+            $order = NapDate::toNap((string)($row['HIS_LAB_ORDERS'][0]['order_date'] ?? ''));
+        }
+        // ส่งแล้วแต่ไม่รู้วันเดิม หรือแต่ละรายการคนละวัน: ส่งทับทั้งใบไม่ได้
+        if ($sent && (count($old) !== 1 || $old[0] === '')) return [];
+        $dates = [];
+        foreach (['ส่งตรวจ' => $request, 'สั่งแล็บ' => $order, 'เดิม' => $sent ? (string)$old[0] : ''] as $label => $date) {
+            if (NapDate::canSend($date)) $dates[$date] ??= $label;
+        }
+        return $dates;
     }
 
     // ตรวจที่มาของค่าและวันที่ตามชนิดงาน แม้ค่าเก่าและค่าใหม่ต่างก็อยู่ในใบเดียวกัน
@@ -108,7 +136,9 @@ final class SendCheck
                 }
             }
         }
-        if ($target !== $date) throw new LabValueError($error);
+        // ส่งเพิ่มและแก้ผลของ BC ส่งเฉพาะบางรายการ ต้องใช้วันเดิม ไม่งั้นใบเดียวจะมีหลายวัน
+        $canPick = $hiv || in_array($mode, ['send', 'remark'], true);
+        if ($target !== $date && !($canPick && isset(self::dates($type, $row)[$date]))) throw new LabValueError($error);
     }
 
     /** @param array $allowed [เลขที่ใบ => รุ่นข้อมูล หรือ null เมื่อส่งไม่ได้] */
@@ -128,7 +158,7 @@ final class SendCheck
     {
         $values = [trim((string)($row['lab_order_result'] ?? '')), $row['NAP_RESULT'] ?? '', ...array_column($row['CHOICES'] ?? [], 'lab_order_result')];
         return [
-            'dates'  => array_values(array_filter([$row['REQUEST_DATE'] ?? '', $row['EDIT_DATE'] ?? ''])),
+            'dates'  => array_values(array_filter([$row['REQUEST_DATE'] ?? '', $row['EDIT_DATE'] ?? '', ...array_map(strval(...), array_keys(self::dates(LabType::AntiHiv, $row)))])),
             'values' => ['HIV' => array_values(array_filter($values, static fn($v) => !in_array(strtoupper($v), ['', '-', 'N/A'], true)))],
         ];
     }

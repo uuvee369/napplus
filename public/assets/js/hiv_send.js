@@ -63,8 +63,18 @@ document.addEventListener('DOMContentLoaded', function () {
     function remarkChanged(item) {
         return item.LAB_STATUS === 'ตรวจ' && item.remark.trim() !== (item.NAP_REMARK || '');
     }
-    function napDateText(item) {
-        return item.NAP_RESULT_DATE ? escapeHtml(formatThaiDate(napToIso(item.NAP_RESULT_DATE))) : '-';
+    // วันที่ตรวจที่เลือกในแถว ไม่เลือก = วันที่ใน NAPPLUS ใบที่ยังไม่ส่งใช้วันที่ส่งตรวจ
+    function pickedDate(item) {
+        return item.testDate || (item.LAB_STATUS === 'ตรวจ' ? item.NAP_RESULT_DATE || '' : item.REQUEST_DATE);
+    }
+    function dateChanged(item) {
+        return item.LAB_STATUS === 'ตรวจ' && !!item.NAP_RESULT_DATE && pickedDate(item) !== item.NAP_RESULT_DATE;
+    }
+    function dateHtml(item) {
+        const sent = item.LAB_STATUS === 'ตรวจ';
+        const open = !!item.SEND_VERSION && !needsFix(item) && (!sent || window.PAGE.canEdit);
+        if (!open) return testDateHtml(item.LAB_REQUEST_ID, null, sent ? item.NAP_RESULT_DATE : '');
+        return testDateHtml(item.LAB_REQUEST_ID, item.DATES, pickedDate(item));
     }
     function actionsHtml(item) {
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
@@ -79,7 +89,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         // แก้ไขเป็นปุ่มแยก เพื่อให้บันทึกสาเหตุได้โดยไม่ต้องแก้ผลที่แล็บยังไม่ยืนยัน
         if (!window.PAGE.canEdit) return actionBtn('done', attrs);
-        const buttons = (remarkChanged(item) ? actionBtn('remark', attrs) : '') + (isEdited(item) ? actionBtn('edit', { ...attrs, edit: '1' }) : '');
+        const buttons = (remarkChanged(item) || dateChanged(item) ? actionBtn('remark', attrs) : '') + (isEdited(item) ? actionBtn('edit', { ...attrs, edit: '1' }) : '');
         return buttons || actionBtn('done', attrs);
     }
     // remark ว่างแต่ NAPPLUS มีสาเหตุอยู่ = ส่งเว้นวรรคเพื่อลบ
@@ -97,7 +107,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     // ส่งสำเร็จแล้ว: จำว่า NAPPLUS มีอะไร เพื่อให้แก้สาเหตุต่อได้โดยไม่ต้องค้นหาใหม่
     function markSent(item, value, date, remark) {
-        Object.assign(item, { LAB_STATUS: 'ตรวจ', NAP_RESULT: value, NAP_RESULT_DATE: date, EDIT_DATE: date, NAP_REMARK: remark });
+        Object.assign(item, { LAB_STATUS: 'ตรวจ', NAP_RESULT: value, NAP_RESULT_DATE: date, EDIT_DATE: date, NAP_REMARK: remark, testDate: '' });
     }
     const isPositive = value => value.toLowerCase() === 'positive';
     function readyToSend(r) {
@@ -180,7 +190,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${patientIdHtml(item.PATIENT_ID)}</td>
                 <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
-                <td data-nap-date>${napDateText(item)}</td>
+                <td data-nap-date>${dateHtml(item)}</td>
                 <td data-his-result>${hisResultHtml(item)}</td>
                 <td><span class="btn-list d-inline-flex flex-nowrap" data-actions>${actionsHtml(item)}</span></td>
                 <td>${item.MATCH_ERROR || (!window.PAGE.canEdit && item.LAB_STATUS === 'ตรวจ') || isCancelled(item.LAB_STATUS) ? '-' : remarkInput(item.LAB_REQUEST_ID, item.remark)}</td>
@@ -189,7 +199,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </tr>`;
         });
 
-        tbody.innerHTML = rows || tableMessage(tbody);
+        setSelectHtml(tbody, rows || tableMessage(tbody));
         paginateRows(tbody);
     }
 
@@ -296,10 +306,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
             try {
                 const remark = rowData.remark.trim();
-                const res = await sendResult(rowData, hisResult(rowData), rowData.REQUEST_DATE, remark);
+                const date = pickedDate(rowData);
+                const res = await sendResult(rowData, hisResult(rowData), date, remark);
 
                 if (res && res.RESULT === '1') {
-                    markSent(rowData, hisResult(rowData), rowData.REQUEST_DATE, remark);
+                    markSent(rowData, hisResult(rowData), date, remark);
                     setRowButton(labReqId, 'done');
                     done++;
                 } else {
@@ -348,13 +359,20 @@ document.addEventListener('DOMContentLoaded', function () {
         e.target.closest('tr').querySelector('[data-actions]').innerHTML = actionsHtml(item);
     });
 
+    document.getElementById('orderTable').addEventListener('change', function (e) {
+        const item = currentHivData.find(x => String(x.LAB_REQUEST_ID) === e.target.dataset.testDate);
+        if (!item) return;
+        item.testDate = e.target.value;
+        e.target.closest('tr').querySelector('[data-actions]').innerHTML = actionsHtml(item);
+    });
+
     document.getElementById('orderTable').addEventListener('click', async function (e) {
         const btn = e.target.closest('.btn-action-send, .btn-action-retry');
         if (!btn) return;
         const item = currentHivData.find(x => String(x.LAB_REQUEST_ID) === btn.dataset.requestId);
         const edit = !!btn.dataset.edit;
         const changed = !edit && item.LAB_STATUS === 'ตรวจ';
-        // แก้สาเหตุต้องส่งผลเดิมไปด้วย เพราะการส่งทับทั้งใบ
+        // แก้สาเหตุหรือวันที่ต้องส่งผลเดิมไปด้วย เพราะการส่งทับทั้งใบ
         if (changed && !item.EDIT_DATE) {
             uiAlert('บันทึกไม่ได้', 'ดึงผลเดิมของใบนี้จาก NAPPLUS ไม่ได้ กรุณาค้นหาใหม่', 'warning');
             return;
@@ -362,7 +380,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const choice = item.CHOICES && !changed ? await chooseResult(item) : null;
         if (item.CHOICES && !changed && !choice) return;
         const value = changed ? item.NAP_RESULT : choice ? choice.lab_order_result : hisResult(item);
-        const date = edit || changed ? item.EDIT_DATE : item.REQUEST_DATE;
+        const newDate = dateChanged(item);
+        const date = (edit || changed) && !newDate ? item.EDIT_DATE : pickedDate(item);
         // ใบที่เคยส่งเป็นตรวจไม่ได้แล้วมีผล สาเหตุเดิมใช้ไม่ได้แล้ว
         const remark = !edit ? item.remark.trim() : item.NAP_RESULT ? item.NAP_REMARK || '' : '';
         if (!value && !remark) {
@@ -378,12 +397,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 : changed ? `ผลเดิมใน NAPPLUS (ไม่เปลี่ยน): ${escapeHtml(value)}` : `ผลที่ส่ง: <b>${escapeHtml(value)}</b>`];
         const positive = !changed && isPositive(value);
         if (positive || choice) lines.splice(1, 0, `HN: <b>${hnHtml(item.hn)}</b>`, `วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}`, `วันที่สั่งแล็บใน HOSxP: ${escapeHtml(formatThaiDate((choice || item).order_date))}`);
-        if (changed) lines.push(`สาเหตุเดิม: ${escapeHtml(item.NAP_REMARK || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
+        if (changed && remarkChanged(item)) lines.push(`สาเหตุเดิม: ${escapeHtml(item.NAP_REMARK || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
         else if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
         if (edit) lines.push('<span class="text-danger-emphasis">ให้แล็บยืนยันผลก่อนแก้</span>');
         // ไม่เห็นผลไม่ได้แปลว่าตรวจไม่ได้: เตือนก่อนส่งเป็นตรวจไม่ได้
         if (!value && !changed) lines.push('<span class="text-danger-emphasis">ไม่พบผลใน HOSxP อาจเพราะสั่งแล็บคนละวัน ให้ถามแล็บก่อน</span>');
-        const ok = await uiConfirm(positive ? 'ผลเป็น Positive ตรวจก่อนส่ง' : edit ? 'แก้ผลใน NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
+        const ok = await uiConfirm(positive ? 'ผลเป็น Positive ตรวจก่อนส่ง' : edit ? 'แก้ผลใน NAPPLUS' : changed ? (!newDate ? 'บันทึกสาเหตุใน NAPPLUS' : remarkChanged(item) ? 'แก้วันที่ตรวจและสาเหตุใน NAPPLUS' : 'แก้วันที่ตรวจใน NAPPLUS') : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
             { confirmText: positive ? 'ยืนยันส่งผล Positive' : edit ? 'แก้ไข' : changed ? 'บันทึก' : 'ยืนยัน', danger: positive, icon: positive || !value || edit ? 'warning' : 'question' });
         if (!ok) return;
 
@@ -395,17 +414,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 markSent(item, value, date, remark);
                 if (choice) Object.assign(item, choice, { CHOICES: null });
                 btn.closest('tr').querySelector('[data-his-result]').innerHTML = hisResultHtml(item);
-                btn.closest('tr').querySelector('[data-nap-date]').innerHTML = napDateText(item);
-                btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 updateKpiSummary(currentHivData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE), 'success');
             } else {
-                btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 uiAlert('เกิดข้อผิดพลาด!', 'พบปัญหา: ' + escapeHtml(response.RESULT_MESSAGE), 'error');
             }
         } catch (err) {
-            btn.closest('[data-actions]').innerHTML = actionsHtml(item);
             uiAlert('เกิดข้อผิดพลาด!', 'ไม่สามารถส่งข้อมูลได้: ' + escapeHtml(err.data?.RESULT_MESSAGE || err.message), 'error');
         }
+        const row = btn.closest('tr');
+        setSelectHtml(row.querySelector('[data-nap-date]'), dateHtml(item));
+        row.querySelector('[data-actions]').innerHTML = actionsHtml(item);
     });
 });

@@ -76,7 +76,7 @@ try {
     send_fail($local_conn, $userId, $action, $module, $labRequestId, 'ตรวจข้อมูลล่าสุดไม่ได้ กรุณาค้นหาใหม่');
 }
 
-// RESULT_DATE = REQUEST_DATE ที่หน้าส่งมา: HIV ส่งวันส่งตรวจของใบ NAP, BC ส่งวันสั่งแล็บใน HOSxP (ห่างกันได้ไม่เกิน NapSent::DAYS วัน)
+// RESULT_DATE = REQUEST_DATE ที่หน้าส่งมา ผู้ส่งเลือกได้เฉพาะวันที่ใน SendCheck::dates ไม่เลือก: HIV ใช้วันส่งตรวจของใบ NAP, BC ใช้วันสั่งแล็บใน HOSxP
 $header = [
     'HCODE_LAB'        => $hcodeLab,
     'LAB_TYPE'         => $labType->value,

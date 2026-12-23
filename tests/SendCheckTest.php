@@ -100,3 +100,36 @@ foreach (['3', 'N', 'ไม่อนุมัติ'] as $approval) {
     check('ใบไม่อนุมัติไม่มีรุ่นสำหรับส่ง', isset($rejected[0]['SEND_VERSION']), false);
     checkError('ตรวจซ้ำแม้ส่งรายใบ', fn() => SendCheck::operation($kind, $rejected[0], 'send', '25990107', ['HIV'=>'Negative']), 'สถานะ');
 }
+// วันที่ตรวจที่เลือกได้: เฉพาะวันที่ของใบ (ใช้วันใกล้ปัจจุบัน เพราะเก่าเกิน 3 ปีหรืออนาคตส่งไม่ได้)
+$iso = fn(int $daysAgo) => date('Y-m-d', strtotime("-$daysAgo days"));
+$nap = fn(int $daysAgo) => \NapLab\NapDate::toNap($iso($daysAgo));
+$new = ['LAB_REQUEST_ID' => 'DEMO', 'REQUEST_DATE' => $nap(20), 'LAB_STATUS' => 'รอตรวจ', 'order_date' => $iso(18), 'lab_order_result' => 'Negative'];
+$old = ['LAB_STATUS' => 'ตรวจ', 'NAP_RESULT' => 'Negative', 'NAP_RESULT_DATE' => $nap(15), 'EDIT_DATE' => $nap(15)] + $new;
+check('วันที่เลือกได้ HIV ใบใหม่', SendCheck::dates($kind, $new), [$nap(20) => 'ส่งตรวจ', $nap(18) => 'สั่งแล็บ']);
+check('วันที่เลือกได้ HIV ใบที่ส่งแล้ว', SendCheck::dates($kind, $old), [$nap(20) => 'ส่งตรวจ', $nap(18) => 'สั่งแล็บ', $nap(15) => 'เดิม']);
+check('HIV สั่งแล็บก่อนวันส่งตรวจ ไม่ให้เลือก', SendCheck::dates($kind, ['order_date' => $iso(22)] + $new), [$nap(20) => 'ส่งตรวจ']);
+check('ส่งแล้วแต่ไม่รู้วันเดิม เลือกไม่ได้', SendCheck::dates($kind, ['NAP_RESULT_DATE' => ''] + $old), []);
+check('ใบเก่าเกิน 3 ปี เลือกไม่ได้', SendCheck::dates($kind, ['REQUEST_DATE' => $nap(2000), 'order_date' => $iso(1998)] + $new), []);
+$_SESSION = ['user_id' => 'demo'];
+$fixture = [$new];
+SendCheck::capture($kind, $fixture, $iso(20), $iso(20));
+check('รายการวันที่ไม่ทำให้รุ่นของใบเปลี่ยน', [(array)$fixture[0]['DATES'], SendCheck::current($kind, 'DEMO', $fixture[0]['SEND_VERSION'], fn() => [$new])], [SendCheck::dates($kind, $new), $new]);
+$_SESSION = [];
+$pick = function (LabType $type, array $row, string $mode, string $date, array $results, array $codes = []): string {
+    SendCheck::operation($type, $row, $mode, $date, $results, $codes);
+    return 'ผ่าน';
+};
+$neg = ['HIV' => 'Negative'];
+check('HIV ส่งด้วยวันสั่งแล็บ', $pick($kind, $new, 'send', $nap(18), $neg), 'ผ่าน');
+check('HIV แก้เฉพาะวันที่ตรวจ', $pick($kind, $old, 'remark', $nap(20), $neg), 'ผ่าน');
+checkError('HIV วันที่ที่ไม่มีในใบ', fn() => $pick($kind, $new, 'send', $nap(17), $neg), 'วันที่ตรวจไม่ตรง');
+$bcKind = LabType::BloodChemistry;
+$bcNew = ['LAB_REQUEST_ID' => 'DEMO', 'REQUEST_DATE' => $nap(20), 'LAB_STATUS' => 'รอตรวจ', 'HIS_LAB_ORDERS' => [['lab_items_code' => 'demo', 'lab_order_result' => '10', 'order_date' => $iso(18)]]];
+$bcOld = ['LAB_STATUS' => 'ตรวจ', 'NAP_RESULTS' => [['LAB_ITEM' => 'Hb', 'RESULT_DATE' => $nap(18), 'TEST_RESULT' => ['result1' => '8']]]] + $bcNew;
+check('BC ส่งด้วยวันส่งตรวจ', $pick($bcKind, $bcNew, 'send', $nap(20), ['TG' => '10'], ['demo' => 'TG']), 'ผ่าน');
+check('BC แก้เฉพาะวันที่ตรวจ', $pick($bcKind, $bcOld, 'remark', $nap(20), ['Hb' => '8'], ['demo' => 'TG']), 'ผ่าน');
+checkError('BC แก้วันที่ต้องส่งผลเดิมครบ', fn() => $pick($bcKind, $bcOld, 'remark', $nap(20), [], ['demo' => 'TG']), 'ตรวจไม่ได้');
+checkError('BC ส่งเพิ่มต้องใช้วันเดิม', fn() => $pick($bcKind, $bcOld, 'more', $nap(20), ['TG' => '10'], ['demo' => 'TG']), 'สถานะใบ');
+$bcMixed = $bcOld;
+$bcMixed['NAP_RESULTS'][] = ['LAB_ITEM' => 'Cr.', 'RESULT_DATE' => $nap(15), 'TEST_RESULT' => ['result1' => '1']];
+check('BC แต่ละรายการคนละวัน เลือกไม่ได้', SendCheck::dates($bcKind, $bcMixed), []);

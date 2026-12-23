@@ -46,9 +46,22 @@ document.addEventListener('DOMContentLoaded', function () {
         return ITEM_KEYS.filter(k => isNumber(cleanLabValue(item[k])) && ITEM_NAMES[k] in item.napValues
             && number(item[k]) !== number(item.napValues[ITEM_NAMES[k]]));
     }
+    // วันที่ตรวจที่เลือกในแถว ไม่เลือก = resultDate
+    function pickedDate(item) {
+        return item.testDate || resultDate(item);
+    }
+    function dateChanged(item) {
+        return item.raw_status === 'ตรวจ' && !!item.napDate && pickedDate(item) !== item.napDate;
+    }
+    function dateHtml(item) {
+        const sent = item.raw_status === 'ตรวจ';
+        const open = !!item.SEND_VERSION && !item.matchError && (!sent || window.PAGE.canEdit);
+        if (!open) return testDateHtml(item.LAB_REQUEST_ID, null, sent ? item.napDate : '');
+        return testDateHtml(item.LAB_REQUEST_ID, item.DATES, sent && !item.napDate ? '' : pickedDate(item));
+    }
     function buttonState(item) {
         if (item.raw_status !== 'ตรวจ') return 'send';
-        return missingKeys(item).length ? 'more' : remarkChanged(item) ? 'remark' : 'done';
+        return missingKeys(item).length ? 'more' : remarkChanged(item) || dateChanged(item) ? 'remark' : 'done';
     }
 
     // ไม่พบผลใกล้วันส่งตรวจ แต่ HOSxP มีผลในวันที่ห่างออกไป (api/bc_requests.php หาให้ ±60 วัน): วันที่ในใบ NAPPLUS อาจผิด
@@ -79,21 +92,22 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // ส่งสำเร็จแล้ว: จำว่า NAPPLUS มีอะไร เพื่อให้แก้สาเหตุต่อได้โดยไม่ต้องค้นหาใหม่
-    function markSent(item, results, remark) {
-        item.napDate = resultDate(item);
+    function markSent(item, results, remark, date) {
+        item.napDate = date;
+        item.testDate = '';
         item.napValues = { ...item.napValues, ...results };
         item.napRemarks = remark;
         item.raw_status = 'ตรวจ';
     }
 
-    function sendResult(item, results, remark, operation = 'send') {
+    function sendResult(item, results, remark, date, operation = 'send') {
         const version = item.SEND_VERSION;
         delete item.SEND_VERSION;
         return postJson('api/send_result.php', {
             version, operation,
             LAB_TYPE: '204',
             LAB_REQUEST_ID: item.LAB_REQUEST_ID,
-            REQUEST_DATE: resultDate(item),
+            REQUEST_DATE: date,
             test_results: JSON.stringify(results),
             remark
         });
@@ -106,7 +120,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (isNotApproved(item)) return '<span class="text-secondary">ระงับการส่ง</span>';
         if (!item.SEND_VERSION) return '<span class="text-secondary">ค้นหาใหม่ก่อนทำรายการ</span>';
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
-        const edit = window.PAGE.canEdit && editedKeys(item).length ? actionBtn('edit', { ...attrs, edit: '1' }) : '';
+        // เปลี่ยนวันที่ต้องส่งทับทั้งใบ ส่วนแก้ผลส่งบางรายการด้วยวันเดิม จึงให้บันทึกวันที่ก่อน
+        const edit = window.PAGE.canEdit && editedKeys(item).length && !dateChanged(item) ? actionBtn('edit', { ...attrs, edit: '1' }) : '';
         const state = buttonState(item);
         return (edit && state === 'done' ? '' : actionBtn(state, attrs)) + edit;
     }
@@ -223,7 +238,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${remarkCell(item)}</td>
                 <td>${approvalBadge(item) || (isApproved(item) ? 'อนุมัติ' : '-')}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
-                <td>${escapeHtml(item.napDate ? formatThaiDate(napToIso(item.napDate)) : '-')}</td>
+                <td data-nap-date>${dateHtml(item)}</td>
                 <td>${item.napResults.length ? bcDetectedBadge(item.napResults.filter(r => r.IS_DETECTED && r.IS_DETECTED !== 'ตรวจได้').length) : '-'}</td>
                 <td>${patientIdHtml(item.PATIENT_ID)}</td>
                 <td>${escapeHtml(item.PATIENT_RIGHT || '-')}</td>
@@ -233,7 +248,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </tr>`;
         });
 
-        document.querySelector('#labTable tbody').innerHTML = rows.join('') || tableMessage('#labTable tbody');
+        setSelectHtml(document.querySelector('#labTable tbody'), rows.join('') || tableMessage('#labTable tbody'));
         paginateRows('#labTable tbody');
     }
 
@@ -291,6 +306,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             const napResults = Array.isArray(result.NAP_RESULTS) ? result.NAP_RESULTS : [];
                             const itemRecord = {
                                 SEND_VERSION: result.SEND_VERSION,
+                                DATES: result.DATES,
                                 PATIENT_ID: result.PATIENT_ID,
                                 LAB_REQUEST_ID: result.LAB_REQUEST_ID,
                                 REQUEST_DATE: result.REQUEST_DATE,
@@ -408,10 +424,11 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             try {
-                const res = await sendResult(rowData, send, remark);
+                const date = pickedDate(rowData);
+                const res = await sendResult(rowData, send, remark, date);
 
                 if (res && (res.RESULT === '1' || res.RESULT === 1)) {
-                    markSent(rowData, send, remark);
+                    markSent(rowData, send, remark, date);
                     setRowButton(labReqId, 'done');
                     done++;
                 } else {
@@ -462,6 +479,13 @@ document.addEventListener('DOMContentLoaded', function () {
         e.target.closest('tr').querySelector('[data-actions]').innerHTML = actionsHtml(item);
     });
 
+    document.getElementById('labTable').addEventListener('change', function (e) {
+        const item = currentBcData.find(x => String(x.LAB_REQUEST_ID) === e.target.dataset.testDate);
+        if (!item) return;
+        item.testDate = e.target.value;
+        e.target.closest('tr').querySelector('[data-actions]').innerHTML = actionsHtml(item);
+    });
+
     document.getElementById('labTable').addEventListener('click', async function (e) {
         const btn = e.target.closest('.btn-action-send, .btn-action-retry');
         if (!btn) return;
@@ -470,8 +494,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const edited = btn.dataset.edit ? editedKeys(item) : [];
         const more = edited.length ? [] : missingKeys(item);
         const remark = edited.length ? item.napRemarks : item.remark.trim();
-        const changed = !edited.length && remarkChanged(item);
-        // แก้สาเหตุต้องส่งผลเดิมทั้งใบไปด้วย เพราะ NAPPLUS เก็บสาเหตุไว้กับผลทุกรายการ
+        const newDate = !edited.length && dateChanged(item);
+        const newRemark = !edited.length && remarkChanged(item);
+        const changed = newDate || newRemark;
+        const date = edited.length ? resultDate(item) : pickedDate(item);
+        // แก้สาเหตุหรือวันที่ต้องส่งผลเดิมทั้งใบไปด้วย เพราะ NAPPLUS เก็บสองค่านี้ไว้กับผลทุกรายการ
         if ((changed || edited.length) && (!item.napValues || new Set(item.napResults.map(r => r.RESULT_DATE)).size > 1)) {
             uiAlert('บันทึกไม่ได้', item.napValues ? 'ใบนี้มีวันที่ตรวจหลายวัน ให้แก้ในเว็บ NAPPLUS' : 'ดึงผลเดิมของใบนี้จาก NAPPLUS ไม่ได้ กรุณาค้นหาใหม่', 'warning');
             return;
@@ -491,39 +518,39 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const list = results => escapeHtml(Object.entries(results).map(([name, value]) => `${name} ${value}`).join(', '));
         const lines = [`เลขที่ใบส่งตรวจ: ${escapeHtml(item.LAB_REQUEST_ID)}`,
-            `วันที่ตรวจที่จะส่ง: ${escapeHtml(formatThaiDate(napToIso(resultDate(item))))}`,
+            `วันที่ตรวจที่จะส่ง: ${newDate ? `<b>${escapeHtml(formatThaiDate(napToIso(date)))}</b> (เดิม ${escapeHtml(formatThaiDate(napToIso(item.napDate)))})` : escapeHtml(formatThaiDate(napToIso(date)))}`,
             edited.length ? `แก้ผลใน NAPPLUS ให้ตรงกับ HOSxP: <b>${escapeHtml(Object.entries(send).map(([name, value]) => `${name} ${item.napValues[name]} → ${value}`).join(', '))}</b>`
                 : !hasResult ? 'ส่งเป็น <b>ตรวจไม่ได้</b> ทั้งใบ ไม่มีผลตรวจ'
                 : sent && !more.length ? `ผลเดิมใน NAPPLUS (ไม่เปลี่ยน): ${list(send)}` : `ผลที่ส่ง${sent ? 'เพิ่ม' : ''}: <b>${list(fresh)}</b>`];
         if (Object.keys(skip).length) lines.push(`ไม่ส่ง (ไม่ใช่ตัวเลขหรือยังไม่รายงาน): <b>${list(skip)}</b>`);
-        if (changed) lines.push(`สาเหตุเดิม: ${escapeHtml(item.napRemarks || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
+        if (newRemark) lines.push(`สาเหตุเดิม: ${escapeHtml(item.napRemarks || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
         else if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
         if (edited.length) lines.push('<small class="text-secondary">รายการอื่นไม่เปลี่ยน ไม่แน่ใจว่าค่าไหนถูก ให้ถามแล็บก่อน</small>');
         if (more.length) lines.push('<small class="text-secondary">ผลที่ส่งไปแล้วไม่เปลี่ยน</small>');
         // ไม่เห็นผลไม่ได้แปลว่าตรวจไม่ได้: เตือนก่อนส่งเป็นตรวจไม่ได้
         if (!hasResult && !item.HN) lines.push('<span class="text-danger-emphasis">ใบนี้ยังไม่มี HN จึงยังไม่รู้ว่า HOSxP มีผลหรือไม่</span>');
         if (!hasResult && item.nearestDate) lines.push(`<span class="text-danger-emphasis">HOSxP มีผลวันที่ ${escapeHtml(formatThaiDate(item.nearestDate))} ตรวจวันที่ในใบก่อน</span>`);
-        const ok = await uiConfirm(edited.length ? 'แก้ผลใน NAPPLUS' : more.length ? 'ส่งผลเพิ่มเข้า NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
+        const ok = await uiConfirm(edited.length ? 'แก้ผลใน NAPPLUS' : more.length ? 'ส่งผลเพิ่มเข้า NAPPLUS' : changed ? (!newDate ? 'บันทึกสาเหตุใน NAPPLUS' : newRemark ? 'แก้วันที่ตรวจและสาเหตุใน NAPPLUS' : 'แก้วันที่ตรวจใน NAPPLUS') : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
             { confirmText: edited.length ? 'แก้ไข' : more.length ? 'ส่งเพิ่ม' : changed ? 'บันทึก' : 'ยืนยัน', icon: !hasResult || edited.length ? 'warning' : 'question' });
         if (!ok) return;
 
         btn.disabled = true;
         try {
-            const response = await sendResult(item, send, changed && !remark ? ' ' : remark,
+            const response = await sendResult(item, send, newRemark && !remark ? ' ' : remark, date,
                 edited.length ? 'edit' : changed ? 'remark' : sent ? 'more' : 'send');
             if (response.RESULT === "1") {
-                markSent(item, send, remark);
-                btn.closest('[data-actions]').innerHTML = actionsHtml(item);
+                markSent(item, send, remark, date);
                 updateBcKpiSummary(currentBcData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE || 'ส่งผลตรวจเรียบร้อยแล้ว'), 'success');
             } else {
-                btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 uiAlert('เกิดข้อผิดพลาด!', 'พบปัญหา: ' + escapeHtml(response.RESULT_MESSAGE || 'ไม่สามารถส่งผลตรวจได้'), 'error');
             }
         } catch (err) {
-            btn.closest('[data-actions]').innerHTML = actionsHtml(item);
             uiAlert('เกิดข้อผิดพลาด!', 'ไม่สามารถส่งข้อมูลได้: ' + escapeHtml(err.data?.RESULT_MESSAGE || err.message), 'error');
         }
+        const row = btn.closest('tr');
+        setSelectHtml(row.querySelector('[data-nap-date]'), dateHtml(item));
+        row.querySelector('[data-actions]').innerHTML = actionsHtml(item);
     });
 
 });
