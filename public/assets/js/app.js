@@ -541,14 +541,18 @@ function initDateRange(defaultPreset = 'today') {
 function napToIso(napDate) {
     const s = String(napDate || '').trim();
     if (!/^\d{8}$/.test(s)) return null;
-    return (parseInt(s.slice(0, 4), 10) - 543) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8);
+    const iso = String(Number(s.slice(0, 4)) - 543).padStart(4, '0') + '-' + s.slice(4, 6) + '-' + s.slice(6, 8);
+    return isoToNap(iso) === s ? iso : null;
 }
 
-/** ค.ศ. Y-m-d => วันที่ NAP (พ.ศ. YYYYMMDD): isoToNap('2026-10-15') => '25691015' */
 function isoToNap(isoDate) {
-    const p = String(isoDate || '').trim().split('-');
-    if (p.length !== 3) return String(isoDate || '').replace(/\D/g, '');
-    return (parseInt(p[0], 10) + 543) + p[1].padStart(2, '0') + p[2].padStart(2, '0');
+    const s = String(isoDate || '').trim();
+    if (/^\d{8}$/.test(s)) return napToIso(s) ? s : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return '';
+    const date = new Date(s + 'T00:00:00Z');
+    const year = Number(s.slice(0, 4));
+    if (!year || year > 9456 || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== s) return '';
+    return String(year + 543).padStart(4, '0') + s.slice(5, 7) + s.slice(8);
 }
 
 // '9 มิ.ย. 2569' จาก YYYY-MM-DD หรือ YYYYMMDD (พ.ศ. หรือ ค.ศ.) withTime = แสดงเวลาด้วย
@@ -564,7 +568,8 @@ function formatThaiDate(dateStr, withTime = false) {
         if (y < 2400) y += 543;
         let m = parseInt(dateStr.substring(4, 6), 10);
         let d = parseInt(dateStr.substring(6, 8), 10);
-        let monthName = months[m] || ('0' + m).slice(-2);
+        if (!isoToNap(`${y - 543}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`)) return '-';
+        let monthName = months[m];
         return `${d} ${monthName} ${y}`;
     }
 
@@ -575,11 +580,12 @@ function formatThaiDate(dateStr, withTime = false) {
         if (y < 2400) y += 543;
         let m = parseInt(dParts[1], 10);
         let d = parseInt(dParts[2], 10);
-        let monthName = months[m] || dParts[1];
+        if (!isoToNap(`${y - 543}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`)) return '-';
+        let monthName = months[m];
         let timeStr = '';
         if (withTime && parts[1]) {
             let tParts = parts[1].split(':');
-            if (tParts.length >= 2) {
+            if (tParts.length >= 2 && /^\d{1,2}:\d{2}(?::\d{2})?$/.test(parts[1])) {
                 timeStr = ` ${tParts[0].padStart(2, '0')}:${tParts[1].padStart(2, '0')} น.`;
             }
         }

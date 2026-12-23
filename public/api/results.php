@@ -25,7 +25,7 @@ $startDate = trim((string)($_POST['start_date'] ?? ''));
 $endDate   = trim((string)($_POST['end_date'] ?? ''));
 $labType   = LabType::tryFrom(trim((string)($_POST['lab_type'] ?? '')));
 
-if ($startDate === '' || $endDate === '') {
+if (!NapDate::validRange($startDate, $endDate)) {
     results_error(400, 'กรุณาระบุช่วงวันที่');
 }
 if (!in_array($labType, [LabType::AntiHiv, LabType::BloodChemistry], true)) {

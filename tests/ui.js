@@ -49,3 +49,8 @@ assert.equal(context.batch(pending), false);
 assert.equal(context.batch({ ...pending, item_5: 'รอผล' }), false);
 assert.equal(context.batch({ ...pending, item_5: '2' }), true);
 assert.equal(context.batch({ ...pending, item_5: '2', matchError: 'หยุด' }), false);
+
+assert.equal(context.isoToNap('2099-02-30'), '');
+assert.equal(context.napToIso('26420230'), null);
+assert.equal(context.isoToNap('26390229'), '26390229');
+assert.equal(context.formatThaiDate('26420230'), '-');

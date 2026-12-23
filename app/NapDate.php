@@ -9,12 +9,16 @@ final class NapDate
     /** '2026-10-15' => '25691015' (รูปแบบผิด คืน '') */
     public static function toNap(string $isoDate): string
     {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($isoDate));
-        if ($date === false) {
-            return '';
-        }
-        $buddhistYear = (int)$date->format('Y') + 543;
-        return $buddhistYear . $date->format('md');
+        $isoDate = trim($isoDate);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $isoDate, $parts)) return '';
+        [, $year, $month, $day] = $parts;
+        if (!checkdate((int)$month, (int)$day, (int)$year) || (int)$year > 9456) return '';
+        return sprintf('%04d%s%s', (int)$year + 543, $month, $day);
+    }
+
+    public static function validRange(string $from, string $to): bool
+    {
+        return self::toNap($from) !== '' && self::toNap($to) !== '' && trim($from) <= trim($to);
     }
 
     /** '25691015' => '2026-10-15' (รูปแบบผิด คืน '') */

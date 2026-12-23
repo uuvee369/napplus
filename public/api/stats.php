@@ -18,10 +18,10 @@ $end_date   = trim((string)($_POST['end_date'] ?? $_GET['end_date'] ?? ''));
 $lab_type   = trim((string)($_POST['lab_type'] ?? $_GET['lab_type'] ?? 'all'));
 $summaryOnly = ($_POST['summary_only'] ?? '') === '1';
 
-if (empty($start_date) || empty($end_date)) {
+if (!\NapLab\NapDate::validRange($start_date, $end_date)) {
     echo json_encode([
         'success' => false,
-        'error' => 'กรุณาระบุช่วงวันที่เริ่มต้นและสิ้นสุด (start_date, end_date)'
+        'error' => 'ช่วงวันที่ไม่ถูกต้อง'
     ], JSON_UNESCAPED_UNICODE);
     exit;
 }
