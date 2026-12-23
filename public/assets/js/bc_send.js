@@ -381,16 +381,15 @@ document.addEventListener('DOMContentLoaded', function () {
         for (let i = 0; i < pendingRows.length; i++) {
             const rowData = pendingRows[i];
             const labReqId = rowData.LAB_REQUEST_ID || '';
-            const hn = rowData.HN || '-';
 
-            setProgressBc(i, `กำลังส่ง HN: ${hn}`, `รายการที่ ${i+1} / ${total}`);
+            setProgressBc(i, 'กำลังส่งผล', `รายการที่ ${i+1} / ${total}`);
 
             const remark = rowData.remark.trim();
             const { send, skip } = splitResults(rowData, ITEM_KEYS, remark);
             // "ตรวจไม่ได้" ต้องยืนยันทีละใบ จึงไม่ส่งจากปุ่มนี้
             if (Object.keys(send).length === 0) {
                 skipped++;
-                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ${Object.values(skip).includes(notReported) ? 'แล็บยังไม่รายงานผล' : 'ไม่มีผลที่ส่งได้ ถ้าตรวจไม่ได้ให้กรอกสาเหตุแล้วส่งทีละใบ'}`);
+                failList.push(`เลขที่ใบส่งตรวจ ${labReqId}: ${Object.values(skip).includes(notReported) ? 'แล็บยังไม่รายงานผล' : 'ไม่มีผลที่ส่งได้ ถ้าตรวจไม่ได้ให้กรอกสาเหตุแล้วส่งทีละใบ'}`);
                 continue;
             }
 
@@ -404,13 +403,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 } else {
                     errors++;
                     const errMsg = res ? (res.RESULT_MESSAGE || 'ส่งไม่สำเร็จ') : 'ไม่ได้รับผลลัพธ์';
-                    failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ${errMsg}`);
+                    failList.push(`เลขที่ใบส่งตรวจ ${labReqId}: ${errMsg}`);
                     setRowButton(labReqId, 'error');
                 }
             } catch (err) {
                 console.error(err);
                 errors++;
-                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ${err.data?.RESULT_MESSAGE || err.message || 'Network error'}`);
+                failList.push(`เลขที่ใบส่งตรวจ ${labReqId}: ${err.data?.RESULT_MESSAGE || err.message || 'Network error'}`);
                 setRowButton(labReqId, 'error');
             }
         }

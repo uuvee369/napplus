@@ -334,22 +334,21 @@ function paginateRows(tbody, pageSize = PAGE_SIZE) {
     show(1);
 }
 
-// ปุ่มรูปตา (id_toggle.php) ซ่อนค่าใน .patient-id ซ่อนเป็นค่าเริ่มต้น จำไว้ใน localStorage เมื่อผู้ใช้กดแสดง
+// เปิดหน้าใหม่หรือย้อนกลับบนเครื่องที่ใช้ร่วมกันต้องซ่อนข้อมูลเสมอ
 let idsHidden = true;
-try { idsHidden = localStorage.getItem('naplab.showIds') !== '1'; } catch (e) { /* เบราว์เซอร์ปิดที่เก็บข้อมูล: ซ่อนไว้ */ }
 
 const NAME_PREFIXES = ['นางสาว', 'เด็กชาย', 'เด็กหญิง', 'ด.ช.', 'ด.ญ.', 'น.ส.', 'นาย', 'นาง'];
 
 // เลขบัตร 11020019xxxxx, HN 540xxxx, ชื่อ นายส***** ใ*** (คงคำนำหน้าและอักษรแรกของแต่ละคำ)
 function maskPatient(kind, value) {
     const s = String(value);
-    if (kind === 'hn') return s.length <= 3 ? s : s.slice(0, 3) + 'x'.repeat(s.length - 3);
+    if (kind === 'hn') return s.length <= 3 ? 'x'.repeat(s.length) : s.slice(0, 3) + 'x'.repeat(s.length - 3);
     if (kind === 'name') {
         const prefix = NAME_PREFIXES.find(p => s.startsWith(p)) || '';
         const hide = w => { const c = Array.from(w); return c.length ? c[0] + '*'.repeat(c.length - 1) : w; };
         return prefix + s.slice(prefix.length).split(' ').map(hide).join(' ');
     }
-    return s.length < 8 ? s : s.slice(0, 8) + 'x'.repeat(Math.min(5, s.length - 8));
+    return s.length <= 8 ? 'x'.repeat(s.length) : s.slice(0, 8) + 'x'.repeat(Math.min(5, s.length - 8));
 }
 
 function patientHtml(kind, value) {
@@ -373,10 +372,13 @@ function applyIdsHidden() {
 document.addEventListener('click', e => {
     if (!e.target.closest('[data-toggle-ids]')) return;
     idsHidden = !idsHidden;
-    try { localStorage.setItem('naplab.showIds', idsHidden ? '0' : '1'); } catch (err) { /* ไม่จำค่าได้ก็ยังสลับได้ */ }
     applyIdsHidden();
 });
 document.addEventListener('DOMContentLoaded', applyIdsHidden);
+window.addEventListener('pagehide', () => {
+    idsHidden = true;
+    applyIdsHidden();
+});
 
 // พิมพ์ในช่องค้นหา: กรองตารางที่แบ่งหน้าล่าสุดใหม่ (ไม่ดึงข้อมูลซ้ำ)
 document.addEventListener('input', e => {

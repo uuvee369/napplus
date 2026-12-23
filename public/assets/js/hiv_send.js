@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
             </label>`;
         }).join('');
-        const answer = uiConfirm('ใบนี้มีผลหลายวัน เลือกผลก่อนส่ง', `<div class="mb-3">HN: <b>${escapeHtml(item.hn)}</b><br>เลขที่ใบส่งตรวจ: ${escapeHtml(item.LAB_REQUEST_ID)}<br>วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</div>
+        const answer = uiConfirm('ใบนี้มีผลหลายวัน เลือกผลก่อนส่ง', `<div class="mb-3">HN: <b>${hnHtml(item.hn)}</b><br>เลขที่ใบส่งตรวจ: ${escapeHtml(item.LAB_REQUEST_ID)}<br>วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</div>
             <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column" role="radiogroup" aria-label="ผลใน HOSxP">${options}</div>
             <div class="text-secondary mt-3">ไม่แน่ใจให้ถามแล็บก่อน</div>`, { confirmText: 'ถัดไป', icon: 'warning' });
         const group = uiDialogBody().querySelector('[role="radiogroup"]');
@@ -280,9 +280,8 @@ document.addEventListener('DOMContentLoaded', function () {
         for (let i = 0; i < pendingRows.length; i++) {
             const rowData = pendingRows[i];
             const labReqId = rowData.LAB_REQUEST_ID;
-            const hn = rowData.hn || rowData.HN || '-';
 
-            setProgressHiv(i, `กำลังส่ง HN: ${hn}`, `รายการที่ ${i+1} / ${total}`);
+            setProgressHiv(i, 'กำลังส่งผล', `รายการที่ ${i+1} / ${total}`);
 
             try {
                 const remark = rowData.remark.trim();
@@ -295,13 +294,13 @@ document.addEventListener('DOMContentLoaded', function () {
                 } else {
                     errors++;
                     const errMsg = res ? (res.RESULT_MESSAGE || 'ส่งไม่สำเร็จ') : 'ไม่ได้รับผลลัพธ์';
-                    failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ${errMsg}`);
+                    failList.push(`เลขที่ใบส่งตรวจ ${labReqId}: ${errMsg}`);
                     setRowButton(labReqId, 'error');
                 }
             } catch (err) {
                 console.error(err);
                 errors++;
-                failList.push(`เลขที่ใบส่งตรวจ ${labReqId} (HN ${hn}): ${err.data?.RESULT_MESSAGE || err.message || 'Network error'}`);
+                failList.push(`เลขที่ใบส่งตรวจ ${labReqId}: ${err.data?.RESULT_MESSAGE || err.message || 'Network error'}`);
                 setRowButton(labReqId, 'error');
             }
         }
@@ -368,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 : !value ? 'ส่งเป็น <b>ตรวจไม่ได้</b> ไม่มีผลตรวจ'
                 : changed ? `ผลเดิมใน NAPPLUS (ไม่เปลี่ยน): ${escapeHtml(value)}` : `ผลที่ส่ง: <b>${escapeHtml(value)}</b>`];
         const positive = !changed && isPositive(value);
-        if (positive || choice) lines.splice(1, 0, `HN: <b>${escapeHtml(item.hn)}</b>`, `วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}`, `วันที่สั่งแล็บใน HOSxP: ${escapeHtml(formatThaiDate((choice || item).order_date))}`);
+        if (positive || choice) lines.splice(1, 0, `HN: <b>${hnHtml(item.hn)}</b>`, `วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}`, `วันที่สั่งแล็บใน HOSxP: ${escapeHtml(formatThaiDate((choice || item).order_date))}`);
         if (changed) lines.push(`สาเหตุเดิม: ${escapeHtml(item.NAP_REMARK || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
         else if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
         if (edit) lines.push('<span class="text-danger-emphasis">ให้แล็บยืนยันผลก่อนแก้</span>');

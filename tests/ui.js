@@ -1,0 +1,19 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const events = {};
+const context = vm.createContext({
+    document: { getElementById: () => null, querySelector: () => null, addEventListener() {}, querySelectorAll: () => [] },
+    window: { addEventListener(name, fn) { events[name] = fn; } },
+    localStorage: { getItem: () => '1' }
+});
+const run = script => vm.runInContext(script, context);
+run(fs.readFileSync(__dirname + '/../public/assets/js/app.js', 'utf8'));
+assert.equal(run('idsHidden'), true);
+assert.equal(context.maskPatient('hn', 'AA'), 'xx');
+assert.equal(context.maskPatient('id', 'demo'), 'xxxx');
+run('idsHidden = false');
+events.pagehide();
+assert.equal(run('idsHidden'), true);
+console.log('UI checks passed');
