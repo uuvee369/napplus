@@ -334,9 +334,9 @@ function paginateRows(tbody, pageSize = PAGE_SIZE) {
     show(1);
 }
 
-// ปุ่มรูปตา (id_toggle.php) ซ่อนค่าใน .patient-id จำค่าที่เลือกไว้ใน localStorage
-let idsHidden = false;
-try { idsHidden = localStorage.getItem('naplab.hideIds') === '1'; } catch (e) { /* เบราว์เซอร์ปิดที่เก็บข้อมูล: แสดงเต็ม */ }
+// ปุ่มรูปตา (id_toggle.php) ซ่อนค่าใน .patient-id ซ่อนเป็นค่าเริ่มต้น จำไว้ใน localStorage เมื่อผู้ใช้กดแสดง
+let idsHidden = true;
+try { idsHidden = localStorage.getItem('naplab.showIds') !== '1'; } catch (e) { /* เบราว์เซอร์ปิดที่เก็บข้อมูล: ซ่อนไว้ */ }
 
 const NAME_PREFIXES = ['นางสาว', 'เด็กชาย', 'เด็กหญิง', 'ด.ช.', 'ด.ญ.', 'น.ส.', 'นาย', 'นาง'];
 
@@ -373,7 +373,7 @@ function applyIdsHidden() {
 document.addEventListener('click', e => {
     if (!e.target.closest('[data-toggle-ids]')) return;
     idsHidden = !idsHidden;
-    try { localStorage.setItem('naplab.hideIds', idsHidden ? '1' : '0'); } catch (err) { /* ไม่จำค่าได้ก็ยังสลับได้ */ }
+    try { localStorage.setItem('naplab.showIds', idsHidden ? '0' : '1'); } catch (err) { /* ไม่จำค่าได้ก็ยังสลับได้ */ }
     applyIdsHidden();
 });
 document.addEventListener('DOMContentLoaded', applyIdsHidden);
