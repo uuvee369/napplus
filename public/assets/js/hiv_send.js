@@ -26,6 +26,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function remarkChanged(item) {
         return item.LAB_STATUS === 'ตรวจ' && item.remark.trim() !== (item.NAP_REMARK || '');
     }
+    function napDateText(item) {
+        return item.NAP_RESULT_DATE ? escapeHtml(formatThaiDate(napToIso(item.NAP_RESULT_DATE))) : '-';
+    }
     function actionsHtml(item) {
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
         if (isCancelled(item.LAB_STATUS)) return statusBadge('cancelled');
@@ -111,6 +114,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <td>${patientIdHtml(item.PATIENT_ID)}</td>
                 <td>${escapeHtml(item.LAB_REQUEST_ID)}</td>
                 <td>${escapeHtml(formatThaiDate(item.REQUEST_DATE))}</td>
+                <td data-nap-date>${napDateText(item)}</td>
                 <td>${fix
                     ? `<span class="badge bg-orange-lt" title="ส่งได้เฉพาะ ${escapeHtml((window.PAGE?.hivResults || []).join(', '))} (ตามคู่มือ สปสช.) ให้แล็บแก้ผลใน HOSxP"><i class="ti ti-alert-triangle" aria-hidden="true"></i>ต้องแก้ผล: ${escapeHtml(item.lab_order_result)}</span>`
                     : renderHivResultBadge(item.lab_order_result_text || item.lab_order_result)}</td>
@@ -317,6 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (response.RESULT === '1') {
                 if (edit && !item.NAP_RESULT) item.remark = btn.closest('tr').querySelector('[data-remark]').value = '';
                 markSent(item, value, date, remark);
+                btn.closest('tr').querySelector('[data-nap-date]').innerHTML = napDateText(item);
                 btn.closest('[data-actions]').innerHTML = actionsHtml(item);
                 updateKpiSummary(currentHivData);
                 uiAlert('สำเร็จ!', escapeHtml(response.RESULT_MESSAGE), 'success');
