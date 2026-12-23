@@ -55,8 +55,17 @@ document.addEventListener('DOMContentLoaded', function () {
     function markSent(item, value, date, remark) {
         Object.assign(item, { LAB_STATUS: 'ตรวจ', NAP_RESULT: value, NAP_RESULT_DATE: date, EDIT_DATE: date, NAP_REMARK: remark });
     }
-    function canSendAll(r) {
+    const isPositive = value => value.toLowerCase() === 'positive';
+    function readyToSend(r) {
         return r.LAB_STATUS !== 'ตรวจ' && !isCancelled(r.LAB_STATUS) && !isNotApproved(r) && !needsFix(r) && hisResult(r) !== '';
+    }
+    // ผลบวกต้องมีคนตรวจและยืนยันทีละใบ (ผู้ใช้สั่ง 23 ธ.ค. 2569)
+    function canSendAll(r) {
+        return readyToSend(r) && !isPositive(hisResult(r));
+    }
+    function positiveLeftHtml() {
+        const n = currentHivData.filter(r => readyToSend(r) && isPositive(hisResult(r))).length;
+        return n ? `<div class="text-danger-emphasis mt-2">ผล Positive ${n} ใบไม่ถูกส่ง ต้องตรวจและกดส่งทีละใบ</div>` : '';
     }
 
     function updateKpiSummary(data) {
@@ -183,7 +192,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const isConfirmed = await uiConfirm('ยืนยันส่งทั้งหมดเข้า NAPPLUS',
-            `ต้องการส่งผลตรวจ HIV ทั้งหมด <b>${total}</b> รายการใช่หรือไม่?<br><small class="text-secondary">ระบบจะส่งข้อมูลไปยัง NAP Plus API ทีละรายการโดยอัตโนมัติ</small>`,
+            `ต้องการส่งผลตรวจ HIV ทั้งหมด <b>${total}</b> รายการใช่หรือไม่?<br><small class="text-secondary">ระบบจะส่งข้อมูลไปยัง NAP Plus API ทีละรายการโดยอัตโนมัติ</small>${positiveLeftHtml()}`,
             { confirmText: 'ส่งทั้งหมดเข้า NAPPLUS', cancelText: 'ยกเลิก' });
         if (!isConfirmed) return;
 
@@ -258,11 +267,11 @@ document.addEventListener('DOMContentLoaded', function () {
             : '';
 
         // แทนเนื้อหาหน้าต่างความคืบหน้าด้วยสรุปผล (มีปุ่ม ตกลง)
-        uiAlert(errors > 0 ? 'เสร็จสิ้น (มีข้อผิดพลาด)' : 'ส่งครบแล้ว!', `
+        uiAlert(errors > 0 ? 'เสร็จสิ้น (มีข้อผิดพลาด)' : positiveLeftHtml() ? 'ส่งแล้ว ยกเว้นผล Positive' : 'ส่งครบแล้ว!', `
                 <div class="d-flex justify-content-center gap-4 mt-2 mb-3 small">
                     <div class="text-center"><div class="fs-4"><i class="ti ti-circle-check fs-1 text-success" aria-hidden="true"></i></div><div class="fw-bold text-success">${done}</div><div class="text-secondary">สำเร็จ</div></div>
                     <div class="text-center"><div class="fs-4"><i class="ti ti-circle-x fs-1 text-danger" aria-hidden="true"></i></div><div class="fw-bold text-danger">${errors}</div><div class="text-secondary">ผิดพลาด</div></div>
-                </div>${failHtml}`, errors > 0 ? 'warning' : 'success');
+                </div>${positiveLeftHtml()}${failHtml}`, errors > 0 ? 'warning' : 'success');
     });
 
     // ปุ่มของแถวตามเลขที่ใบส่งตรวจ (ข้ามถ้าแถวนั้นไม่ได้แสดงอยู่)
@@ -305,14 +314,16 @@ document.addEventListener('DOMContentLoaded', function () {
             edit ? `แก้ผลให้ตรงกับ HOSxP: <b>${escapeHtml(item.NAP_RESULT || 'ไม่มีผล')} → ${escapeHtml(value)}</b>`
                 : !value ? 'ส่งเป็น <b>ตรวจไม่ได้</b> ไม่มีผลตรวจ'
                 : changed ? `ผลเดิมใน NAPPLUS (ไม่เปลี่ยน): ${escapeHtml(value)}` : `ผลที่ส่ง: <b>${escapeHtml(value)}</b>`];
+        const positive = !changed && isPositive(value);
+        if (positive) lines.splice(1, 0, `HN: <b>${escapeHtml(item.hn)}</b>`, `วันที่ส่งตรวจ: ${escapeHtml(formatThaiDate(item.REQUEST_DATE))}`, `วันที่สั่งแล็บใน HOSxP: ${escapeHtml(formatThaiDate(item.order_date))}`);
         if (changed) lines.push(`สาเหตุเดิม: ${escapeHtml(item.NAP_REMARK || '-')}`, `สาเหตุใหม่: <b>${escapeHtml(remark || 'ลบออก')}</b>`);
         else if (remark) lines.push(`สาเหตุที่ตรวจไม่ได้: <b>${escapeHtml(remark)}</b>`);
         if (edit) lines.push('<span class="text-danger-emphasis">ให้แล็บยืนยันผลก่อนแก้</span>');
         // ไม่เห็นผลไม่ได้แปลว่าตรวจไม่ได้: เตือนก่อนส่งเป็นตรวจไม่ได้
         if (!value && !changed) lines.push('<span class="text-danger-emphasis">ไม่พบผลใน HOSxP อาจเพราะสั่งแล็บคนละวัน ให้ถามแล็บก่อน</span>');
         if (isNotApproved(item)) lines.push(`เหตุผลที่ไม่อนุมัติ: <b>${escapeHtml(item.REQUEST_APPROVED_REMARK || 'ไม่ระบุ')}</b>`, '<small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>');
-        const ok = await uiConfirm(isNotApproved(item) ? 'คำขอนี้ สปสช. ไม่อนุมัติ' : edit ? 'แก้ผลใน NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
-            { confirmText: edit ? 'แก้ไข' : changed ? 'บันทึก' : 'ยืนยัน', icon: isNotApproved(item) || !value || edit ? 'warning' : 'question' });
+        const ok = await uiConfirm(positive ? 'ผลเป็น Positive ตรวจก่อนส่ง' : isNotApproved(item) ? 'คำขอนี้ สปสช. ไม่อนุมัติ' : edit ? 'แก้ผลใน NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
+            { confirmText: positive ? 'ยืนยันส่งผล Positive' : edit ? 'แก้ไข' : changed ? 'บันทึก' : 'ยืนยัน', danger: positive, icon: positive || isNotApproved(item) || !value || edit ? 'warning' : 'question' });
         if (!ok) return;
 
         btn.disabled = true;
