@@ -103,6 +103,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function actionsHtml(item) {
         if (isCancelled(item.raw_status)) return statusBadge('cancelled');
         if (item.matchError) return escapeHtml(item.matchError);
+        if (isNotApproved(item)) return '<span class="text-secondary">ระงับการส่ง</span>';
         if (!item.SEND_VERSION) return '<span class="text-secondary">ค้นหาใหม่ก่อนทำรายการ</span>';
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
         const edit = window.PAGE.canEdit && editedKeys(item).length ? actionBtn('edit', { ...attrs, edit: '1' }) : '';
@@ -502,9 +503,8 @@ document.addEventListener('DOMContentLoaded', function () {
         // ไม่เห็นผลไม่ได้แปลว่าตรวจไม่ได้: เตือนก่อนส่งเป็นตรวจไม่ได้
         if (!hasResult && !item.HN) lines.push('<span class="text-danger-emphasis">ใบนี้ยังไม่มี HN จึงยังไม่รู้ว่า HOSxP มีผลหรือไม่</span>');
         if (!hasResult && item.nearestDate) lines.push(`<span class="text-danger-emphasis">HOSxP มีผลวันที่ ${escapeHtml(formatThaiDate(item.nearestDate))} ตรวจวันที่ในใบก่อน</span>`);
-        if (isNotApproved(item)) lines.push(`เหตุผลที่ไม่อนุมัติ: <b>${escapeHtml(item.REQUEST_APPROVED_REMARK || 'ไม่ระบุ')}</b>`, '<small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>');
-        const ok = await uiConfirm(isNotApproved(item) ? 'คำขอนี้ สปสช. ไม่อนุมัติ' : edited.length ? 'แก้ผลใน NAPPLUS' : more.length ? 'ส่งผลเพิ่มเข้า NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
-            { confirmText: edited.length ? 'แก้ไข' : more.length ? 'ส่งเพิ่ม' : changed ? 'บันทึก' : 'ยืนยัน', icon: isNotApproved(item) || !hasResult || edited.length ? 'warning' : 'question' });
+        const ok = await uiConfirm(edited.length ? 'แก้ผลใน NAPPLUS' : more.length ? 'ส่งผลเพิ่มเข้า NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
+            { confirmText: edited.length ? 'แก้ไข' : more.length ? 'ส่งเพิ่ม' : changed ? 'บันทึก' : 'ยืนยัน', icon: !hasResult || edited.length ? 'warning' : 'question' });
         if (!ok) return;
 
         btn.disabled = true;

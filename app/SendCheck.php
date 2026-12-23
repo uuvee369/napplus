@@ -16,6 +16,12 @@ final class SendCheck
         return hash_hmac('sha256', serialize([$_SESSION['user_id'], config_hcode_lab(), $row]), $_SESSION['check_key']);
     }
 
+    private static function rejected(array $row): bool
+    {
+        $approval = strtoupper(trim((string)($row['REQUEST_APPROVED_STATUS'] ?? '')));
+        return in_array($approval, ['3', 'N', 'ไม่อนุมัติ'], true);
+    }
+
     public static function capture(LabType $type, array &$rows, string $from, string $to): void
     {
         $allowed = [];
@@ -29,7 +35,7 @@ final class SendCheck
             unset($row['SEND_VERSION']);
             $id = (string)($row['LAB_REQUEST_ID'] ?? '');
             $allowed[$id] = null;
-            if ($id === '' || isset($row['MATCH_ERROR']) || !in_array($row['LAB_STATUS'] ?? '', ['ตรวจ', 'รอตรวจ'], true)) continue;
+            if ($id === '' || self::rejected($row) || isset($row['MATCH_ERROR']) || !in_array($row['LAB_STATUS'] ?? '', ['ตรวจ', 'รอตรวจ'], true)) continue;
             $version = self::version($row);
             $row['SEND_VERSION'] = $version;
             $allowed[$id] = ['from' => $from, 'to' => $to, 'version' => $version, 'expires' => $now + self::LIFETIME];
@@ -59,7 +65,7 @@ final class SendCheck
         $hiv = $type === LabType::AntiHiv;
         $sent = ($row['LAB_STATUS'] ?? '') === 'ตรวจ';
         $error = 'สถานะใบหรือรายการที่ส่งไม่ตรงกับงาน กรุณาค้นหาใหม่';
-        if (isset($row['MATCH_ERROR']) || !in_array($mode, $sent ? ['more', 'edit', 'remark'] : ['send'], true)) {
+        if (self::rejected($row) || isset($row['MATCH_ERROR']) || !in_array($mode, $sent ? ['more', 'edit', 'remark'] : ['send'], true)) {
             throw new LabValueError($error);
         }
         $allowed = $hiv ? self::hiv($row) : self::bc($row, $codes);

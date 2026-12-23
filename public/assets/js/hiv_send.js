@@ -70,6 +70,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const attrs = { 'request-id': item.LAB_REQUEST_ID };
         if (isCancelled(item.LAB_STATUS)) return statusBadge('cancelled');
         if (item.MATCH_ERROR) return '-';
+        if (isNotApproved(item)) return '<span class="text-secondary">ระงับการส่ง</span>';
         if (!item.SEND_VERSION) return '<span class="text-secondary">ค้นหาใหม่ก่อนทำรายการ</span>';
         if (needsFix(item)) return `<span class="text-orange">${notReported(item) ? 'รอแล็บรายงานผล' : 'แก้ผลใน HOSxP ก่อนส่ง'}</span>`;
         if (item.LAB_STATUS !== 'ตรวจ') {
@@ -382,9 +383,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (edit) lines.push('<span class="text-danger-emphasis">ให้แล็บยืนยันผลก่อนแก้</span>');
         // ไม่เห็นผลไม่ได้แปลว่าตรวจไม่ได้: เตือนก่อนส่งเป็นตรวจไม่ได้
         if (!value && !changed) lines.push('<span class="text-danger-emphasis">ไม่พบผลใน HOSxP อาจเพราะสั่งแล็บคนละวัน ให้ถามแล็บก่อน</span>');
-        if (isNotApproved(item)) lines.push(`เหตุผลที่ไม่อนุมัติ: <b>${escapeHtml(item.REQUEST_APPROVED_REMARK || 'ไม่ระบุ')}</b>`, '<small class="text-secondary">NAP อาจปฏิเสธผลของคำขอนี้ ต้องการส่งต่อหรือไม่?</small>');
-        const ok = await uiConfirm(positive ? 'ผลเป็น Positive ตรวจก่อนส่ง' : isNotApproved(item) ? 'คำขอนี้ สปสช. ไม่อนุมัติ' : edit ? 'แก้ผลใน NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
-            { confirmText: positive ? 'ยืนยันส่งผล Positive' : edit ? 'แก้ไข' : changed ? 'บันทึก' : 'ยืนยัน', danger: positive, icon: positive || isNotApproved(item) || !value || edit ? 'warning' : 'question' });
+        const ok = await uiConfirm(positive ? 'ผลเป็น Positive ตรวจก่อนส่ง' : edit ? 'แก้ผลใน NAPPLUS' : changed ? 'บันทึกสาเหตุใน NAPPLUS' : 'ยืนยันส่งผลเข้าระบบ NAP Plus?', lines.join('<br>'),
+            { confirmText: positive ? 'ยืนยันส่งผล Positive' : edit ? 'แก้ไข' : changed ? 'บันทึก' : 'ยืนยัน', danger: positive, icon: positive || !value || edit ? 'warning' : 'question' });
         if (!ok) return;
 
         btn.disabled = true;

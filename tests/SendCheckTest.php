@@ -93,3 +93,10 @@ $partial = ['LAB_STATUS'=>'ตรวจ','REQUEST_DATE'=>'25990107', 'HIS_LAB_OR
 SendCheck::operation(LabType::BloodChemistry, $partial, 'more', '25990108', ['TG'=>'10'], ['demo'=>'TG']);
 checkError('ส่งเพิ่มไม่ทับค่าเดิม', fn() => SendCheck::operation(LabType::BloodChemistry, $partial, 'more', '25990108', ['Hb'=>'10'], ['demo'=>'Hb']), 'สถานะใบ');
 $_SESSION = [];
+
+foreach (['3', 'N', 'ไม่อนุมัติ'] as $approval) {
+    $rejected = [['REQUEST_APPROVED_STATUS' => $approval] + $fresh];
+    SendCheck::capture($kind, $rejected, '2056-01-07', '2056-01-07');
+    check('ใบไม่อนุมัติไม่มีรุ่นสำหรับส่ง', isset($rejected[0]['SEND_VERSION']), false);
+    checkError('ตรวจซ้ำแม้ส่งรายใบ', fn() => SendCheck::operation($kind, $rejected[0], 'send', '25990107', ['HIV'=>'Negative']), 'สถานะ');
+}
