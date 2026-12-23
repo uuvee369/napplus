@@ -8,8 +8,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once dirname(__DIR__, 2) . '/includes/auth_guard_api.php';
 require_once dirname(__DIR__, 2) . '/includes/csrf.php';
 csrf_verify_or_fail();
-$local_conn = \NapLab\Database::localOrNull();
-require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
+require_once dirname(__DIR__, 2) . '/includes/usage_log.php';
 
 use NapLab\Database;
 use NapLab\NapApiError;
@@ -23,15 +22,10 @@ function respond(array $body, int $status = 200): never
     exit;
 }
 
-if (!user_is_admin($local_conn, $_SESSION['user_id'] ?? '')) {
-    respond(['success' => false, 'error' => 'เฉพาะผู้ดูแลระบบ (Admin)'], 403);
-}
-
 $body = json_decode(file_get_contents('php://input'), true) ?? [];
 
 try {
     $local = Database::local();
-    $local->exec((require dirname(__DIR__, 2) . '/includes/database_schema.php')['nap_hn_map']); // ติดตั้งเก่าที่ยังไม่มีตาราง
 
     switch ($body['action'] ?? '') {
         case 'pending':
@@ -57,6 +51,7 @@ try {
                 }
                 $pair = NapplusWeb::fetchPair($req, $sessionId);
                 if ($pair === null) {
+                    usage_log_action($local, $_SESSION['user_id'], 'SYNC_PAIRS', 'SETTINGS', null, $saved, 'FAIL');
                     respond(['success' => true, 'expired' => true, 'saved' => $saved, 'no_hn' => $noHn]);
                 }
                 if ($pair['nap'] === $nap && preg_match('/^\d+$/', $pair['hn'])) {
@@ -67,6 +62,7 @@ try {
                 }
                 usleep(150_000); // ไม่ยิงเว็บ สปสช. ถี่เกินไป
             }
+            usage_log_action($local, $_SESSION['user_id'], 'SYNC_PAIRS', 'SETTINGS', null, $saved);
             respond(['success' => true, 'expired' => false, 'saved' => $saved, 'no_hn' => $noHn]);
 
         default:
@@ -75,6 +71,7 @@ try {
 } catch (NapApiError $e) {
     respond(['success' => false, 'error' => 'เรียก NAP API ไม่สำเร็จ: ' . $e->getMessage()], 502);
 } catch (Throwable $e) {
-    error_log('nap_hn_sync: ' . $e->getMessage());
+    usage_log_action($local ?? null, $_SESSION['user_id'], 'SYNC_PAIRS', 'SETTINGS', null, $saved ?? 0, 'FAIL');
+    error_log('NapLab: จับคู่ไม่สำเร็จ');
     respond(['success' => false, 'error' => 'เกิดข้อผิดพลาด กรุณาลองใหม่'], 500);
 }

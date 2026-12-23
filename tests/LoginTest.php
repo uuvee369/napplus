@@ -38,3 +38,8 @@ check('ส่งออกเฉพาะใบที่ค้นได้', \Nap
 check('ไม่นับซ้ำ', \NapLab\HosxpOrders::export($orders, ['demo', 'demo'], $logDb, 'demo', 'TEST'), []);
 check('ส่งออกจำกัดฟิลด์', \NapLab\HosxpOrders::export($orders, ['demo'], $logDb, 'demo', 'TEST'), [['lab_order_number' => 'demo', 'hn' => 'DEMO']]);
 check('ประวัติส่งออกไม่มีเลขใบ', $logDb->query("SELECT CAST(qty AS INTEGER),ref_key,message FROM usage_action_log WHERE action='EXPORT_FULL'")->fetch(PDO::FETCH_NUM), [1,null,null]);
+
+foreach (['CHANGE_ACCESS', 'CHANGE_SETTINGS', 'SYNC_PAIRS'] as $event) {
+    check("บันทึก $event", usage_log_action($logDb, 'demo', $event, 'SETTINGS', null, 2), true);
+}
+check('ประวัติตั้งค่าเก็บเฉพาะจำนวน', (int)$logDb->query("SELECT COUNT(*) FROM usage_action_log WHERE module='SETTINGS' AND ref_key IS NULL AND message IS NULL")->fetchColumn(), 3);

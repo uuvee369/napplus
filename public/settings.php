@@ -23,21 +23,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'permissions' => "settings.php?tab={$action}",
         default              => 'settings.php',
     };
+    $actor = (string)$_SESSION['user_id'];
     try {
         if (!csrf_validate()) {
             throw new RuntimeException('CSRF token ไม่ถูกต้อง หรือเซสชันหมดอายุ กรุณาลองใหม่');
         }
         if ($action === 'settings') {
             settings_save(\NapLab\Database::local(), $_POST);
+            usage_log_action($local_conn, $actor, 'CHANGE_SETTINGS', 'SETTINGS');
             redirect_with_message('บันทึกการตั้งค่าเรียบร้อยแล้ว', to: $back);
         }
         if ($action === 'emblem' || $action === 'emblem_delete') {
             require_once dirname(__DIR__) . '/includes/image_upload.php';
             if ($action === 'emblem') {
                 image_save('banner_logo', 'banner_logo', 'banner_logo');
+                usage_log_action($local_conn, $actor, 'CHANGE_EMBLEM', 'SETTINGS');
                 redirect_with_message('บันทึกตราสัญลักษณ์เรียบร้อยแล้ว', to: $back);
             }
             image_delete('banner_logo', 'banner_logo');
+            usage_log_action($local_conn, $actor, 'RESET_EMBLEM', 'SETTINGS');
             redirect_with_message('กลับไปใช้รูปจาก HOSxP เรียบร้อยแล้ว', to: $back);
         }
         if ($action === 'permissions') {
@@ -47,6 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'display_name'  => (string)($_SESSION['providername'] ?? ''),
                 'position_name' => (string)($_SESSION['position'] ?? ''),
             ]);
+            usage_log_action($local_conn, $actor, 'CHANGE_ACCESS', 'SETTINGS', null, count($users));
             redirect_with_message($message, to: $back);
         }
         throw new RuntimeException('ไม่รู้จักคำสั่งนี้');

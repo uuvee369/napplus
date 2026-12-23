@@ -42,12 +42,15 @@ try {
 }
 echo 'ต้องดึง ', count($todo), ' คน', PHP_EOL;
 
+require_once dirname(__DIR__) . '/includes/usage_log.php';
 $added = $noHn = 0;
+$status = 'OK';
 foreach ($todo as $napId => $requestId) {
     usleep(200_000); // เว้น 0.2 วินาทีต่อคำขอ
     $pair = NapplusWeb::fetchPair($requestId, $sessionId);
     if ($pair === null) {
         fwrite(STDERR, "หยุด: อ่านหน้าใบส่งตรวจไม่ได้ (session หมดอายุ) ล็อกอินใหม่แล้วรันซ้ำ จะทำต่อจากที่ค้าง\n");
+        $status = 'FAIL';
         break;
     }
     if ($pair['nap'] !== $napId || !preg_match('/^\d+$/', $pair['hn'])) {
@@ -58,4 +61,5 @@ foreach ($todo as $napId => $requestId) {
     $added++;
 }
 
+usage_log_action($local, 'CLI', 'SYNC_PAIRS', 'SETTINGS', null, $added, $status);
 echo "บันทึก {$added} คู่ | ไม่มี HN ใน NAPPLUS {$noHn} คน", PHP_EOL;
